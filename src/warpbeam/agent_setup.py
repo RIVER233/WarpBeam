@@ -1,0 +1,145 @@
+"""Local owner commands for harnesses with command execution. No bearer in stdout."""
+from . import access, clients, graph_view, maintenance
+from .contracts import SourceError
+from .store import SourceStore
+
+
+def configure(commands):
+    root = commands.add_parser("agent", help="local deployment guide and verified reader launches")
+    actions = root.add_subparsers(dest="action", required=True)
+    actions.add_parser("guide", help="discover owner workflows without opening a library")
+    new = actions.add_parser("connect", help="issue and test a local MCP profile")
+    new.add_argument("name")
+    new.add_argument("--domain", required=True)
+    new.add_argument("--doc", action="append")
+    new.add_argument("--ttl", type=int, default=3600)
+    new.add_argument("--graph", action="store_true")
+    modes = new.add_mutually_exclusive_group()
+    modes.add_argument("--manage-imports", action="store_true", help="only scan, stage and publish in one domain")
+    modes.add_argument("--manage-library",action="store_true",help="allow full-library snapshots and managed folder imports")
+    new.add_argument("--folder")
+    new.add_argument("--backups")
+    new.add_argument("--delegate-readers",action="store_true",help="allow one-hop document reader grants")
+    setup = actions.add_parser("setup",help="initialize or reuse a local library and verified MCP profile")
+    setup.add_argument("name")
+    setup.add_argument("--domain",default="papers")
+    setup.add_argument("--role",choices=("reader","imports","library"),default="reader")
+    setup.add_argument("--restore")
+    setup.add_argument("--folder")
+    setup.add_argument("--backups")
+    setup.add_argument("--codex-config")
+    setup.add_argument("--delegate-readers",action="store_true")
+    setup.add_argument("--rotate",action="store_true",help="explicitly replace this setup's grant")
+    setup.add_argument("--ttl",type=int,default=3600)
+    actions.add_parser("health",help="offline database and cache integrity")
+    actions.add_parser("prune-profiles",help="remove expired or revoked local profile files").add_argument("--apply",action="store_true")
+    for action in ("check", "disconnect", "dsh-patch"):
+        actions.add_parser(action).add_argument("id")
+
+
+def inspect_reader(home, key):
+    token = clients.load(home, key)
+    with SourceStore(home, readonly=True).connect() as db:
+        grant = access.authorize(db, token)
+        if grant["role"] != "reader":
+            raise SourceError("denied")
+        name, expires = db.execute("SELECT agent,expires FROM grants WHERE id=?", (key,)).fetchone()
+        graph = bool(db.execute("SELECT 1 FROM sqlite_master WHERE name='graph_access'").fetchone()
+                     and db.execute("SELECT 1 FROM graph_access WHERE grant_id=?", (key,)).fetchone())
+    command = clients.command(home, key)
+    if graph:
+        command.append("--graph")
+    test = clients.probe(home, key, command_override=command)
+    required = {"search","resolve","read"}
+    if graph:
+        required.update(("evidence_paths","list_documents"))
+    if maintenance.intake_policy(home,key).is_file():
+        required.update(maintenance.IMPORT_TOOLS)
+    elif maintenance.policy(home,key).is_file():
+        required.update(maintenance.TOOLS)
+    if not test["ok"] or not required.issubset(test["tools"]):
+        raise SourceError("agent_probe_failed")
+    return dict(profile=key, agent=name, domain=grant["domain"], documents=grant["documents"],
+                expires=expires, graph=graph, tools=test["tools"], version=test["server_version"],
+                server=clients.server_name(key), stdio=dict(command=command[0], args=command[1:]))
+
+
+def disconnect(home, key):
+    path = clients.secret(home, key)
+    if path.parent.is_symlink() or path.is_symlink():
+        raise SourceError("invalid_profile")
+    result = access.revoke(home, key)
+    maintenance.policy(home,key).unlink(missing_ok=True)
+    maintenance.intake_policy(home,key).unlink(missing_ok=True)
+    path.unlink(missing_ok=True)
+    return result
+
+
+def dispatch(home, args):
+    if args.action in ("setup","health","prune-profiles"):
+        from . import lifecycle
+        return lifecycle.run(home,args)
+    if args.action == "guide":
+        return dict(schema="agent-guide/1", prefix=["warpbeam","--home","ABSOLUTE_LIBRARY"],
+                    setup="agent setup NAME --domain papers --role reader|imports|library [--restore BACKUP] [--codex-config PATH]",
+                    new=["doctor","import manage --domain DOMAIN","quota set --jobs 0 --pages 0"],
+                    migrate=["vault verify BACKUP","vault restore BACKUP","quota status"],
+                    connection=["access list","agent connect NAME --domain DOMAIN --doc DOC --graph",
+                                "agent dsh-patch PROFILE",
+                                "agent check PROFILE","agent disconnect PROFILE"],
+                    ingest=["vault sync FOLDER --domain DOMAIN","vault sync FOLDER --domain DOMAIN --stage",
+                            "import inspect ID","import approve ID --plan PLAN","import publish ID"],
+                    management="agent connect NAME --domain DOMAIN --graph --manage-library --folder INBOX --backups BACKUPS",
+                    maintenance=["quota status","vault backup NEW_DIRECTORY","vault verify NEW_DIRECTORY"],
+                    notes=["Choose new or migrate. Restore requires an absent destination.",
+                           "For preview use library_scan. Changes via library_sync need host write approval.",
+                           "After DSH startup verify an actual MCP response. Process exit alone is insufficient.",
+                           "Use the returned stdio command and args in the harness. Reuse a live profile via check.",
+                           "Use one profile per harness. Omitting --doc includes the whole domain.",
+                           "Inspect before approval. Never infer permission to upload, spend or withdraw.",
+                           "Owner CLI access is privileged independently of the MCP grant."])
+    if not (home/"sources.sqlite").is_file():
+        raise SourceError("missing")
+    if args.action=="connect" and args.delegate_readers and not args.manage_library:
+        raise SourceError("invalid_grant")
+    if args.action == "dsh-patch":
+        spec = inspect_reader(home,args.id)["stdio"]
+        return [dict(insert=[dict(id="warpbeam-stdio",name="@deepseek-ai/dsh-mcp-client",
+                                  config=dict(transport="stdio",serverName="warpbeam",failOnStartupError=True,**spec))])]
+    if args.action == "check":
+        return inspect_reader(home, args.id)
+    if args.action == "disconnect":
+        return disconnect(home, args.id)
+    with SourceStore(home, readonly=True).connect() as db:
+        if not db.execute("SELECT 1 FROM heads WHERE source_id=?", (args.domain,)).fetchone():
+            from .store import managed
+            if not managed(db,args.domain):
+                raise SourceError("missing")
+        for doc in args.doc or []:
+            if not db.execute("SELECT 1 FROM heads WHERE source_id=? AND doc_id=? AND payload IS NOT NULL",
+                              (args.domain, doc)).fetchone():
+                raise SourceError("missing")
+    key = clients.issue(home,args.name,args.domain,"reader",[],args.ttl,args.doc)
+    try:
+        if args.manage_library:
+            if args.doc:
+                raise SourceError("invalid_grant")
+            maintenance.enable(home,key,args.folder,args.backups)
+            if args.delegate_readers:
+                from . import delegation
+                delegation.set_right(home,args.domain,key,True)
+        elif args.manage_imports:
+            if args.doc or args.backups:
+                raise SourceError("invalid_grant")
+            folder=maintenance.import_root(home,args.folder)
+            import json
+            with maintenance.intake_policy(home,key).open("x",encoding="utf8") as f:
+                json.dump(str(folder),f)
+        elif args.folder or args.backups:
+            raise SourceError("invalid_grant")
+        if args.graph:
+            graph_view.enable(home,key)
+        return inspect_reader(home,key)
+    except Exception:
+        disconnect(home,key)
+        raise

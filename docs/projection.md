@@ -1,0 +1,146 @@
+# Document retrieval and the SQLite vector projection · 0.2.0a7
+
+[中文说明](projection.zh-CN.md) · [SDK](sdk.md) · [Library](library.md) · [Access](access.md)
+
+The preview SDK ranks documents. It does not issue answers or write graph edges.
+Use `reader.search` for exact lexical lookup. Use a trusted local Python process
+with an owner handle and a reader grant for the following example.
+
+```python
+from warpbeam import WarpBeam
+
+wb = WarpBeam("./study")
+grant = wb.grant("reading", "library", documents=["a", "b"])  # replace with actual IDs
+reader = wb.reader(grant["token"])
+hits = reader.search_documents(["cache management"], mode="bm25")
+print(hits["results"][0]["bm25"])
+wb.revoke(grant["id"])
+```
+
+For local vectors, use a dedicated environment with NumPy, ONNX Runtime and tokenizers.
+The [reference encoder](../src/warpbeam/local_bge.py) validates the SHA-256 of the two
+[model files](https://huggingface.co/BAAI/bge-small-en-v1.5/tree/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a).
+Put `onnx/model.onnx` under the local name `bge.onnx` beside `tokenizer.json`.
+No download, credential lookup or remote encoder is built into WarpBeam.
+This model is English. The encoder sees the authorized source passage in
+`related_documents` and all indexed text in the owner's selected domain during sync.
+Do not pass untrusted encoders, and do not expose owner methods to tools.
+
+```python
+# From a source checkout with WarpBeam installed and a populated library.
+from warpbeam.local_bge import BGE
+from warpbeam import WarpBeam
+
+wb = WarpBeam("./study")
+encoder = BGE("./model")
+print(wb.sync_vectors("library", encoder, budget=10000))
+g = wb.grant("study-reader", "library")
+try:
+    reader = wb.reader(g["token"])
+    batch = reader.search_documents(["memory allocation"], encoder, limit=3)
+    first = batch["results"][0]["linear"]
+    if first:
+        leads = reader.related_documents(first[0]["first_ref"], encoder)
+        for item in leads["results"]:
+            print(item["doc_id"], item["bridge"])
+finally:
+    wb.revoke(g["id"])
+```
+
+## Query contract
+
+- Batch size 1–512 strings, at most 4096 characters and 256 terms each.
+  `bm25` needs no model. `dense`, `rrf`, `linear` and `all` require a complete
+  visible projection from the same provider. Retrieve up to 100 documents per route.
+  BM25 uses a private FTS5 OR corpus with Porter stemming, Latin word tokens and
+  separate Han characters. Dense uses exact cosine. RRF uses k=60.
+  Linear independently scales each top 100 to [0,1] (ties across the entire
+  route score 1). Both fusions use equal weights and zero for absent items.
+  A single query batch amortizes loading. NumPy, when present, accelerates the scan.
+- `first_ref` opens the first indexed passage. It is **not a supporting quote**.
+  `related_documents(ref, provider, limit=5)` uses up to 256 terms from the actual
+  current anchor, excludes the anchor document and annotates up to 20 neighbours
+  with a matching structural lead from the same visible snapshot. Inspect both
+  bridge refs. A structural match can originate elsewhere in the document.
+  A null bridge means no matching lead in the bounded candidate list.
+  A ranked list alone cannot distinguish a true dependency from an unrelated neighbour.
+- A provider must expose a nonempty stable `model` (up to 512 characters), integer
+  `dimension` (1–4096) and `encode(texts, *, role)` returning ordered, finite,
+  nonzero vectors of Python floats or ints. Roles are `document` and `query`.
+  Change the model ID whenever weights, instruction, truncation, tokenizer,
+  pooling, precision policy or other input transformations change.
+
+## Cache, scope and failures
+
+One active space per domain. A sync binds each vector to domain, document,
+revision, source hash, ordered chunk digest and a space hash. The space includes
+provider identity, dimension, joining policy, normalization and little-endian
+float32 layout. Rows have a key-bound SHA-256 checksum for accidental corruption.
+An index is derived data. Protect backups and storage as strictly as the sources.
+Deletion of a row does not guarantee forensic erasure from media or backups.
+
+Only the owner builds the projection. New versions and withdrawals evict the old
+row in the source transaction. The encoder runs outside database transactions.
+A writer rechecks visible versions and cached rows under BEGIN IMMEDIATE before
+publishing the batch atomically. Retry a conflict against fresh data.
+Budget counts missing documents, not tokens. Missing vectors fail closed with
+`vectors_incomplete`. Repair by resyncing or request BM25 explicitly.
+No persistent query cache or raw embedding input table exists.
+Within a batch, repeated query strings are encoded once.
+
+Every call reauthorizes, filters before computing statistics or scores, and
+checks scope and visible heads again before returning the batch. Ranking is
+bounded to 20,000 visible indexed documents and 128 MiB each of text and vector
+payload. Peak memory including Python, the FTS projection and model is higher.
+Large scopes must be reduced. Exact scans and rebuilding FTS per batch are
+deliberate tradeoffs for isolation, not an ANN service. This SDK is separate
+from the older synthetic modes and does not change agent/1.
+
+## From a passage to a reading list
+
+```python
+from warpbeam import WarpBeam
+from warpbeam.local_bge import BGE
+
+wb = WarpBeam("./study")
+provider = BGE("./model")
+stats = wb.sync_passage_vectors("library", provider, budget=60000)
+wb.sync_candidates("library")
+grant = wb.grant("passage-reader", "library")
+try:
+    reader = wb.reader(grant["token"])
+    hits = reader.search_passages(["access token"], provider)["results"][0]["linear"]
+    if hits:
+        pair = reader.investigate(hits[0]["ref"], provider, limit=3)
+        for row in pair["results"]:
+            print(row["status"], row["ref"], row["text"])
+finally:
+    wb.revoke(grant["id"])
+```
+
+Use `mode="bm25"` without an encoder. With embeddings, `passage` takes each document's best cosine, `linear` (default) combines lexical and passage scores equally, and `protected` reserves up to seven lexical matches before blending the remainder (65% lexical). Experimental `coverage` adds one lexical search for terms absent from those seven passages. At a limit of seven or less, protected slots may take the entire budget. The returned ref locates one passage, even when lexical score includes the whole document.
+
+`investigate(ref)` works offline without embeddings. Run `wb.sync_candidates("library")` after imports to refresh structural signals in SDK workflows. A direct citation or matching definitions anchored to the selected passage can reserve one slot for review. Use `structural=False` to disable it. Other passages carry `insufficient_evidence`. Neither status confirms a relationship. No approved graph access is implied.
+
+The cache stores one vector space at a time per domain and document, keyed by the exact extracted text digest. Repeated text shares computation within that document. References always use the current revision and ordinal. A withdrawal clears its vectors. A revision keeps only unchanged text. A model change or checksum failure requires owner synchronization. The budget counts missing unique passages before inference. The batch limit is 60,000 passages and 128 MiB each of source text and expanded vectors. Search scans the authorized scope and rebuilds in-memory lexical statistics per call. Batch queries to amortize that work.
+
+## Choosing evidence under a reading budget
+
+```python
+# reader is a live ScopedReader for a trusted local client
+rows = reader.search_passages(["Which changes affect token expiry?"], mode="bm25",
+                              limit=10, localize=True)["results"][0]["bm25"]
+for row in rows:
+    print(row["ref"], row["matched_terms"], row["text"])
+```
+
+Set `localize=True` with one route and a limit of 1 through 10. To include semantic matches, synchronize passage vectors first, pass the encoder as the second argument and choose `mode="coverage"` or `"linear"`. The original rank fields describe document retrieval. Within those documents the selector weighs clause overlap, rare words, adjacent terms and optional cosine scores. It discounts previously covered terms and trades down to shorter, intact passages until total Unicode code points fit the original selection for the same query. Each row includes `original_chars`. No extra model call is required. This budget measures displayed characters only. Review the source and its applicability before linking it. An empty term list may indicate a purely semantic lead.
+## Diversified retrieval and optional review
+
+`reader.search_blocks(queries, encoder)` takes up to 100 scoped candidates per route. It combines normalized lexical and dense scores (36% and 64%), then discounts repeated sources and shared trigrams within a source. Each result under `blocks` has an exact ref and text. Use one to ten slots. Production chunks follow the library's own ingestion rules.
+
+For a document list, set `localize=True, bridges=True` in `search_passages`. Compare up to five passages per source. Shared surface names only suggest further reading. `reviewed=True` additionally requires the explicit graph capability. Returns at most ten accepted links per exact hit, with both ends visible. Use `evidence_paths` to inspect two hops from a link.
+
+An optional trusted `reranker.encode(pairs, role="pairs")` receives question and text tuples and returns one finite relevance logit per pair. `flexible=True` requires it, allows two passages per source and retains the total slot and character ceiling across the original candidate documents. Slot lengths are a total accounting budget, not per-document caps. The flexible variant uses scores and a repeat penalty, with shared names for display only. Ranker calls process authorized data and are not cached by default.
+
+`reader.assess(claim, refs, verifier)` accepts one to three live refs. Supply a trusted callable mapping (passage, claim) pairs to probabilities ordered as contradiction, entailment, neutral. At .8 or higher, a single direction may be proposed. Conflicting signals or weak evidence yield insufficient_evidence. No output is approved automatically.

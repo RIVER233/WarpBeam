@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>研究项目 · WarpBeam</title>
+<link rel="stylesheet" href="/lab.css">
+<script src="/project.js" defer></script>
+<header><div class="wrap bar"><strong>WarpBeam</strong><span class="title">研究项目</span>
+<span id="mode">本机 · 文献导入</span><span id="online" role="status">连接中</span></div></header>
+<main class="wrap setup">
+<div class="row"><h1 id="heading">准备研究项目</h1><button id="example" hidden>填入虚构示例</button>
+<button id="back" hidden>返回工作台</button></div>
+<p id="intro"></p>
+<form id="project" hidden>
+<section id="settings" class="card">
+<h2>01　定义要比较的量</h2>
+<p>从原文逐字填写。默认使用同一定义。观察文献另有表述时，请展开下方的定义对照。定义与结果都应含相同的对象与量短语，并写明单位。结果句还应包含适用条件和对应措辞。请保留原文，勿为匹配而改写。</p>
+<div id="terms" class="grid"></div>
+<label class="choice"><input id="different" type="checkbox"> 观察文献的定义措辞不同，需要单独复核</label>
+<div id="variants" hidden>
+<p>上面填写方法文献的定义和算法。下方保留观察文献的原话。两边须共用对象与量短语、单位和条件。检验测量沿用方法文献的定义。</p>
+<div id="mappingFields" class="grid"></div></div>
+</section>
+<section class="card">
+<h2 id="sources">02　导入两份独立研究</h2>
+<p>摘录最多 48000 个字符。可信原件限 4 MiB 内的 UTF-8 文本或有文字层的 PDF，原件将完整保存在本机。研究编号使用英文、数字、点、短横线或下划线，同一研究请始终使用相同编号。</p>
+<div id="notes" class="grid"></div>
+</section>
+<section class="card">
+<h2 id="step">03　检查证据</h2>
+<div class="row"><label>初审人 ID<input name="reviewer" required maxlength="128" placeholder="例如 reader-1"></label>
+<button id="preview" class="primary" type="submit">预览对齐结果</button></div>
+<p id="feedback" role="alert"></p>
+<div id="approval" hidden>
+<div id="matches"></div>
+<label><input id="agree" type="checkbox"> 我已核对原文、来源及研究独立性，确认按所选来源保存并批准以上标注。</label>
+<button id="confirm" class="primary" type="button" disabled>确认并保存</button>
+</div>
+</section>
+</form>
+</main>
+</html>

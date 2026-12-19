@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WarpBeam · 发现复核</title>
+<link rel="stylesheet" href="/lab.css">
+<script defer src="/review.js"></script>
+<header><div class="wrap bar"><strong>WarpBeam</strong><span class="title">发现复核</span>
+<span id="mode">本地所有者</span><button id="reload">刷新队列</button></div></header>
+<main class="wrap">
+<div class="row" id="status" role="status">正在读取队列…</div>
+<h1>逐条核对模型建议</h1>
+<div class="layout">
+<section>
+<div class="card" id="meaning">
+<h2 id="headline">请选择一项候选</h2>
+<p id="reason">核对对象、条件、单位和研究来源。引文命中只说明文字存在。</p>
+<div id="cards"></div>
+<p id="notice" role="alert"></p>
+</div>
+<form class="card" hidden>
+<div class="caption"><h2>记录我的判断</h2><span id="elapsed"></span></div>
+<label>署名 ID<input id="reviewer" required maxlength="128" pattern="[A-Za-z0-9][A-Za-z0-9._\-]*" placeholder="例如 reader-2"></label>
+<label>复核结论<select id="decision" required>
+<option value="">请选择</option><option value="useful">有效发现</option>
+<option value="wrong">主张或关联错误</option><option value="uncertain">证据不足，保留疑点</option>
+</select></label>
+<label hidden id="findingLabel">发现编号（同一发现跨组沿用相同编号）<input id="finding" maxlength="128" pattern="[A-Za-z0-9][A-Za-z0-9._\-]*" placeholder="例如 K-01"></label>
+<label>依据与保留意见<textarea id="note" required rows="3" maxlength="1024"></textarea></label>
+<p>仅记录本次判断。不会创建图关系、登记预测或修改原文。</p>
+<button class="primary" id="submit">保存复核</button>
+</form>
+</section>
+<aside class="card"><div class="caption"><h2>候选队列</h2><span id="page"></span></div>
+<div id="timeline"></div><div class="caption"><button id="prev">上一页</button><button id="next">下一页</button></div></aside>
+</div></main>
+</html>

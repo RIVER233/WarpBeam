@@ -1,0 +1,17 @@
+.venv/
+.warpbeam/
+build/
+dist/
+*.egg-info/
+__pycache__/
+*.py[cod]
+*.sqlite*
+.env
+
+/study/
+/research-case/
+
+/wb-data/
+*.pdf
+*.whl
+.env.*

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>WarpBeam · Edition review</title>
+<style>
+*{box-sizing:border-box}body{--ink:#13313a;--rust:#a13a1c;--dim:#49646b;--line:#cfdad6;--green:#096953;color:var(--ink);background:#e5eeeb;margin:0;font:16px/1.45 system-ui,sans-serif}
+main{max-width:1150px;background:#fcfbf7;margin:3vh auto;box-shadow:0 12px 50px #102f3820}header,nav,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{background:var(--ink);color:white;padding:13px 4%}header b{font-size:23px;letter-spacing:-1px}svg{vertical-align:-5px;margin-right:8px}
+button{background:transparent;color:inherit;font:600 14px/1.4 system-ui;cursor:pointer;border:1px solid var(--line);border-radius:7px;padding:8px 13px}
+button:hover{border-color:#15837b}button:focus-visible{outline:3px solid #247fc5;outline-offset:2px}button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+header small{color:#96e2cb}small,code{font:600 13px/1.45 monospace;text-transform:uppercase;letter-spacing:.05em}
+section{padding:25px 4% 20px}h1{margin:0 0 20px;font:600 clamp(27px,4vw,45px)/1.12 Georgia,serif;letter-spacing:-.03em}
+nav{flex-wrap:wrap;margin-bottom:20px}#tabs{display:flex;flex-wrap:wrap;gap:6px}#date,footer,p{color:var(--dim)}article{display:grid;grid-template-columns:38% 1fr;gap:3%}aside{display:grid;gap:4px;align-content:start}
+aside button{display:flex;justify-content:space-between;align-items:center;text-align:left;border-color:transparent;padding:7px 11px;font-size:15px;gap:6px}
+aside button[aria-pressed=true]{background:#e5f2ec;color:var(--ink);border-color:#719e91}
+.tag{font:600 12px/1.45 system-ui;white-space:nowrap;padding:4px 8px;color:var(--green);background:#dff0e6;border-radius:5px}
+.first{color:var(--rust);background:#ffdfcd}.verify{color:#71561a;background:#fff0c4}
+#detail{padding:24px;border:1px solid var(--line);background:white;border-radius:12px}
+h2{font-size:22px;margin:0}p{margin:8px 0 0}#detail small{color:var(--dim)}.box{margin-top:16px;padding:14px 18px;border-left:4px solid #7b928e;border-radius:4px;background:#f2f5f3}
+.box.next{background:#fff4e9;border-color:#da7448}.quote{font:500 22px/1.4 Georgia,serif;margin-top:6px;overflow-wrap:anywhere}mark{background:#ffd9bf;color:#812b17;padding:0 4px;border-radius:4px}
+#note{border-top:1px solid var(--line);padding-top:12px;margin-top:15px}#summary{font-size:14px}footer{background:#eef4f0;padding:15px 4%;font-size:14px;flex-wrap:wrap}footer span{overflow-wrap:anywhere}#demos{display:flex;flex-wrap:wrap;gap:10px;font-size:13px}#demos a{color:var(--ink);font-weight:600;text-decoration:none;border-bottom:1px solid #9ab4ae}#demos a[aria-current=page]{color:var(--green);border-bottom:2px solid var(--green)}
+@media(max-width:840px){main{margin:0}article{grid-template-columns:1fr;gap:12px}aside{display:flex;overflow:auto;padding:4px 0}aside button{flex-shrink:0;display:grid}aside button span{justify-self:start}#detail{padding:16px}.quote{font-size:19px}header small{display:none}footer{display:block}nav button{font-size:13px;padding:7px}h1{margin-bottom:14px}section{padding:20px 4%}nav{margin-bottom:8px}}
+</style>
+<main>
+<header><b><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M2 4l6 20 6-20 6 20 6-20" fill="none" stroke="#8be5c5" stroke-width="3"/></svg>WarpBeam</b>
+<div class="line"><small id="mode"></small><button id="lang"></button></div></header>
+<section>
+<h1 id="title"></h1>
+<nav><div id="tabs"></div><code id="date"></code></nav>
+<article>
+<aside id="claims"></aside>
+<div id="detail" aria-live="polite">
+<div class="line"><h2 id="claim"></h2><span id="badge"></span></div>
+<p id="summary"></p>
+<div id="quotes"></div>
+<p id="note"></p>
+</div>
+</article>
+</section>
+<footer><span id="caption"></span><div id="demos"></div><span>python examples/editions.py</span></footer>
+</main>
+<script>
+"use strict";
+const fixture = {"old":["§1 Review the log quarterly.","§2 File the log in Amber.","§3 Keep the local index.","§4 Record the review date.","§5 Notify the branch lead.","§6 Use the legacy stamp.","§7 Archive receipts.","Appendix. Store a separate log backup."],"claims":[{"id":"interval","requires":[0]},{"id":"filing","requires":[1]},{"id":"index","requires":[2]},{"id":"date","requires":[3]},{"id":"notice","requires":[4]},{"id":"stamp","requires":[5]},{"id":"receipt","requires":[6]},{"id":"backup","requires":[7]},{"id":"schedule","requires":[0,7]}],"views":[{"day":"2026-02-01","window":"active","rows":[{"change":"changed","new":"§1 Review the log monthly."},{"change":"identical","new":"§2 File the log in Amber."},{"change":"moved","new":"§3 Keep the local index."},{"change":"renumbered","new":"§9 Record the review date."},{"change":"context","new":"§5 Notify the branch lead."},{"change":"unmatched","new":null},{"change":"ambiguous","new":null},{"change":"none","new":null}],"review":[{"id":"interval","indexes":[0],"requires":[0],"priority":"first"},{"id":"notice","indexes":[4],"requires":[4],"priority":"first"},{"id":"stamp","indexes":[5],"requires":[5],"priority":"first"},{"id":"receipt","indexes":[6],"requires":[6],"priority":"first"},{"id":"schedule","indexes":[0],"requires":[0,7],"priority":"first"},{"id":"filing","indexes":[1],"requires":[1],"priority":"verify"},{"id":"index","indexes":[2],"requires":[2],"priority":"verify"},{"id":"date","indexes":[3],"requires":[3],"priority":"verify"}]},{"day":"2026-01-31","window":"upcoming","rows":[{"change":"none","new":null},{"change":"none","new":null},{"change":"none","new":null},{"change":"none","new":null},{"change":"none","new":null},{"change":"none","new":null},{"change":"none","new":null},{"change":"none","new":null}],"review":[]},{"day":"2026-02-01","window":"pinned","rows":[{"change":"none","new":null},{"change":"none","new":null},{"change":"none","new":null},{"change":"none","new":null},{"change":"none","new":null},{"change":"none","new":null},{"change":"none","new":null},{"change":"none","new":null}],"review":[]}]};
+const $ = id=>document.getElementById(id);
+let zh=location.hash==="#zh", tab=0, active=0;
+const t=(a,b)=>zh?b:a;
+const names=[
+ ["Review interval","检查周期"],["Filing location","归档位置"],["Local index","本地索引"],
+ ["Review date","检查日期"],["Who to notify","通知范围"],["Legacy stamp","旧版印章"],
+ ["Receipt archive","收据归档"],["Independent backup","独立备份"],["Review and backup plan","检查与备份计划"]];
+const hints={
+ changed:["The interval changed. Check the schedule and the claim that combines it with the backup policy.","周期有变。请同时检查执行计划和引用本条及备份要求的联合结论。"],
+ identical:["The passage is identical. Verify that it still applies before citing the new edition.","正文逐字相同。更新引用前请确认适用范围。"],
+ context:["The sentence stayed the same. The heading changed from all branches to coastal branches.","句子没有变，适用范围从全部分支机构缩小到沿海分支机构。"],
+ renumbered:["The wording matches under a new clause number. Check cross-references.","条款编号改变，正文相同。请检查文中的交叉引用。"],
+ moved:["The text moved. Verify its new position and surrounding conditions.","原文移动了。请确认新位置和上下文。"],
+ unmatched:["No reliable match. Search the new edition before concluding the clause was removed.","没有可靠匹配。请查阅新版，不能据此断言条款已删除。"],
+ ambiguous:["Two passages match. Resolve the ambiguity before choosing a new citation.","新版中有两个匹配段落，需要复核者决定引用哪一处。"],
+ none:["This source remains current under the selected project policy.","在当前项目选版规则下，这条依据仍然有效。"]
+};
+function button(label,selected,fn){
+ const b=document.createElement("button"); b.textContent=label; b.setAttribute("aria-pressed",String(selected));b.onclick=fn;return b;
+}
+function tag(priority){
+ const s=document.createElement("span");s.className="tag "+priority;
+ s.textContent=priority==="first"?t("Review first","优先复核"):priority==="verify"?t("Verify","核对位置"):t("Current","引用有效");return s;
+}
+function box(label,text,next,word){
+ const el=document.createElement("div");el.className=next?"box next":"box";
+ const small=document.createElement("small");small.textContent=label;
+ const quote=document.createElement("div");quote.className="quote";
+ if(word && text.includes(word)){const parts=text.split(word);const mark=document.createElement("mark");mark.textContent=word;quote.append(parts[0],mark,parts[1]);}
+ else quote.textContent=text;
+ el.append(small,quote);$("quotes").append(el);
+}
+function draw(){
+ const v=fixture.views[tab], c=fixture.claims[active], i=c.requires[0], row=v.rows[i];
+ const priority=id=>v.review.find(r=>r.id===id)?.priority || "ok";
+ document.documentElement.lang=zh?"zh-CN":"en";
+ $("title").textContent=t("The procedure changed. What needs review?","规程换版后，哪些结论需要重审？");
+ $("lang").textContent=t("中文","English");
+ $("mode").textContent=t("Offline replay  /  Fictional records","离线回放  /  虚构规程");
+ $("tabs").replaceChildren();
+ [t("New edition active","新版已生效"),t("Before effective date","生效前"),t("Legacy project","沿用旧版的项目")].forEach((label,n)=>{
+   $("tabs").append(button(label,n===tab,()=>{tab=n;draw();$("tabs").children[n].focus({preventScroll:true})}));
+ });
+ $("date").textContent=v.day;
+ $("claims").replaceChildren();
+ fixture.claims.forEach((claim,n)=>{
+   const b=button(t(...names[n]),n===active,()=>{active=n;draw();$("claims").children[n].focus({preventScroll:true})});
+   b.append(tag(priority(claim.id)));$("claims").append(b);
+ });
+ $("claim").textContent=t(...names[active]);$("badge").replaceChildren(tag(priority(c.id)));
+ const first=v.review.filter(r=>r.priority==="first").length;
+ $("summary").textContent=t(first+" to review first · "+(v.review.length-first)+" to verify · "+(9-v.review.length)+" current",first+" 条优先复核 · "+(v.review.length-first)+" 条核对位置 · "+(9-v.review.length)+" 条引用有效");
+ $("quotes").replaceChildren();
+ const context=i===4 && tab===0;
+ box(i===7?t("Independent appendix","独立附录"):t("Cited edition · 2025","报告引用版本 · 2025"),(context?"All branches — ":"")+fixture.old[i],false,tab===0?"quarterly":null);
+ if(row.change!=="none")box(t("Selected edition · 2026","项目选用版本 · 2026"),(context?"Coastal branches — ":"")+(row.new||t("No unique match","无唯一对应段落")),true,"monthly");
+ $("note").textContent=tab===1?t("The update takes effect on 1 February 2026. This project still uses the earlier edition.","新版于 2026 年 2 月 1 日生效。当前日期仍按旧版核验。"):tab===2?t("This project keeps a separate copy of the earlier edition.","该项目单独保留了旧版，未选择新版。"):t(...hints[row.change]);
+ if(active===8)$("note").textContent+=t(" The independent backup citation is still current."," 独立的备份引文仍然有效。");
+ $("caption").textContent=t("Select a claim to inspect the evidence. No citation is replaced automatically.","点击结论查看依据。程序不会自动替换引文。");
+ const hash=zh?"#zh":"#en";
+ $("demos").replaceChildren(...[["showcase.html","Real showcase","真实语料演示",0],["editions.html","Edition matrix","规程边界矩阵",1],["playground.html","Citation replay","引文撤回回放",0]].map(([href,en,cn,cur])=>{const a=document.createElement("a");a.href=href+hash;a.textContent=t(en,cn);if(cur)a.setAttribute("aria-current","page");return a;}));
+}
+$("lang").onclick=()=>{zh=!zh;draw()};draw();
+</script>
+</html>

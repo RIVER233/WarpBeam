@@ -1,0 +1,134 @@
+{
+  "cases": {
+    "F01": {
+      "seed": "A",
+      "targets": [
+        "B",
+        "C"
+      ]
+    },
+    "R01": {
+      "seed": "P01",
+      "targets": [
+        "P04"
+      ]
+    },
+    "R02": {
+      "seed": "P02",
+      "targets": [
+        "P03"
+      ]
+    },
+    "R03": {
+      "seed": "P01",
+      "targets": [
+        "P02"
+      ]
+    },
+    "R04": {
+      "seed": "P05",
+      "targets": [
+        "P06"
+      ]
+    },
+    "R05": {
+      "seed": "P07",
+      "targets": [
+        "P05",
+        "P06"
+      ]
+    },
+    "R06": {
+      "seed": "P08",
+      "targets": [
+        "P09"
+      ]
+    },
+    "R07": {
+      "seed": "P10",
+      "targets": [
+        "P11"
+      ]
+    },
+    "R08": {
+      "seed": "P11",
+      "targets": [
+        "P10"
+      ]
+    },
+    "R09": {
+      "seed": "P04",
+      "targets": [
+        "P01"
+      ]
+    },
+    "N01": {
+      "seed": null,
+      "targets": []
+    }
+  },
+  "paths": [
+    {
+      "id": "A-B",
+      "nodes": [
+        "spectral",
+        "K",
+        "life"
+      ],
+      "steps": [
+        {
+          "doc": "A",
+          "revision": 1,
+          "start": 0,
+          "end": 10,
+          "quote": "谱方法估计指标 K。"
+        },
+        {
+          "doc": "B",
+          "revision": 1,
+          "start": 0,
+          "end": 20,
+          "quote": "在恒幅加载下，指标 K 与观测寿命相关。"
+        }
+      ],
+      "interpretation": "association_only"
+    },
+    {
+      "id": "A-C",
+      "nodes": [
+        "spectral",
+        "K",
+        "life"
+      ],
+      "steps": [
+        {
+          "doc": "A",
+          "revision": 1,
+          "start": 0,
+          "end": 10,
+          "quote": "谱方法估计指标 K。"
+        },
+        {
+          "doc": "C",
+          "revision": 1,
+          "start": 0,
+          "end": 24,
+          "quote": "在变幅加载下，未观察到指标 K 与寿命的相关性。"
+        }
+      ],
+      "interpretation": "no_observed_association"
+    }
+  ],
+  "same_definition": "K 定义为峰值应力与平均应力之比，无量纲。",
+  "different_definition": "K 定义为力与位移之比，单位 N/mm。",
+  "graph_expectations": {
+    "F01": "A-B via matched K. Do not infer that the method predicts life.",
+    "F02": "A-C is a negative observation under different conditions. No direct contradiction.",
+    "F03": "Reject D. With a definition removed, mark the alignment pending.",
+    "F04": "Prefer the matching quote over a blank row. No valid quote means no evidence path.",
+    "F05": "Replay the same candidate twice. Count one edge, and count repeated reports of a study only once as independent support.",
+    "F06": "Revising either endpoint retires A-B. Recheck dependent notes. Restoring v1 bytes cannot revive an old edge.",
+    "F07": "Compare the view hiding B with a store without B. No visible path, count, ranking or summary difference.",
+    "F08": "Cycle A-K-A must terminate. Distinguish an exhausted expansion budget from no path."
+  }
+}

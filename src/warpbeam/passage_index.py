@@ -1,0 +1,530 @@
+"""Content-keyed passage vectors. Evidence always binds to the live revision."""
+from __future__ import annotations
+
+from collections import defaultdict
+from contextlib import closing
+from hashlib import sha256
+import sqlite3
+
+from . import selection, projection as base
+from .contracts import identity, SourceError
+from .contracts.evidence import Reference
+from .store import SourceStore
+
+TABLE = """CREATE TABLE IF NOT EXISTS passage_vectors_v1 (
+    domain TEXT NOT NULL, doc_id TEXT NOT NULL, content TEXT NOT NULL,
+    space TEXT NOT NULL, vector BLOB NOT NULL, checksum BLOB NOT NULL,
+    PRIMARY KEY(domain,doc_id,content)
+) WITHOUT ROWID"""
+MAX_ROWS = 60000
+
+
+def _key(text):
+    return sha256(text.encode()).hexdigest()
+
+
+def _installed(db):
+    return db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='passage_vectors_v1'").fetchone()
+
+
+def invalidate(db, domain, doc, passages):
+    """Called before head replacement under the same write lock."""
+    if not _installed(db):
+        return
+    if not passages:
+        db.execute("DELETE FROM passage_vectors_v1 WHERE domain=? AND doc_id=?", (domain, doc))
+        return
+    keep = {_key(p.text) for p in passages}
+    previous = db.execute("SELECT content FROM passage_vectors_v1 WHERE domain=? AND doc_id=?",
+                          (domain, doc)).fetchall()
+    db.executemany("DELETE FROM passage_vectors_v1 WHERE domain=? AND doc_id=? AND content=?",
+                   ((domain, doc, content) for content, in previous if content not in keep))
+
+
+def _space(provider):
+    model, dim = base.space(provider)
+    return sha256(("passage/1:" + model).encode()).hexdigest(), dim
+
+
+def _materialize(db, heads, spec=None):
+    chunks, unique = [], {}
+    for doc, ref, text in base._texts(db, heads, split=True):
+        key = (doc, _key(text))
+        chunks.append((doc, ref, text, key))
+        unique[key] = text
+        if len(chunks) > MAX_ROWS or (spec and len(chunks)*spec[1]*4 > base.MAX_BYTES):
+            raise SourceError("narrow_scope")
+    return chunks, unique
+
+
+def _cache(db, domain, heads, spec, repair=False):
+    existing, generation = {}, {}
+    if not _installed(db):
+        return existing, generation
+    for doc in heads:
+        for content, space, blob, check in db.execute(
+                "SELECT content,space,vector,checksum FROM passage_vectors_v1 WHERE domain=? AND doc_id=?",
+                (domain, doc)):
+            generation[doc, content] = (space, check)
+            if space != spec[0]:
+                continue
+            if (not isinstance(blob, bytes) or len(blob) != spec[1]*4 or
+                    base._checksum((domain, doc, content, space), blob) != check):
+                if repair:
+                    continue
+                raise SourceError("index_integrity")
+            existing[doc, content] = blob
+    return existing, generation
+
+
+def sync(home, domain, provider, *, budget=MAX_ROWS, batch_size=128):
+    domain = identity(domain)
+    if type(budget) is not int or budget < 0 or type(batch_size) is not int or not 1 <= batch_size <= 128:
+        raise SourceError("invalid_arguments")
+    spec = _space(provider)
+    raw = base.space(provider)
+    with SourceStore(home, readonly=True).connect() as db:
+        db.execute("BEGIN")
+        heads = base._heads(db, domain)
+        chunks, unique = _materialize(db, heads, spec)
+        cached, generation = _cache(db, domain, heads, spec, repair=True)
+        missing = [key for key in unique if key not in cached]
+        if len(missing) > budget:
+            raise SourceError("vector_budget")
+    fresh = []
+    calls = 0
+    for offset in range(0, len(missing), batch_size):
+        keys = missing[offset:offset+batch_size]
+        vectors = base.encode(provider, raw, [unique[k] for k in keys], "document")
+        calls += 1
+        for (doc, content), blob in zip(keys, vectors, strict=True):
+            fields = (domain, doc, content, spec[0])
+            fresh.append((*fields, blob, base._checksum(fields, blob)))
+    if fresh:
+        with SourceStore(home).connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if (base._heads(db, domain) != heads or
+                    _cache(db, domain, heads, spec, repair=True) != (cached, generation)):
+                raise SourceError("conflict")
+            db.execute(TABLE)
+            db.executemany("INSERT OR REPLACE INTO passage_vectors_v1 VALUES(?,?,?,?,?,?)", fresh)
+    return dict(space=spec[0], passages=len(chunks), unique=len(unique), indexed=len(fresh),
+                reused=len(unique)-len(fresh), calls=calls, vector_bytes=len(unique)*spec[1]*4)
+
+
+_STOP = frozenset("a an and any are as at be by between but can did do does each for from had has have how "
+                  "in into is it its more of on or other same that the their these they this to was were "
+                  "what when where which who why will with would according".split())
+
+
+def _words(query):
+    return list(dict.fromkeys(w for w in base._tokens(query) if w not in _STOP))
+
+
+def _match(index, words):
+    if not words:
+        return []
+    expr = " OR ".join('"' + word + '"' for word in words)
+    return index.execute("""SELECT doc,-bm25(lex) FROM lex WHERE lex MATCH ?
+                          ORDER BY bm25(lex),doc LIMIT 100""", (expr,)).fetchall()
+
+
+def _blend(lex, dense, supplement=()):
+    fixed = [d for d, _ in lex[:7]]
+    scores = defaultdict(float)
+    for rows, weight in ((lex, .65), (dense, .35), (supplement, .3)):
+        if rows:
+            high, low = rows[0][1], rows[-1][1]
+            for doc, score in rows:
+                scores[doc] += weight * ((score-low)/(high-low) if high > low else 1.)
+    ranked = sorted(scores, key=lambda d: (-scores[d], d))
+    return fixed + [d for d in ranked if d not in fixed]
+
+
+def _rank(index, chunks, bounds, text, cos, terms, limit, mode, exclude, context=None):
+    query = list(dict.fromkeys(base._tokens(text)))
+    words = _words(text)
+    lex = [(d, s) for d, s in _match(index, query) if d != exclude]
+    dense = []
+    if cos is not None:
+        # Sorted documents occupy contiguous runs. Reduce before top-k to
+        # prevent a single long document from monopolizing passage slots.
+        try:
+            import numpy as np
+        except ImportError:
+            maxima = [max(cos[i:j]) for i, j in bounds.values()]
+        else:
+            maxima = np.maximum.reduceat(cos, [i for i, _ in bounds.values()]) if bounds else []
+        dense = sorted(((d, float(s)) for d, s in zip(bounds, maxima) if d != exclude),
+                       key=lambda p: (-p[1], p[0]))[:100]
+    picked = {}
+    def locate(doc):
+        if doc not in picked:
+            i, j = bounds[doc]
+            if cos is not None:
+                pos = max(range(i, j), key=cos.__getitem__)
+            else:
+                pos = max(range(i, j), key=lambda n: len(terms[n].intersection(words)))
+            picked[doc] = pos
+        return picked[doc]
+
+    covered = set()
+    for doc, _ in lex[:7]:
+        covered.update(terms[locate(doc)])
+    residual = [w for w in words if w not in covered][:24]
+    extra = [(d, s) for d, s in _match(index, residual) if d != exclude] if mode in ("all", "coverage") else []
+    orders = dict(bm25=[d for d, _ in lex], passage=[d for d, _ in dense],
+                  linear=[d for d, _ in base._merge(lex, dense, "linear")],
+                  protected=_blend(lex, dense), coverage=_blend(lex, dense, extra))
+    lex_rank = {d: i for i, (d, _) in enumerate(lex, 1)}
+    dense_rank = {d: i for i, (d, _) in enumerate(dense, 1)}
+    more = {d for d, _ in extra}
+    output = {}
+    for route in orders if mode == "all" else [mode]:
+        rows = []
+        for doc in orders[route][:limit]:
+            pos = locate(doc)
+            rows.append(dict(doc_id=doc, ref=chunks[pos][1], bm25_rank=lex_rank.get(doc),
+                             passage_rank=dense_rank.get(doc),
+                             supplemental=route == "coverage" and doc in more))
+        if context is not None:
+            tokens, lengths, bridge, reranker, flexible = context
+            groups = [range(*bounds[h["doc_id"]]) for h in rows]
+            baseline = [locate(h["doc_id"]) for h in rows]
+            if bridge or flexible:
+                from .evidence_review import refine
+                chosen, names = refine(text, groups, tokens, lengths, cos, baseline, _STOP, chunks, reranker, flexible)
+            else:
+                chosen = selection.select(text, groups, tokens, lengths, cos, baseline, _STOP)
+            if flexible:
+                by_doc = {hit["doc_id"]:hit for hit in rows}
+                rows = [dict(by_doc[chunks[i][0]]) for i in chosen]
+            for hit, old, pos in zip(rows, baseline, chosen, strict=True):
+                if bridge:
+                    hit["shared_names"] = names[pos]
+                hit.update(ref=chunks[pos][1], text=chunks[pos][2], original_chars=lengths[old],
+                           matched_terms=[w for w in words if w in terms[pos]][:12])
+        output[route] = rows
+    return output
+
+
+def _scope(db, token, owner_domain):
+    if owner_domain is None:
+        return base._authorize(db, token)
+    db.execute("BEGIN")
+    return identity(owner_domain)
+
+
+def _block_hits(index, chunks, query, cosine, limit):
+    from heapq import nlargest
+    from .fusion import fuse_blocks
+    q_terms = _words(query)
+    expr = " OR ".join('"' + word + '"' for word in q_terms)
+    lex = index.execute("""SELECT rowid-1,-bm25(blocks) FROM blocks WHERE blocks MATCH ?
+                         ORDER BY bm25(blocks),rowid LIMIT 100""",(expr,)).fetchall() if expr else []
+    dense = [(i, float(cosine[i])) for i in nlargest(100, range(len(chunks)), key=cosine.__getitem__)]
+    docs, shingles, block_tokens, raw_seqs = {}, {}, {}, {}
+    for i, _ in lex + dense:
+        docs[i] = chunks[i][0]
+        seq = base._tokens(chunks[i][2])
+        raw_seqs[i] = seq
+        block_tokens[i] = set(seq)
+        shingles[i] = set(zip(seq, seq[1:], seq[2:]))
+    qset = set(q_terms)
+    clauses = [set(_words(part)) & qset for part in selection._SPLIT.split(query)]
+    selected = fuse_blocks(
+        lex, dense, docs, shingles, limit=limit,
+        query_terms=q_terms, block_tokens=block_tokens, raw_tokens=block_tokens,
+        raw_seqs=raw_seqs, clauses=clauses,
+    )
+    return {"blocks":[dict(doc_id=docs[i],ref=chunks[i][1],text=chunks[i][2]) for i in selected]}
+
+
+def _require_graph(db, token, owner_domain):
+    if owner_domain is None:
+        from . import access
+        grant = access.authorize(db, token)
+        if (not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='graph_access'").fetchone()
+                or not db.execute("SELECT 1 FROM graph_access WHERE grant_id=?", (grant["id"],)).fetchone()):
+            raise SourceError("denied")
+
+
+def search(home, token, queries, provider, *, mode="linear", limit=10, owner_domain=None, anchor=None,
+           localize=False, bridges=False, reranker=None, flexible=False, reviewed=False):
+    if (type(flexible) is not bool or (flexible and not localize)
+            or type(reviewed) is not bool or (reviewed and not localize)):
+        raise SourceError("invalid_arguments")
+    if (type(bridges) is not bool or (reranker is not None and not bridges)
+            or (bridges and not localize)):
+        raise SourceError("invalid_arguments")
+    if mode == "blocks" and (localize or anchor or type(limit) is not int or limit > 10):
+        raise SourceError("invalid_arguments")
+    if type(localize) is not bool or (localize and (mode == "all" or type(limit) is not int or limit > 10)):
+        raise SourceError("invalid_arguments")
+    if (mode not in ("blocks", "bm25", "passage", "linear", "protected", "coverage", "all")
+            or type(limit) is not int or not 1 <= limit <= 100
+            or not isinstance(queries, (list, tuple)) or not 1 <= len(queries) <= 512
+            or any(not isinstance(q, str) or len(q) > 4096 or not 1 <= len(base._tokens(q)) <= 256 for q in queries)):
+        raise SourceError("invalid_arguments")
+    queries = list(queries)
+    store = SourceStore(home, readonly=True)
+    with store.connect() as db:
+        domain = _scope(db, token, owner_domain)
+        heads = base._heads(db, domain)
+        if reviewed:
+            _require_graph(db, token, owner_domain)
+        spec = None if mode == "bm25" else _space(provider)
+        chunks, unique = _materialize(db, heads, spec)
+        exclude = None
+        if anchor:
+            parsed = Reference.parse(anchor)
+            if parsed.domain != domain or parsed.doc_id not in heads:
+                raise SourceError("denied")
+            if not any(row[1] == anchor for row in chunks):
+                raise SourceError("stale")
+            exclude = parsed.doc_id
+        if spec:
+            cached, _ = _cache(db, domain, heads, spec)
+            if unique.keys() - cached.keys():
+                raise SourceError("vectors_incomplete")
+    encoded = {}
+    if spec:
+        raw = base.space(provider)
+        distinct = list(dict.fromkeys(queries))
+        for start in range(0, len(distinct), 64):
+            batch = distinct[start:start+64]
+            encoded.update(zip(batch, base.encode(provider, raw, batch.copy(), "query"), strict=True))
+        if _space(provider) != spec:
+            raise SourceError("invalid_vectors")
+        docs = [cached[k] for _, _, _, k in chunks]
+    bounds = {}
+    terms, tokens, lengths = [], [], []
+    with closing(sqlite3.connect(":memory:")) as index:
+        if mode == "blocks":
+            index.execute("CREATE VIRTUAL TABLE blocks USING fts5(body, tokenize='porter unicode61')")
+            index.executemany("INSERT INTO blocks(rowid,body) VALUES(?,?)",
+                              ((i+1, row[2]) for i, row in enumerate(chunks)))
+        else:
+            index.execute("CREATE VIRTUAL TABLE lex USING fts5(doc UNINDEXED, terms, tokenize='porter unicode61')")
+        for n, (doc, _, body, _) in enumerate(chunks if mode != "blocks" else ()):
+            bounds[doc] = (bounds.get(doc, (n,))[0], n+1)
+            seq = base._tokens(body)
+            terms.append(set(seq))
+            tokens.append([w for w in seq if w not in _STOP] if localize else ())
+            lengths.append(len(body))
+        for doc, (i, j) in bounds.items():
+            words = " ".join(w for k in range(i, j) for w in base._tokens(chunks[k][2]))
+            index.execute("INSERT INTO lex VALUES(?,?)", (doc, words))
+        results = []
+        for start in range(0, len(queries), 64):
+            batch = queries[start:start+64]
+            scores = base._scores([encoded[q] for q in batch], docs, spec[1]) if spec else [None]*len(batch)
+            for q, cos in zip(batch, scores, strict=True):
+                if mode == "blocks":
+                    results.append(_block_hits(index, chunks, q, cos, limit))
+                    continue
+                results.append(_rank(index, chunks, bounds, q, cos, terms, limit, mode, exclude,
+                                     (tokens, lengths, bridges, reranker, flexible) if localize else None))
+    with store.connect() as db:
+        if _scope(db, token, owner_domain) != domain or base._heads(db, domain) != heads:
+            raise SourceError("conflict")
+        if reviewed:
+            from . import graph, graph_view
+            _require_graph(db, token, owner_domain)
+            view = graph_view._Visible(db, domain) if graph._installed(db) else None
+            for result in results:
+                for hit in result[mode]:
+                    hit["reviewed_links"] = []
+                    if view is not None:
+                        for link in view.links(ref=hit["ref"]):
+                            if link["decision"] == "accepted":
+                                hit["reviewed_links"].append({key:link[key] for key in
+                                    ("id","left","kind","right","stance","source","target","condition")})
+                            if len(hit["reviewed_links"]) == 10:
+                                break
+    return dict(schema="passage-search/1", status="unverified_candidate",
+                snapshot=base._snapshot(domain, heads), visible_documents=len(heads),
+                query_vectors=len(encoded), space=spec[0] if spec else None, results=results)
+
+
+def _provenance_step(src_doc, cand):
+    if cand["source_doc"] == src_doc:
+        return dict(
+            from_doc=cand["source_doc"], from_ref=cand["source_ref"],
+            to_doc=cand["target_doc"], to_ref=cand["target_ref"],
+            signal=cand["signal"], bridge=cand["bridge"],
+            source_quote=cand.get("source_quote", ""), target_quote=cand.get("target_quote", ""),
+        )
+    return dict(
+        from_doc=cand["target_doc"], from_ref=cand["target_ref"],
+        to_doc=cand["source_doc"], to_ref=cand["source_ref"],
+        signal=cand["signal"], bridge=cand["bridge"],
+        source_quote=cand.get("target_quote", ""), target_quote=cand.get("source_quote", ""),
+    )
+
+
+def _provenance_neighbors(db, domain, visible, doc_id, anchor_ref=None):
+    """Return ordered provenance-backed 1-hop steps (direct citation or matched definition, no homonyms)."""
+    from . import candidates
+
+    found = candidates.discover_locked(db, domain, visible, ref=anchor_ref, limit=25)
+    blocked = {
+        (c["target_doc"] if c["source_doc"] == doc_id else c["source_doc"])
+        for c in found["excluded_homonyms"]
+        if doc_id in (c["source_doc"], c["target_doc"])
+    }
+    exact_steps = {}
+    doc_steps = {}
+    for c in found["candidates"]:
+        if doc_id not in (c["source_doc"], c["target_doc"]):
+            continue
+        if not (c.get("direct_citation") or c.get("definition_match") == "matched"):
+            continue
+        step = _provenance_step(doc_id, c)
+        other = step["to_doc"]
+        if other == doc_id or other in blocked or other not in visible:
+            continue
+        if anchor_ref is not None and step["from_ref"] == anchor_ref:
+            exact_steps.setdefault(other, step)
+        else:
+            doc_steps.setdefault(other, step)
+    ordered = dict(exact_steps)
+    for other, step in doc_steps.items():
+        ordered.setdefault(other, step)
+    return ordered
+
+
+def investigate(home, token, ref, provider=None, *, owner_domain=None, limit=3, structural=True, hops=1):
+    """Pair passages for review with optional 1-hop or 2-hop provenance expansion. Never writes graph_links."""
+    from . import retrieval
+
+    if (type(limit) is not int or not 1 <= limit <= 10 or type(structural) is not bool
+            or type(hops) is not int or hops not in (0, 1, 2)):
+        raise SourceError("invalid_arguments")
+    store = SourceStore(home, readonly=True)
+    with store.connect() as db:
+        domain = _scope(db, token, owner_domain)
+        heads = base._heads(db, domain)
+        src = Reference.parse(ref)
+        if src.domain != domain or src.doc_id not in heads:
+            raise SourceError("denied")
+        anchor = retrieval._resolve(db, ref, domain, "investigate")
+        if anchor["status"] != "ok":
+            raise SourceError("stale")
+        query = anchor["text"][:4096]
+        if len(base._tokens(query)) > 256:
+            query = " ".join(base._tokens(query)[:256])[:4096]
+    mode = "linear" if provider is not None else "bm25"
+    hits = []
+    if base._tokens(query):
+        run = search(home, token, [query], provider, mode=mode, limit=limit,
+                     owner_domain=owner_domain, anchor=ref)
+        if run["snapshot"] != base._snapshot(domain, heads):
+            raise SourceError("conflict")
+        hits = run["results"][0][mode]
+    with store.connect() as db:
+        if _scope(db, token, owner_domain) != domain or base._heads(db, domain) != heads:
+            raise SourceError("conflict")
+        visible = set(heads)
+        hop1 = {}
+        hop2 = {}
+        if structural and hops >= 1:
+            hop1 = _provenance_neighbors(db, domain, visible, src.doc_id, anchor_ref=ref)
+            if hops >= 2 and hop1:
+                for b_doc, step1 in list(hop1.items())[:5]:
+                    b_check = retrieval._resolve(db, step1["to_ref"], domain, "investigate")
+                    if b_check["status"] != "ok":
+                        continue
+                    for c_doc, step2 in _provenance_neighbors(db, domain, visible, b_doc, anchor_ref=step1["to_ref"]).items():
+                        if c_doc == src.doc_id or c_doc in hop1 or c_doc in hop2:
+                            continue
+                        hop2[c_doc] = [step1, step2]
+        by_doc = {h["doc_id"]: h for h in hits}
+        order = []
+        if structural and hops == 1 and hop1:
+            h1_cap = max(1, (limit + 1) // 2) if by_doc else limit
+            for doc in list(hop1)[:h1_cap]:
+                if doc not in order:
+                    order.append(doc)
+        elif structural and hops == 2 and (hop1 or hop2):
+            h1_cap = max(1, limit // 2) if hop2 else max(1, (limit + 1) // 2)
+            h2_cap = max(1, limit - h1_cap - (1 if by_doc and limit >= 3 else 0)) if hop2 else 0
+            for doc in list(hop1)[:h1_cap]:
+                if doc not in order:
+                    order.append(doc)
+            for doc in list(hop2)[:h2_cap]:
+                if doc not in order:
+                    order.append(doc)
+        for doc in by_doc:
+            if doc not in order:
+                order.append(doc)
+        for doc in list(hop1) + list(hop2):
+            if doc not in order:
+                order.append(doc)
+        rows = []
+        for doc in order[:limit]:
+            if doc in hop1:
+                path = [hop1[doc]]
+                target = hop1[doc]["to_ref"]
+                sig = hop1[doc]["signal"]
+                bridge_label = hop1[doc]["bridge"]
+                row_hops = 1
+            elif doc in hop2:
+                path = hop2[doc]
+                target = path[-1]["to_ref"]
+                sig = path[-1]["signal"]
+                bridge_label = " -> ".join(step["bridge"] for step in path)
+                row_hops = 2
+            else:
+                path = []
+                target = by_doc[doc]["ref"]
+                sig = mode
+                bridge_label = None
+                row_hops = 0
+            for step in path:
+                for check_ref in (step["from_ref"], step["to_ref"]):
+                    st = retrieval._resolve(db, check_ref, domain, "investigate")
+                    if st["status"] != "ok":
+                        raise SourceError("index_integrity")
+            item = retrieval._resolve(db, target, domain, "investigate")
+            if item["status"] != "ok" or Reference.parse(target).doc_id != doc:
+                raise SourceError("index_integrity")
+            rows.append(dict(doc_id=doc, ref=target, text=item["text"],
+                             signal=sig, bridge=bridge_label, hops=row_hops, path=path,
+                             status="needs_review" if path else "insufficient_evidence"))
+    has_prov = bool(hop1 or hop2)
+    return dict(schema="investigate/1", ref=ref, text=anchor["text"], mode=mode, hops=hops if structural else 0,
+                status="needs_review" if has_prov else "insufficient_evidence",
+                snapshot=base._snapshot(domain, heads), results=rows)
+
+
+INVESTIGATE_TOOL = "investigate_evidence"
+INVESTIGATE_SCHEMA = {
+    "name": INVESTIGATE_TOOL,
+    "description": "Find authorized 1-hop and 2-hop cross-document evidence passages from a live passage ref. "
+                   "Returns exact verbatim passages, provenance bridge paths, or insufficient_evidence. "
+                   "Read-only and never auto-writes to the approved graph.",
+    "inputSchema": {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["ref"],
+        "properties": {
+            "ref": {"type": "string"},
+            "hops": {"type": "integer", "enum": [0, 1, 2]},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 10},
+        },
+    },
+    "annotations": {"readOnlyHint": True},
+}
+
+
+def investigate_tool(home, token, args):
+    """Scoped, read-only 0/1/2-hop passage investigation for MCP and agent tool calls."""
+    if not isinstance(args, dict) or "ref" not in args or (args.keys() - INVESTIGATE_SCHEMA["inputSchema"]["properties"].keys()):
+        raise SourceError("invalid_arguments")
+    ref = args["ref"]
+    if not isinstance(ref, str) or not ref:
+        raise SourceError("invalid_arguments")
+    hops = args.get("hops", 2)
+    limit = args.get("limit", 5)
+    return investigate(home, token, ref, None, limit=limit, structural=hops > 0, hops=hops)

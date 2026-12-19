@@ -1,0 +1,79 @@
+[
+  {
+    "id": "F01",
+    "corpus": "synthetic",
+    "question": "找出同一定义下的恒幅观测和变幅下的否定结果。D 的物理量不同。",
+    "query": "谱方法",
+    "follow": "K"
+  },
+  {
+    "id": "R01",
+    "corpus": "literature",
+    "question": "Which printed polymer specimen was examined using this family of methods?",
+    "query": "Dirlik",
+    "follow": "spectral methods"
+  },
+  {
+    "id": "R02",
+    "corpus": "literature",
+    "question": "Which model limitation concerns variation of the same distribution parameter?",
+    "query": "non-Gaussian",
+    "follow": "kurtosis"
+  },
+  {
+    "id": "R03",
+    "corpus": "literature",
+    "question": "Find the loading regime where the spectral approach needs correction.",
+    "query": "cycle counting",
+    "follow": "PSD"
+  },
+  {
+    "id": "R04",
+    "corpus": "literature",
+    "question": "Find a study coupling emission hits to microscopy in high-strength concrete.",
+    "query": "ultrasonic",
+    "follow": "acoustic emission"
+  },
+  {
+    "id": "R05",
+    "corpus": "literature",
+    "question": "Find the excerpts pairing emission monitoring with ultrasonics and with microscopy.",
+    "query": "b-value",
+    "follow": "acoustic emission"
+  },
+  {
+    "id": "R06",
+    "corpus": "literature",
+    "question": "Locate the contrasting four-point loading setup with simultaneous dynamic identification.",
+    "query": "three-point",
+    "follow": "bending"
+  },
+  {
+    "id": "R07",
+    "corpus": "literature",
+    "question": "Where is this ratio evaluated alongside optical crack-width monitoring?",
+    "query": "historical index",
+    "follow": "calm ratio"
+  },
+  {
+    "id": "R08",
+    "corpus": "literature",
+    "question": "Find the emission-based parameter list containing severity.",
+    "query": "digital image",
+    "follow": "acoustic emission"
+  },
+  {
+    "id": "R09",
+    "corpus": "literature",
+    "question": "Find the overview mentioning cycle counting and named methods.",
+    "query": "polylactic",
+    "follow": "spectral methods"
+  },
+  {
+    "id": "N01",
+    "corpus": "literature",
+    "question": "How does chloride permeability change?",
+    "query": "chloride permeability",
+    "follow": null
+  }
+]

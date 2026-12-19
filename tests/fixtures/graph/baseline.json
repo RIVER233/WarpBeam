@@ -1,0 +1,274 @@
+{
+  "schema": "g01/1",
+  "input_sha256": {
+    "queries": "98b100df4fee7c0d87d8021d19b3b98bf077ebee32cbc90c1d449b26b8d8fb94",
+    "gold": "0e71d21444e87fb42e87d7bcea8de3412e76e5ebbf86f79dc73b6919634501e9",
+    "papers": "a0475c440bf26954029e7810627743d9080da62cb391b6d63c043c914bbc9e3f",
+    "synthetic": "9f2b3c31ce637e868b4b3af928b90691a3c0f56226a04c9f15e7000a79f04908"
+  },
+  "budget": 3,
+  "literature_target_hits": {
+    "targets": 10,
+    "single": 0,
+    "guided": 6,
+    "question": 9
+  },
+  "negative_questions_with_hits": {
+    "single": 0,
+    "guided": 0,
+    "question": 1
+  },
+  "results": {
+    "F01": {
+      "single": [
+        "A"
+      ],
+      "guided": [
+        "A",
+        "D",
+        "B"
+      ],
+      "missed": {
+        "single": [
+          "B",
+          "C"
+        ],
+        "guided": [
+          "C"
+        ]
+      }
+    },
+    "R01": {
+      "single": [
+        "P01"
+      ],
+      "guided": [
+        "P01",
+        "P04"
+      ],
+      "question": [
+        "P01",
+        "P04",
+        "P11"
+      ],
+      "missed": {
+        "single": [
+          "P04"
+        ],
+        "guided": [],
+        "question": []
+      }
+    },
+    "R02": {
+      "single": [
+        "P02"
+      ],
+      "guided": [
+        "P02",
+        "P03"
+      ],
+      "question": [
+        "P02",
+        "P03"
+      ],
+      "missed": {
+        "single": [
+          "P03"
+        ],
+        "guided": [],
+        "question": []
+      }
+    },
+    "R03": {
+      "single": [
+        "P01"
+      ],
+      "guided": [
+        "P01",
+        "P02"
+      ],
+      "question": [
+        "P01",
+        "P02",
+        "P06"
+      ],
+      "missed": {
+        "single": [
+          "P02"
+        ],
+        "guided": [],
+        "question": []
+      }
+    },
+    "R04": {
+      "single": [
+        "P05"
+      ],
+      "guided": [
+        "P05",
+        "P11",
+        "P09"
+      ],
+      "question": [
+        "P05",
+        "P06",
+        "P09"
+      ],
+      "missed": {
+        "single": [
+          "P06"
+        ],
+        "guided": [
+          "P06"
+        ],
+        "question": []
+      }
+    },
+    "R05": {
+      "single": [
+        "P07"
+      ],
+      "guided": [
+        "P07",
+        "P11",
+        "P05"
+      ],
+      "question": [
+        "P07",
+        "P11",
+        "P06"
+      ],
+      "missed": {
+        "single": [
+          "P05",
+          "P06"
+        ],
+        "guided": [
+          "P06"
+        ],
+        "question": [
+          "P05"
+        ]
+      }
+    },
+    "R06": {
+      "single": [
+        "P08"
+      ],
+      "guided": [
+        "P08",
+        "P09"
+      ],
+      "question": [
+        "P08",
+        "P09",
+        "P06"
+      ],
+      "missed": {
+        "single": [
+          "P09"
+        ],
+        "guided": [],
+        "question": []
+      }
+    },
+    "R07": {
+      "single": [
+        "P10"
+      ],
+      "guided": [
+        "P10"
+      ],
+      "question": [
+        "P10",
+        "P11"
+      ],
+      "missed": {
+        "single": [
+          "P11"
+        ],
+        "guided": [
+          "P11"
+        ],
+        "question": []
+      }
+    },
+    "R08": {
+      "single": [
+        "P11"
+      ],
+      "guided": [
+        "P11",
+        "P05",
+        "P09"
+      ],
+      "question": [
+        "P11",
+        "P03",
+        "P10"
+      ],
+      "missed": {
+        "single": [
+          "P10"
+        ],
+        "guided": [
+          "P10"
+        ],
+        "question": []
+      }
+    },
+    "R09": {
+      "single": [
+        "P04"
+      ],
+      "guided": [
+        "P04",
+        "P01"
+      ],
+      "question": [
+        "P04",
+        "P01"
+      ],
+      "missed": {
+        "single": [
+          "P01"
+        ],
+        "guided": [],
+        "question": []
+      }
+    },
+    "N01": {
+      "single": [],
+      "guided": [],
+      "question": [
+        "P03"
+      ],
+      "missed": {
+        "single": [],
+        "guided": [],
+        "question": []
+      }
+    }
+  },
+  "refs": {
+    "synthetic": {
+      "A": "wb1:lab:A:1:b15383315b7560991d833466692e36fb730361dc6ac3279ff2a759f3109a48b1:ed23b574b85e81ef4649662bb8820e7931ef22e49624c25a9e603b9f0fb23392",
+      "B": "wb1:lab:B:1:95bb9ef1d6916e01d16b67d1571f9ce24d7f196c5b6644e642c5aefa648b3d99:47b2ca764263a3274e809d102c08dc5b38810bac7a51402e3a8fb1f27c584b66",
+      "C": "wb1:lab:C:1:43b2b0445ecc6dee2c365f9d3faca57af59e6ef67b86e176dc168cfed2acc060:06e33884b5199ca6e95db3c02a2809727c91b2583e44486bbdadb93075cf3742",
+      "D": "wb1:lab:D:1:8d3bde2684da83205d44ad75697361bef955ef565ae19b87477dd946a62129c4:c432cd7846857a9f597c600faefb63bc2e5fca7eaaf116c5418403934f8af744"
+    },
+    "literature": {
+      "P01": "wb1:lab:P01:1:1fc9fe3ed0bb1a127702e2c6f864c35287bb3fce161fd01d3b7e43cf30d6ca1c:90ed54f5d3fdaf869fe082327a72ab936034df9ec14575d34f9802d5dc484fb3",
+      "P02": "wb1:lab:P02:1:6f3b82257509732ca956d918c38cbd8e0c5fd45ca464724b0f97b9cf0ee39a21:75292d6a29046dffe425561436a8528ea0f97fbd47a4870bb128187ef0ecdfd4",
+      "P03": "wb1:lab:P03:1:2a254982a6a532dbafb23c5b7d0ab61d0097e021b17614fbb1fdde42d21ed26d:2198362ec53762bfafb2675cfdf9642a94f7fdcec1c2473d63e2e67c9a77b03f",
+      "P04": "wb1:lab:P04:1:bb6c7ffff8658a074de7693ec770b9650548fe4e8a6f260ef290b8dacfacaef0:3e3748b5a7c509af0e97f188affcb15f3d66f88210a871daf58666e9b3ed2c61",
+      "P05": "wb1:lab:P05:1:2ee12cbd51050f172170b5875fb9fbe5c4ccbb1b62fe09602afd642811b3afb4:2182f578e9011f3802ad04428f3e252640c58c14350a6ddb1f51679fd7eb479e",
+      "P06": "wb1:lab:P06:1:98bb4b375e917b04cdbd34590644ae1fff50b67dcf5f36d998412a5018bfc46d:3fa3d2041f72a28d7aa797d08044d87558d1d20b505fccade5406873a685dc3e",
+      "P07": "wb1:lab:P07:1:b943afe0de0d7aba73e8cf0b8b11b9051adb8e2fa66d518358ff0fdf0c001eae:55fc9a491df6abdf1ecbfdeb6b098ce851ce5cac2b8cfb52f7e7a471fc4b6a4f",
+      "P08": "wb1:lab:P08:1:2764525ad911e22e9f391b018bf9568822436bb3d7068e018182a0c49d75c6cd:98a1503f24b4a65d92d9703d54b4a17c2e37128cac04c8fc75265fa4c3e3d45d",
+      "P09": "wb1:lab:P09:1:588537dd2579ad81b61d0c67f1b49cac8fbe3dfe6e0f184a955a766faff29625:4c012e29765bdf794cb470678c071d4011d86694245a6e8d99c7da7a13ffc158",
+      "P10": "wb1:lab:P10:1:5114d89e8a0e1d8dddf6d98fa1a0e94b0b40f8ab83653f42150c4cce5ec9745c:f7ec5e0dcb53634aafd9eb6cf9624fbbc77b90091a1c09d341e1440152298ff6",
+      "P11": "wb1:lab:P11:1:73749c736dbbbc745ed1ebc72f26ee6e7663eaeb53a064450aadba9137c5442a:cea5a1373ba880b980270212c5fefecfd87fba28bb7b7d28c03b437204156a0e"
+    }
+  }
+}

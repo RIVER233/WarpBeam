@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>假设工作台 · WarpBeam</title>
+<link rel="stylesheet" href="/lab.css">
+<script src="/lab.js" defer></script>
+<header><div class="wrap bar">
+<svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#087464"/><path d="M5 9l6 15 6-15 5 15 5-15M6 16h20" stroke="#fff" stroke-width="2.2" fill="none" stroke-linejoin="round"/></svg>
+<strong>WarpBeam</strong><span class="title">假设工作台</span>
+<span id="mode"></span><span id="online" role="status">正在连接</span>
+</div></header>
+<main class="wrap" hidden>
+<div class="row"><span id="book"></span><select id="versions" aria-label="选择假设版本"></select></div>
+<h1 id="question"></h1>
+<div class="actions">
+<button id="register" class="primary">登记假设</button><button id="review">审阅</button><button id="sample">导入模拟测量</button><button id="upload" hidden>添加测量</button><button id="test">记录检验</button>
+<span id="hint"></span>
+</div>
+<section id="tensions" class="card" aria-live="polite" hidden></section>
+<details id="meaning" class="card">
+<summary id="checks"></summary>
+<div id="cards"></div>
+</details>
+<div class="layout">
+<section>
+<div class="card">
+<div class="caption"><h2>证据路径</h2><span id="rule"></span></div>
+<div id="map">
+<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+<path d="M28 26 C37 26 33 50 42 50 M28 74 C37 74 33 50 42 50 M62 50 H82"/>
+</svg>
+<button id="a" class="node"><small>01　方法前提</small><b></b></button>
+<button id="b" class="node"><small>02　独立观察</small><b></b></button>
+<button id="p" class="node"><small>03　可检验预测</small><b></b></button>
+<button id="t" class="node"><small>04　检验</small><b></b></button>
+</div>
+<div class="axes"><div>审阅决定<b id="rStatus"></b></div><div>依据状态<b id="dStatus"></b></div><div>最近检验<b id="tStatus"></b></div></div>
+<div id="series" hidden><div class="caption"><h2>检验序列</h2><span id="counts"></span></div><div id="marks"></div></div>
+</div>
+<div id="detail" class="card" tabindex="-1"></div>
+</section>
+<aside class="card">
+<div class="caption"><h2>研究动态</h2><button id="follow">回到最新</button></div>
+<div id="timeline"></div>
+</aside>
+</div>
+</main>
+<p class="wrap" id="notice" role="alert"></p>
+<dialog><form id="edit"><div class="caption"><h2 id="actionTitle"></h2><button type="button" id="close" aria-label="关闭">×</button></div>
+<div id="fields"></div><p id="error" role="alert"></p><button class="primary" type="submit" id="submit">保存</button>
+</form></dialog>
+</html>

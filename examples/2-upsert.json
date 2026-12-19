@@ -1,0 +1,9 @@
+{
+  "schema": "source/1",
+  "source_id": "lab",
+  "doc_id": "EF-204",
+  "revision": 2,
+  "operation": "upsert",
+  "media_type": "text/plain",
+  "sha256": "b8b93dda599bfdf00bd68bdf513f86700382fff85b351537ff0ff1cef23f57e3"
+}

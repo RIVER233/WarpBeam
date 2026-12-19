@@ -1,0 +1,8 @@
+# WarpBeam guides · 文档索引
+
+- **Start here** · [Local library](library.md) · [资料库与图探索](library.zh-CN.md) · [Install a wheel](reports.md)
+- **Workflows** · [Track an edition](editions.md) · [版次复核](editions.zh-CN.md) · [受管批量导入](import-owner.zh-CN.md) · [研究假设项目](project.zh-CN.md)
+- **Integrate** · [Python SDK](sdk.md) · [权限](access.md) · [Interfaces](interfaces.md) · [Agent 辅助发现](assisted-discovery.zh-CN.md)
+- **Engineering** · [Hybrid retrieval](projection.md) · [向量缓存](projection.zh-CN.md) · [Design](architecture.md) · [SQLite performance](systems.md) · [Graph model](graph-v1.zh-CN.md)
+- **Evidence and limits** · [Historical benchmark](benchmark.md) · [Known limits](limitations.md) · [Compatibility](compatibility.md)
+- **History** · [Release audit for 0.1](release-audit.md) · [Original release plan](public-release.md) · [Changes](../CHANGELOG.md)

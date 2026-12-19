@@ -1,0 +1,418 @@
+"""Owner-only PDF quality, transport, rollback and corpus-independent regressions."""
+import base64
+import hashlib
+import importlib.util
+import io
+import json
+import re
+import tempfile
+import unittest
+import urllib.error
+import zipfile
+from pathlib import Path
+from unittest.mock import patch
+
+from warpbeam import document_quality as q, ingestion, parse_results, services_config as sc
+from warpbeam.contracts import SourceError
+from warpbeam.library import Library
+
+
+def archive(items, **extra):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf,"w",zipfile.ZIP_DEFLATED) as z:
+        z.writestr("result_content_list.json", json.dumps(items))
+        for name, data in extra.items():
+            z.writestr(name,data)
+    return buf.getvalue()
+
+
+def encode(data):
+    return base64.b64encode(data).decode()
+
+
+class Blocks(unittest.TestCase):
+    def test_signed_upload_has_no_form_header(self):
+        import urllib.request
+        req = urllib.request.Request("https://example.org/signed", method="PUT", data=b"pdf")
+        handler = sc._SignedUpload()
+        urllib.request.build_opener(handler)
+        handler.https_request(req)
+        self.assertFalse(req.has_header("Content-type"))
+        self.assertEqual(req.get_header("Content-length"), "3")
+
+    def test_quota_racing_writers(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from warpbeam import parse_usage as usage
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            usage.set_limits(home,"mineru",1,3)
+            def run(k):
+                try:
+                    with usage.SourceStore(home).connect() as db:
+                        db.execute("BEGIN IMMEDIATE")
+                        usage.reserve(db,"mineru",("test",k,"cfg"),k,2)
+                    return "reserved"
+                except SourceError as error:
+                    return str(error)
+            with ThreadPoolExecutor(2) as pool:
+                self.assertCountEqual(pool.map(run,["a","b"]),["reserved","parser_budget_exceeded"])
+            self.assertEqual(usage.inventory(home,"mineru")["reserved_pages"],2)
+
+    def test_numeric_columns(self):
+        for raw in ("10\n11\n12\n13","A 10\nB 11\nC 12\nD 13","1\n2\n3\n4\n5\n6"):
+            self.assertEqual(raw, ingestion.clean_pdf_text(raw))
+
+    def test_html_rows_and_long_math(self):
+        rows = [f"<tr><td>{i}</td><td>{i}.25 MPa</td></tr>" for i in range(200)]
+        header = "<table><thead><tr><th>ID</th><th>Stress</th></tr></thead><tbody>"
+        footer = "</tbody></table>"
+        formula = "$$F="+"x+"*2200+"10 N$$"
+        parts = ingestion.extract_from_structured_blocks([
+            dict(type="table",page=7,text=header+"".join(rows)+footer),
+            dict(type="formula",page=8,text=formula)])
+        self.assertGreater(len(parts),2)
+        self.assertEqual((parts[-1].page,parts[-1].text),(8,formula))
+        rebuilt = []
+        for p in parts[:-1]:
+            self.assertEqual((p.page,p.headers),(7,("ID","Stress")))
+            self.assertTrue(p.text.startswith(header) and p.text.endswith(footer))
+            rebuilt += re.findall("<tr>.*?</tr>",p.text[len(header):-len(footer)])
+        self.assertEqual(rebuilt,rows)
+        md = ingestion.extract_from_markdown_pages([(8,formula)])
+        self.assertEqual((len(md),md[0].text),(1,formula))
+
+    def test_flags(self):
+        parts = ingestion.extract_from_structured_blocks([
+            dict(page=1,type="table",text="<table><tr><td>12</td><td>13</td></tr></table>"),
+            dict(page=2,type="figure",text="Fig. 2: A, B"),dict(page=3,type="formula",text="F =")])
+        result = q.summarize(4,parts,{1:"12",2:"Fig. 2",3:"F =",4:"\ufffd"})
+        self.assertEqual([row["flags"] for row in result["pages"]],
+                         [["missing_header"],["unbound_caption"],["broken_formula"],["garbled"]])
+
+    def test_archive_rejections(self):
+        sha = hashlib.sha256(b"pdf").hexdigest()
+        item = dict(type="image",page_idx=0,img_path="fig.png")
+        good = {"doc_origin.pdf":b"pdf"}
+        for code, extra in [("invalid_asset_path",{"../fig.png":b"bad"}), ("source_mismatch",{}),
+                            ("missing_asset",good), ("source_mismatch",{"doc_origin.pdf":b"other"})]:
+            with self.subTest(code=code),self.assertRaisesRegex(SourceError,code):
+                parse_results.load(archive([item],**extra),sha,1)
+        blob = archive([item],**good)
+        for k in ("LIMIT","EXPANDED"):
+            with patch.object(parse_results,k,1),self.assertRaisesRegex(SourceError,"result_too_large"):
+                parse_results.load(blob,sha,1)
+
+    def test_transport_errors(self):
+        for ex,code in [(TimeoutError(),"parser_timeout")]+[
+                (urllib.error.HTTPError("https://example.invalid",status,"secret",{},None),error)
+                for status,error in [(401,"parser_auth"),(403,"parser_auth"),(429,"parser_quota")]]:
+            with patch("urllib.request.OpenerDirector.open",side_effect=ex),self.assertRaisesRegex(SourceError,"^"+code+"$"):
+                sc.parse_pdf_external("sample.pdf",b"sample",dict(provider="mineru",api_key="dummy"))
+
+    def test_ocr_dependencies(self):
+        with patch("shutil.which",return_value=None),self.assertRaisesRegex(SourceError,"ocr_unavailable"):
+            q.local_ocr(b"", "eng")
+        with patch("shutil.which",return_value="bin"),patch.object(q,"_run",return_value=b"eng"),self.assertRaisesRegex(SourceError,"ocr_language_missing"):
+            q.local_ocr(b"", "chi_sim")
+
+
+@unittest.skipUnless(importlib.util.find_spec("pypdf"),"requires PDF profile")
+class Workflow(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.folder = self.root/"docs"
+        self.folder.mkdir()
+        self.lib = Library(self.root/"home","test",self.folder,self.root)
+        self.data = q.sample()
+        self.sha = hashlib.sha256(self.data).hexdigest()
+        self.dest = "https://mineru.net"
+
+    def call(self, action, **kw):
+        return self.lib.dispatch(dict(action=action,**kw))
+
+    def publish(self):
+        (self.folder/"sample.pdf").write_bytes(self.data)
+        item, = self.call("scan")
+        doc, = self.call("publish",tickets=[item["ticket"]])
+        return dict(doc=doc["doc_id"],rev=1,sha256=self.sha)
+
+    def imported(self, args, **patches):
+        result = dict(schema="paper_schema/1",source_sha256=self.sha,
+                      blocks=[dict(type="formula",text="F = 12 N",page=1)])
+        result.update(patches)
+        return self.call("preview_parse",**args,mode="import",content=encode(json.dumps(result).encode()))
+
+    def test_batch_states_and_zero_evidence(self):
+        from pypdf import PdfWriter
+        from integration.test_pdf import fixture
+        for encrypted in [False,True]:
+            writer = PdfWriter()
+            writer.add_blank_page(200,200)
+            if encrypted:
+                writer.encrypt("dummy")
+            writer.write(self.folder/("encrypted.pdf" if encrypted else "scan.pdf"))
+        (self.folder/"mixed.pdf").write_bytes(fixture(b"searchable"))
+        (self.folder/"valid.pdf").write_bytes(self.data)
+        (self.folder/"broken.pdf").write_bytes(b"%PDF-1.4\nbroken")
+        rows = {i["name"]:i for i in self.call("scan")}
+        self.assertEqual(rows["encrypted.pdf"]["reasons"],["encrypted_pdf"])
+        self.assertEqual(rows["broken.pdf"]["reasons"],["invalid_pdf"])
+        self.assertEqual(rows["mixed.pdf"]["quality"]["ocr"],[1])
+        self.assertEqual(rows["valid.pdf"]["quality"]["status"],"text")
+        self.assertEqual(rows["scan.pdf"]["quality"]["status"],"pending_ocr")
+        self.call("publish",tickets=[i["ticket"] for i in rows.values() if i["status"]=="ready"])
+        docs = self.lib.state()["docs"]
+        self.assertEqual(len(docs),3)
+        scan, = [d for d in docs if d["pending_ocr"]]
+        self.assertEqual(self.lib.document(scan["id"])["passages"],[])
+        self.assertEqual(len(self.lib.store.search("searchable")["results"]),1)
+        from warpbeam import projection, passage_index
+        from test_projection import Encoder
+        self.assertEqual(projection.sync(self.lib.home,"test",Encoder())["indexed"],2)
+        passage_index.sync(self.lib.home,"test",Encoder())
+        with self.lib.store.connect() as db:
+            self.assertNotIn(scan["id"],projection._heads(db,"test"))
+            db.execute("DELETE FROM passages WHERE page=2")
+            with self.assertRaisesRegex(SourceError,"index_integrity"):
+                list(projection._texts(db,projection._heads(db,"test")))
+
+    def test_preview_cancel_rollback_and_stale_reference(self):
+        a = self.publish()
+        self.assertIn("7319",self.call("original_page",**a,page=1)["text"])
+        ref = self.lib.document(a["doc"])["passages"][0]["ref"]
+        draft = self.imported(a)
+        self.assertIn("7319",draft["changes"][0]["before"])
+        self.call("cancel_parse",**a,ticket=draft["ticket"])
+        with self.assertRaisesRegex(SourceError,"conflict"):
+            self.call("apply_parse",**a,ticket=draft["ticket"])
+        self.assertTrue(self.lib.store.search("7319")["results"])
+        draft = self.imported(a)
+        self.call("apply_parse",**a,ticket=draft["ticket"])
+        with self.assertRaisesRegex(SourceError,"unresolved"):
+            self.call("get_resource",ref=ref)
+        self.assertFalse(self.lib.store.search("7319")["results"])
+        self.call("rollback_parse",**a,id=draft["id"])
+        self.assertTrue(self.call("get_resource",ref=ref))
+        self.assertTrue(self.lib.store.search("7319")["results"])
+        with self.assertRaisesRegex(SourceError,"conflict"):
+            self.call("rollback_parse",**a,id=draft["id"])
+
+    def test_unlinked_page_images_are_candidates(self):
+        a = self.publish()
+        draft = self.imported(a,blocks=[dict(page=1,type="figure",text="Fig. 2: Panels A and B")])
+        self.call("apply_parse",**a,ticket=draft["ticket"])
+        ref = self.lib.document(a["doc"])["assets"][0]["ref"]
+        with patch("warpbeam.parser_adapter.extract_page_figures",return_value=["one","two"]):
+            result = self.call("get_resource",ref=ref,include_image=True)
+        self.assertEqual(result["image_match"],"candidate")
+        self.assertEqual(result["image_urls"],["one","two"])
+
+    def test_ocr_mixed_pages_retry_and_preserve_native(self):
+        from integration.test_pdf import fixture
+        self.data = fixture(b"Original 13")
+        self.sha = hashlib.sha256(self.data).hexdigest()
+        a = self.publish()
+        def fake(cmd, data=None):
+            if "--list-langs" in cmd:
+                return b"eng"
+            if "--version" in cmd:
+                return b"tesseract test"
+            if "-scale-to" in cmd:
+                self.assertEqual(cmd[cmd.index("-f")+1],"1")
+                return cmd[cmd.index("-scale-to")+1].encode()
+            return b"5\t1\t1\t1\t1\t1\t0\t0\t0\t0\t"+(b"65\tKN" if data==b"2200" else b"96\tkN")
+        with patch.object(q,"_run",side_effect=fake),patch("shutil.which",return_value="binary"):
+            draft = self.call("preview_parse",**a,mode="ocr",language="eng")
+        self.assertEqual(draft["changes"],[dict(page=1,before="",after="kN")])
+        self.call("apply_parse",**a,ticket=draft["ticket"])
+        self.assertEqual([p["text"] for p in self.lib.document(a["doc"])["passages"]],["kN","Original 13"])
+
+    def test_invalid_import_keeps_index(self):
+        a = self.publish()
+        for changes,code in [({"schema":"wrong"},"unsupported_schema"),({"source_sha256":"bad"},"source_mismatch"),
+                              ({"blocks":[dict(type="text",page=2,text="wrong")]},"invalid_page"),
+                              ({"blocks":[dict(type="figure",page=1,text="Fig",image_key="file")]},"missing_asset")]:
+            with self.assertRaisesRegex(SourceError,code):
+                self.imported(a,**changes)
+        self.assertTrue(self.lib.store.search("7319")["results"])
+
+    def test_zip_assets_survive_rollback_and_withdraw_cleanup(self):
+        a = self.publish()
+        png = b"\x89PNG\r\n\x1a\nstub"
+        blob = archive([dict(type="image",page_idx=0,img_path="assets/a.png",image_caption=["Fig 3"])],
+                       **{"x_origin.pdf":self.data,"assets/a.png":png})
+        d = self.call("preview_parse",**a,mode="import",content=encode(blob))
+        self.call("apply_parse",**a,ticket=d["ticket"])
+        ref = self.lib.document(a["doc"])["assets"][0]["ref"]
+        draft = self.imported(a)
+        self.call("apply_parse",**a,ticket=draft["ticket"])
+        self.call("rollback_parse",**a,id=draft["id"])
+        res = self.call("get_resource",ref=ref,include_image=True)
+        self.assertEqual(res["image_match"],"bound")
+        self.assertTrue(res["image_urls"][0].endswith(encode(png)))
+        self.lib.delete_doc(a["doc"])
+        with self.lib.store.connect() as db:
+            self.assertFalse(db.execute("SELECT * FROM parse_history").fetchall())
+
+    def test_owner_budget_and_retry(self):
+        from warpbeam import parse_usage
+        a = self.publish()
+        self.call("save_parser",parser=dict(provider="mineru",api_key="fake"))
+        req = dict(a,mode="external",confirm_file=True,destination=self.dest,max_pages=1)
+        quota = dict(provider="mineru",jobs=1,pages=1)
+        with patch.object(sc,"parse_pdf_external") as send:
+            with self.assertRaisesRegex(SourceError,"parser_budget_required"):
+                self.lib.parsing.preview(req,owner_mode="once")
+            self.call("set_parser_quota",**dict(quota,pages=0))
+            with self.assertRaisesRegex(SourceError,"parser_budget_exceeded"):
+                self.lib.parsing.preview(req,owner_mode="once")
+            self.assertEqual(self.call("parse_cache_status",**a)["state"],"miss")
+            self.call("set_parser_quota",**quota)
+            send.assert_not_called()
+        def upload(name,data,cfg):
+            self.assertIsNone(cfg["_resume_batch"])
+            mark=cfg["_checkpoint"]
+            mark("uploading","batch-1")
+            mark("uploaded")
+            raise SourceError("parser_timeout")
+        with patch.object(sc,"parse_pdf_external",side_effect=upload):
+            with self.assertRaisesRegex(SourceError,"parser_timeout"):
+                self.lib.parsing.preview(req,owner_mode="once")
+        self.lib = Library(self.lib.home,"test",self.folder,self.root)
+        with patch.object(sc,"parse_pdf_external") as send:
+            with self.assertRaisesRegex(SourceError,"parse_in_progress"):
+                self.lib.parsing.preview(req,owner_mode="once")
+            with self.assertRaisesRegex(SourceError,"parser_budget_exceeded"):
+                self.call("probe_parser",confirm_sample=True,destination=self.dest)
+            send.assert_not_called()
+        blob=archive([dict(page_idx=0,type="text",text="7319")],**{"sample_origin.pdf":self.data+b"\n"})
+        with self.assertRaisesRegex(SourceError,"source_mismatch"):
+            parse_results.load(blob,self.sha,1)
+        def download(name,data,cfg):
+            self.assertEqual(cfg["_resume_batch"],"batch-1")
+            cfg["_checkpoint"]("downloaded",None,blob)
+            raise SourceError("interrupted")
+        with patch.object(sc,"parse_pdf_external",side_effect=download):
+            with self.assertRaisesRegex(SourceError,"interrupted"):
+                self.call("resume_parser",**req)
+        self.lib = Library(self.lib.home,"test",self.folder,self.root)
+        with patch.object(sc,"parse_pdf_external") as send:
+            result=self.call("resume_parser",**req)
+            self.call("apply_parse",**a,ticket=result["ticket"])
+            reused=self.lib.parsing.preview(req,owner_mode="once")
+            self.assertTrue(reused["cache_hit"])
+            self.assertTrue(self.call("apply_parse",**a,ticket=reused["ticket"])["unchanged"])
+            send.assert_not_called()
+        s=parse_usage.inventory(self.lib.home,"mineru")
+        self.assertEqual((s["reserved_jobs"],s["upload_attempts"],s["cache_hits"],s["completed"]),(1,1,1,1))
+        with self.lib.store.connect() as db:
+            db.execute("UPDATE external_parse_cache SET result=?", (b"corrupt",))
+        with patch.object(sc,"parse_pdf_external") as send:
+            with self.assertRaisesRegex(SourceError,"cache_corrupt"):
+                self.lib.parsing.preview(req,owner_mode="once")
+            send.assert_not_called()
+        self.lib.delete_doc(a["doc"])
+        s=parse_usage.inventory(self.lib.home,"mineru")
+        self.assertEqual((s["cache_entries"],s["jobs_left"]),(0,0))
+
+    def test_cached_restart_and_withdrawal(self):
+        a = self.publish()
+        self.call("save_parser", parser=dict(provider="mineru", api_key="dummy"))
+        with patch.object(sc, "parse_pdf_external", side_effect=[[(1,"7319")], [(1,"Result 123")]]) as invoke:
+            probe = self.call("probe_parser", confirm_sample=True, destination=self.dest)
+            req = dict(a, mode="external", confirm_file=True, **probe)
+            first = self.call("preview_parse", **req)
+            self.assertFalse(first["cache_hit"])
+            self.call("cancel_parse", **a, ticket=first["ticket"])
+            self.assertTrue(self.call("preview_parse", **req)["cache_hit"])
+            self.lib = Library(self.lib.home, "test", self.folder, self.root)
+            restored = self.call("preview_parse", **a, mode="cached")
+            self.assertTrue(restored["cache_hit"])
+            self.assertEqual(restored["changes"], first["changes"])
+            self.call("apply_parse", **a, ticket=restored["ticket"])
+            self.assertEqual(self.call("parse_cache_status", **a)["hits"], 2)
+            self.call("save_parser", parser=dict(provider="mineru", mode="pipeline"))
+            with self.assertRaisesRegex(SourceError, "cache_miss"):
+                self.call("preview_parse", **a, mode="cached")
+            self.assertEqual(invoke.call_count, 2)
+            self.lib.delete_doc(a["doc"])
+            with self.lib.store.connect() as db:
+                self.assertFalse(db.execute("SELECT result FROM external_parse_cache").fetchall())
+            with self.assertRaisesRegex(SourceError, "conflict"):
+                self.call("preview_parse", **a, mode="cached")
+
+    def test_uncertain_request_never_silently_repeats(self):
+        a = self.publish()
+        self.call("save_parser", parser=dict(provider="mineru", api_key="dummy"))
+        with patch.object(sc, "parse_pdf_external", side_effect=[[(1,"7319")], SourceError("parser_timeout")]) as invoke:
+            probe = self.call("probe_parser", confirm_sample=True, destination=self.dest)
+            req = dict(a, mode="external", confirm_file=True, **probe)
+            with self.assertRaisesRegex(SourceError, "parser_timeout"):
+                self.call("preview_parse", **req)
+            with self.assertRaisesRegex(SourceError, "parse_in_progress_or_uncertain"):
+                self.call("preview_parse", **req)
+            status = self.call("parse_cache_status", **a)
+            self.assertEqual(status["state"], "unresolved")
+            with self.assertRaisesRegex(SourceError, "confirmation_required"):
+                self.call("forget_parse_cache", **a, ticket=status["ticket"])
+            cleared = self.call("forget_parse_cache", **a, confirm_forget=True, ticket=status["ticket"])
+            self.assertEqual(cleared["state"], "miss")
+            self.assertEqual(invoke.call_count, 2)
+
+    def test_denied_put_releases_only_rejected_reservation(self):
+        a=self.publish()
+        self.call("save_parser",parser=dict(provider="mineru",api_key="dummy"))
+        self.call("set_parser_quota",provider="mineru",jobs=1,pages=1)
+        req=dict(a,mode="external",destination=self.dest,confirm_file=True,max_pages=1)
+        response=dict(data=dict(batch_id="test",file_urls=["https://example.invalid/signed"]))
+        with patch.object(sc,"_parser_json",return_value=response), \
+             patch.object(sc,"_parser_open",side_effect=SourceError("parser_auth")) as put:
+            with self.assertRaisesRegex(SourceError,"parser_upload_rejected"):
+                self.lib.parsing.preview(req,owner_mode="once")
+            self.assertEqual(put.call_count,1)
+        s=self.call("parser_quota",provider="mineru")
+        self.assertEqual((s["rejected"],s["reserved_jobs"],s["pages_left"]),(1,0,1))
+        self.assertEqual(self.call("parse_cache_status",**a)["state"],"miss")
+
+    def test_mineru_probe_and_consent(self):
+        self.call("save_parser",parser=dict(provider="mineru",api_key="dummy",auto_on_import=True))
+        requests = []
+        def fake(req, timeout):
+            requests.append(req)
+            if req.get_method()=="POST":
+                response = dict(data=dict(batch_id="test",file_urls=["https://example.invalid/signed"]))
+            elif req.get_method()=="PUT":
+                r = io.BytesIO()
+                r.status = 200
+                return r
+            elif req.full_url.endswith("/zip"):
+                return io.BytesIO(archive([dict(type="text",page_idx=0,text="7319")]))
+            else:
+                response = dict(data=dict(extract_result=[dict(state="done",full_zip_url="https://example.invalid/zip")]))
+            return io.BytesIO(json.dumps(response).encode())
+        with patch.object(sc,"_parser_open",side_effect=fake):
+            from integration.test_pdf import fixture
+            self.data = fixture(b"private")
+            self.sha = hashlib.sha256(self.data).hexdigest()
+            a = self.publish()
+            for action in ("preview_parse","reparse_doc","probe_parser"):
+                with self.assertRaisesRegex(SourceError,"confirmation_required"):
+                    self.call(action,mode="external",**a)
+            self.assertFalse(requests)
+            probe = self.call("probe_parser",confirm_sample=True,destination=self.dest)
+            self.assertEqual(len(requests),4)
+            self.assertEqual(requests[1].data,q.sample())
+            self.assertNotIn(b"private",requests[1].data)
+            self.assertIsNone(requests[1].get_header("Authorization"))
+            for args in [dict(a,rev=2),dict(a,sha256="wrong")]:
+                with self.assertRaisesRegex(SourceError,"conflict"):
+                    self.call("preview_parse",mode="external",confirm_file=True,**args,**probe)
+            self.assertEqual(len(requests),4)
+            self.call("preview_parse",mode="external",confirm_file=True,**a,**probe)
+            self.assertEqual(requests[5].data,self.data)
+            self.call("save_parser",parser=dict(provider="mineru",api_key="different"))
+            with self.assertRaisesRegex(SourceError,"confirmation_required"):
+                self.call("preview_parse",mode="external",confirm_file=True,**a,**probe)
+            self.assertEqual(len(requests),8)

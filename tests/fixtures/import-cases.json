@@ -1,0 +1,78 @@
+{
+  "documents": [
+    [
+      "blue",
+      "Blue report\nDOI: 10.1234/one\nFindings",
+      "Blue report",
+      "10.1234/one",
+      ""
+    ],
+    [
+      "wrong",
+      "Orange report\nDOI: 10.1234/one",
+      "Blue report",
+      "10.1234/one",
+      ""
+    ],
+    [
+      "ref",
+      "Blue report\nData\nReferences\n10.1234/one",
+      "Blue report",
+      "10.1234/one",
+      ""
+    ],
+    [
+      "unknown",
+      "Uncatalogued",
+      "",
+      "",
+      ""
+    ],
+    [
+      "copy",
+      "Blue report\nUpdated edition",
+      "Blue report",
+      "",
+      ""
+    ],
+    [
+      "trial1",
+      "First trial\nFindings",
+      "First trial",
+      "",
+      "family"
+    ],
+    [
+      "trial2",
+      "Follow up\nFindings",
+      "Follow up",
+      "",
+      "family"
+    ],
+    [
+      "conflict",
+      "Study\nDOI: 10.1234/other",
+      "Study",
+      "10.1234/one",
+      ""
+    ],
+    [
+      "ambiguous",
+      "Title: Study\nTitle: Another",
+      "Study",
+      "",
+      ""
+    ]
+  ],
+  "expected": {
+    "blue": "ready",
+    "wrong": "blocked",
+    "ref": "review",
+    "unknown": "review",
+    "copy": "ready",
+    "trial1": "ready",
+    "trial2": "ready",
+    "conflict": "blocked",
+    "ambiguous": "review"
+  }
+}

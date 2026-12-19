@@ -1,0 +1,317 @@
+"""Owner-built document vectors. No providers, inputs or credentials are persisted."""
+from __future__ import annotations
+
+from hashlib import sha256
+import json
+import math
+import struct
+
+from . import access, retrieval
+from .contracts import SourceError, identity
+from .contracts.evidence import Reference
+from .ingestion import chunk_digest
+from .store import SourceStore
+
+TABLE = """CREATE TABLE IF NOT EXISTS document_vectors_v1 (
+    domain TEXT NOT NULL, doc_id TEXT NOT NULL, revision INTEGER NOT NULL,
+    source_sha TEXT NOT NULL, chunks_sha TEXT NOT NULL, space TEXT NOT NULL,
+    vector BLOB NOT NULL, checksum BLOB NOT NULL, PRIMARY KEY(domain,doc_id)
+) WITHOUT ROWID"""
+MAX_DOCS = 20000
+MAX_BYTES = 128 * 1024**2
+
+
+def space(provider):
+    name = getattr(provider, "model", None)
+    dim = getattr(provider, "dimension", None)
+    if (not isinstance(name, str) or not name.strip() or len(name) > 512
+            or type(dim) is not int or not 1 <= dim <= 4096):
+        raise SourceError("invalid_arguments")
+    return sha256(f"joined-chunks/1:l2:f32le:{dim}:{name}".encode()).hexdigest(), dim
+
+
+def encode(provider, spec, texts, role):
+    if space(provider) != spec:
+        raise SourceError("invalid_vectors")
+    try:
+        rows = list(provider.encode(texts, role=role))
+        if len(rows) != len(texts) or space(provider) != spec:
+            raise ValueError
+        result = []
+        for vector in rows:
+            if (len(vector) != spec[1] or any(type(x) not in (int, float) for x in vector)):
+                raise ValueError
+            norm = math.hypot(*vector)
+            if not norm or not math.isfinite(norm):
+                raise ValueError
+            result.append(struct.pack(f"<{spec[1]}f", *(x / norm for x in vector)))
+        return result
+    except Exception:
+        raise SourceError("invalid_vectors") from None
+
+
+def _heads(db, domain):
+    if not retrieval.initialized(db):
+        return {}
+    # Retained originals awaiting OCR have a deliberate empty projection.
+    # Missing rows for a non-empty digest must still fail _texts validation.
+    rows = db.execute("""SELECT i.doc_id, i.revision, h.event, i.digest FROM indexed i
+        JOIN heads h ON i.domain=h.source_id AND i.doc_id=h.doc_id AND i.revision=h.revision
+        WHERE i.domain=? AND h.payload IS NOT NULL AND i.digest IS NOT ?
+        ORDER BY i.doc_id LIMIT ?""", (domain, sha256(b"").hexdigest(), MAX_DOCS+1))
+    heads = {doc: (domain, doc, rev, json.loads(event)["sha256"], digest)
+             for doc, rev, event, digest in rows}
+    if len(heads) > MAX_DOCS:
+        raise SourceError("narrow_scope")
+    return heads
+
+
+def _texts(db, heads, *, split=False):
+    """Check every chunk against its id and the ordered projection digest."""
+    size = 0
+    for doc, (domain, _, rev, digest, chunks) in heads.items():
+        bounds = retrieval._range(db, (domain, doc), rev)
+        sql = """SELECT ordinal, page, chunk_id, body FROM passages
+                 WHERE domain=? AND doc_id=? AND revision=?"""
+        if bounds:
+            sql += " AND rowid BETWEEN ? AND ?"
+        parts, ids = [], []
+        for n, page, cid, body in db.execute(sql + " ORDER BY ordinal", (domain, doc, rev, *(bounds or ()))):
+            if n != len(parts) or cid != chunk_digest(page, n, body):
+                raise SourceError("index_integrity")
+            parts.append(body)
+            ids.append(cid)
+            size += len(body.encode())
+            if size > MAX_BYTES:
+                raise SourceError("narrow_scope")
+        if not ids or sha256("".join(ids).encode()).hexdigest() != chunks:
+            raise SourceError("index_integrity")
+        if split:
+            for cid, part in zip(ids, parts, strict=True):
+                yield doc, str(Reference(domain, doc, rev, digest, cid)), part
+        else:
+            yield doc, str(Reference(domain, doc, rev, digest, ids[0])), " ".join(parts)
+
+
+def _checksum(key, blob):
+    return sha256(json.dumps(key, separators=(",", ":")).encode() + blob).digest()
+
+
+def _load(db, heads, spec, repair=False):
+    vectors = {}
+    if len(heads)*spec[1]*4 > MAX_BYTES:
+        raise SourceError("narrow_scope")
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='document_vectors_v1'").fetchone():
+        return vectors
+    for doc, head in heads.items():
+        row = db.execute("""SELECT vector,checksum FROM document_vectors_v1
+            WHERE domain=? AND doc_id=? AND revision=? AND source_sha=? AND chunks_sha=? AND space=?""",
+                         (*head, spec[0])).fetchone()
+        if row is None:
+            continue
+        blob, checksum = row
+        if (not isinstance(blob, bytes) or len(blob) != spec[1]*4 or
+                _checksum((*head, spec[0]), blob) != checksum):
+            if repair:
+                continue
+            raise SourceError("index_integrity")
+        vectors[doc] = blob
+    return vectors
+
+
+def _generation(db, domain):
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='document_vectors_v1'").fetchone():
+        return []
+    return db.execute("""SELECT doc_id,space,checksum FROM document_vectors_v1
+                         WHERE domain=? ORDER BY doc_id""", (domain,)).fetchall()
+
+
+def sync(home, domain, provider, *, batch_size=64, budget=MAX_DOCS):
+    """Single active space per domain. Optimistic all-or-nothing publish."""
+    domain = identity(domain)
+    spec = space(provider)
+    if type(batch_size) is not int or not 1 <= batch_size <= 128 or type(budget) is not int or budget < 0:
+        raise SourceError("invalid_arguments")
+    with SourceStore(home, readonly=True).connect() as db:
+        db.execute("BEGIN")
+        heads = _heads(db, domain)
+        generation = _generation(db, domain)
+        cached = _load(db, heads, spec, repair=True)
+        missing = {k: v for k, v in heads.items() if k not in cached}
+        if len(missing) > budget:
+            raise SourceError("vector_budget")
+        inputs = [(doc, text) for doc, _, text in _texts(db, missing)]
+    # Never call an encoder under a read or write transaction.
+    rows = []
+    calls = 0
+    for offset in range(0, len(inputs), batch_size):
+        docs, texts = zip(*inputs[offset:offset+batch_size])
+        blobs = encode(provider, spec, list(texts), "document")
+        calls += 1
+        for doc, blob in zip(docs, blobs):
+            key = (*heads[doc], spec[0])
+            rows.append((*key, blob, _checksum(key, blob)))
+    if rows:
+        with SourceStore(home).connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if (_heads(db, domain) != heads or _generation(db, domain) != generation
+                    or _load(db, heads, spec, repair=True) != cached):
+                raise SourceError("conflict")
+            db.execute(TABLE)
+            db.executemany("INSERT OR REPLACE INTO document_vectors_v1 VALUES(?,?,?,?,?,?,?,?)", rows)
+    return dict(space=spec[0], indexed=len(rows), reused=len(cached), calls=calls,
+                vector_bytes=len(heads)*spec[1]*4)
+
+
+def _snapshot(domain, heads):
+    return sha256(json.dumps([domain, list(heads.values())]).encode()).hexdigest()
+
+
+def _authorize(db, token):
+    db.execute("BEGIN")
+    grant = access.authorize(db, token)
+    if grant["role"] != "reader":
+        raise SourceError("denied")
+    if grant["documents"] is not None:
+        access.restrict_reads(db, grant["documents"])
+    return grant["domain"]
+
+
+def _scores(queries, docs, dim):
+    """Optional acceleration. Nothing from a caller runs inside the snapshot."""
+    if not docs:
+        return [[] for _ in queries]
+    try:
+        import numpy as np
+    except ImportError:
+        unpack = struct.Struct(f"<{dim}f").unpack
+        return [[sum(a*b for a, b in zip(unpack(q), unpack(d))) for d in docs] for q in queries]
+    def matrix(items):
+        return np.frombuffer(b"".join(items), dtype="<f4").reshape(-1, dim).astype(np.float64)
+    return matrix(queries) @ matrix(docs).T
+
+
+def _merge(lexical, dense, method):
+    scores = {}
+    for ranked in (lexical, dense):
+        if not ranked:
+            continue
+        high, low = ranked[0][1], ranked[-1][1]
+        for rank, (doc, value) in enumerate(ranked, 1):
+            if method == "rrf":
+                contribution = 1 / (60 + rank)
+            else:
+                contribution = (value - low) / (high - low) if high > low else 1.
+            scores[doc] = scores.get(doc, 0.) + .5 * contribution
+    return sorted(scores.items(), key=lambda x: (-x[1], x[0]))
+
+
+def _tokens(text):
+    import re
+    return re.findall(r"[一-鿿]|[^\W_一-鿿]+", text.casefold())
+
+
+def search(home, token, queries, provider, *, limit=10, mode="linear"):
+    """One authorized, bounded document-ranking batch. First refs navigate, not prove."""
+    routes = ("bm25", "dense", "rrf", "linear")
+    if (mode not in (*routes, "all") or type(limit) is not int or not 1 <= limit <= 100
+            or not isinstance(queries, (list, tuple)) or not 1 <= len(queries) <= 512
+            or any(not isinstance(q, str) or len(q) > 4096 or not _tokens(q)
+                   or len(_tokens(q)) > 256 for q in queries)):
+        raise SourceError("invalid_arguments")
+    queries = list(queries)
+    store = SourceStore(home, readonly=True)
+    spec = None
+    if mode != "bm25":
+        with store.connect() as db:
+            domain = _authorize(db, token)
+        spec = space(provider)
+        unique = list(dict.fromkeys(queries))
+        encoded = {}
+        for offset in range(0, len(unique), 64):
+            batch = unique[offset:offset+64]
+            encoded.update(zip(batch, encode(provider, spec, batch.copy(), "query")))
+    with store.connect() as db:
+        domain = _authorize(db, token)
+        heads = _heads(db, domain)
+        snapshot = _snapshot(domain, heads)
+        if spec:
+            vectors = _load(db, heads, spec)
+            if len(vectors) != len(heads):
+                raise SourceError("vectors_incomplete")
+        documents = list(_texts(db, heads))
+    import sqlite3
+    from contextlib import closing
+    refs = {k: ref for k, ref, _ in documents}
+    if spec:
+        similarities = _scores([encoded[q] for q in queries], list(vectors.values()), spec[1])
+    output = []
+    with closing(sqlite3.connect(":memory:")) as index:
+        if mode != "dense":
+            index.execute("CREATE VIRTUAL TABLE lex USING fts5(doc UNINDEXED, terms, tokenize='porter unicode61')")
+            index.executemany("INSERT INTO lex VALUES(?,?)", ((k, " ".join(_tokens(t))) for k, _, t in documents))
+        for i, q in enumerate(queries):
+            lexical, dense = [], []
+            if mode != "dense":
+                expr = " OR ".join('"' + w + '"' for w in dict.fromkeys(_tokens(q)))
+                lexical = index.execute("""SELECT doc,-bm25(lex) FROM lex WHERE lex MATCH ?
+                    ORDER BY bm25(lex),doc LIMIT 100""", (expr,)).fetchall()
+            if spec:
+                dense = sorted(zip(vectors, map(float, similarities[i])), key=lambda x: (-x[1], x[0]))[:100]
+            ranks = {k: {doc: j for j, (doc, _) in enumerate(rows, 1)}
+                     for k, rows in (("bm25", lexical), ("dense", dense))}
+            methods = {}
+            for method in routes if mode == "all" else [mode]:
+                ranked = {"bm25": lexical, "dense": dense}.get(method)
+                if ranked is None:
+                    ranked = _merge(lexical, dense, method)
+                methods[method] = [
+                    dict(doc_id=doc, first_ref=refs[doc], score=value,
+                         bm25_rank=ranks["bm25"].get(doc), dense_rank=ranks["dense"].get(doc))
+                    for doc, value in ranked[:limit]]
+            output.append(methods)
+    # Do not return a batch if scope or visible heads changed while ranking.
+    with store.connect() as db:
+        if _authorize(db, token) != domain or _heads(db, domain) != heads:
+            raise SourceError("conflict")
+    return dict(schema="document-search/1", status="unverified_candidate", snapshot=snapshot,
+                space=spec[0] if spec else None, visible_documents=len(heads),
+                query_vectors=len(encoded) if spec else 0, results=output)
+
+
+def related(home, token, ref, provider, *, limit=5, mode="linear"):
+    """Use a current, authorized source passage for retrieval. Never promote a hit."""
+    from . import candidates
+    if type(limit) is not int or not 1 <= limit <= 20 or mode not in ("bm25", "dense", "linear", "rrf"):
+        raise SourceError("invalid_arguments")
+    store = SourceStore(home, readonly=True)
+    with store.connect() as db:
+        domain = _authorize(db, token)
+        source = Reference.parse(ref)
+        if source.domain != domain:
+            raise SourceError("denied")
+        resolved = retrieval._resolve(db, ref, domain, "local")
+        if resolved["status"] != "ok":
+            raise SourceError(resolved["status"])
+        text = resolved["text"]
+    # Query only the scoped anchor. The encoder receives no neighbour texts.
+    query = text if len(_tokens(text)) <= 256 else " ".join(_tokens(text)[:256])
+    result = search(home, token, [query], provider, limit=limit+1, mode=mode)
+    with store.connect() as db:
+        domain = _authorize(db, token)
+        heads = _heads(db, domain)
+        if _snapshot(domain, heads) != result["snapshot"]:
+            raise SourceError("conflict")
+        if retrieval._resolve(db, ref, domain, "local")["status"] != "ok":
+            raise SourceError("stale")
+        leads = candidates.discover_locked(db, domain, set(heads), ref=ref, limit=25)
+    bridges = {r["target_doc"]: r for r in leads["candidates"]}
+    ranked = [r for r in result["results"][0][mode] if r["doc_id"] != source.doc_id]
+    ranked = ranked[:limit]
+    # A document-level structural lead may originate in another passage.
+    # Preserve its actual source_ref rather than claiming the anchor said it.
+    result.update(schema="related-documents/1", anchor=ref, mode=mode,
+                  structural_truncated=leads["truncated"],
+                  matched_bridges=sum(hit["doc_id"] in bridges for hit in ranked),
+                  results=[dict(hit, bridge=bridges.get(hit["doc_id"])) for hit in ranked])
+    return result

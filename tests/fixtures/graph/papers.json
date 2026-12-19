@@ -1,0 +1,197 @@
+{
+  "notice": "© the authors, year and names on each record. CC BY 4.0. Selected verbatim fragments. Non-contiguous excerpts kept separate. No figures, third-party material or publisher layout included.",
+  "checked": "2026-12-13",
+  "papers": {
+    "P01": {
+      "doi": "10.3390/met11091333",
+      "authors": "Turan Dirlik; Denis Benasciutti",
+      "citation": "Metals 2021, 11(9), 1333",
+      "url": "https://www.mdpi.com/2075-4701/11/9/1333",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "excerpts": [
+        {
+          "section": "Abstract",
+          "quote": "the methods by Dirlik and by Tovo–Benasciutti (TB)"
+        },
+        {
+          "section": "Abstract",
+          "quote": "spectral methods available for cycle counting"
+        },
+        {
+          "section": "Keywords",
+          "quote": "power spectral density (PSD)"
+        }
+      ]
+    },
+    "P02": {
+      "doi": "10.3390/s21134518",
+      "authors": "Yuzhu Wang; Roger Serra",
+      "citation": "Sensors 2021, 21(13), 4518",
+      "url": "https://www.mdpi.com/1424-8220/21/13/4518",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "excerpts": [
+        {
+          "section": "Abstract",
+          "quote": "A new correction is needed to make the PSD approach available for the non-Gaussian vibration"
+        },
+        {
+          "section": "Abstract",
+          "quote": "extreme value of high kurtosis."
+        }
+      ]
+    },
+    "P03": {
+      "doi": "10.3390/ma14040856",
+      "authors": "Robert Owsiński; Adam Niesłony",
+      "citation": "Materials 2021, 14(4), 856",
+      "url": "https://www.mdpi.com/1996-1944/14/4/856",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "excerpts": [
+        {
+          "section": "Abstract",
+          "quote": "a lack of sensitivity of the numerical model to the change in the kurtosis parameter of the distribution of random loads."
+        }
+      ]
+    },
+    "P04": {
+      "doi": "10.3390/ma15030854",
+      "authors": "Massimiliano Palmieri; Guido Zucca; Giulia Morettini; Luca Landi; Filippo Cianetti",
+      "citation": "Materials 2022, 15(3), 854",
+      "url": "https://www.mdpi.com/1996-1944/15/3/854",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "excerpts": [
+        {
+          "section": "Abstract",
+          "quote": "three of the most used spectral methods for the estimation of fatigue life"
+        },
+        {
+          "section": "Abstract",
+          "quote": "a 3D printed Y-shaped specimen realized in polylactic acid"
+        }
+      ]
+    },
+    "P05": {
+      "doi": "10.3390/ma15010341",
+      "authors": "Marc Thiele; Stephan Pirskawetz",
+      "citation": "Materials 2022, 15(1), 341",
+      "url": "https://www.mdpi.com/1996-1944/15/1/341",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "excerpts": [
+        {
+          "section": "Abstract",
+          "quote": "Acoustic emission and ultrasonic signal measurements were applied together with measurements of strains, elastic modulus, and static strength."
+        }
+      ]
+    },
+    "P06": {
+      "doi": "10.3390/ma14195650",
+      "authors": "Nadja Oneschkow; Tim Scheiden; Markus Hüpgen; Corinna Rozanski; Michael Haist",
+      "citation": "Materials 2021, 14(19), 5650",
+      "url": "https://www.mdpi.com/1996-1944/14/19/5650",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "excerpts": [
+        {
+          "section": "Abstract",
+          "quote": "A high-strength concrete subjected to compressive fatigue loading"
+        },
+        {
+          "section": "Abstract",
+          "quote": "strain and acoustic emission hits (AE-hits), combined with microstructural analyses utilising light microscopy"
+        }
+      ]
+    },
+    "P07": {
+      "doi": "10.3390/ma13184009",
+      "authors": "Guodong Li; Li Zhang; Fengnian Zhao; Jiaqi Tang",
+      "citation": "Materials 2020, 13(18), 4009",
+      "url": "https://www.mdpi.com/1996-1944/13/18/4009",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "excerpts": [
+        {
+          "section": "Abstract",
+          "quote": "acoustic emission (AE) b-value analysis"
+        },
+        {
+          "section": "Abstract",
+          "quote": "the evolution and failure process of recycled concrete"
+        },
+        {
+          "section": "Abstract",
+          "quote": "from the initial defect microcrack formation to the macroscopic crack"
+        }
+      ]
+    },
+    "P08": {
+      "doi": "10.3390/ma16145118",
+      "authors": "Dimos Triantis; Ilias Stavrakas; Andronikos Loukidis; Ermioni D. Pasiou; Stavros K. Kourkoulis",
+      "citation": "Materials 2023, 16(14), 5118",
+      "url": "https://www.mdpi.com/1996-1944/16/14/5118",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "excerpts": [
+        {
+          "section": "Abstract",
+          "quote": "The acoustic activity, generated in notched, beam-shaped concrete specimens, loaded under three-point bending"
+        },
+        {
+          "section": "Abstract",
+          "quote": "the position of the sources of acoustic events"
+        }
+      ]
+    },
+    "P09": {
+      "doi": "10.3390/app7040339",
+      "authors": "Giuseppe Lacidogna; Gianfranco Piana; Alberto Carpinteri",
+      "citation": "Appl. Sci. 2017, 7(4), 339",
+      "url": "https://www.mdpi.com/2076-3417/7/4/339",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "excerpts": [
+        {
+          "section": "Abstract",
+          "quote": "The Acoustic Emission (AE) and Dynamic Identification (DI) techniques were applied simultaneously"
+        },
+        {
+          "section": "Abstract",
+          "quote": "pre-notched concrete beams tested in four-point bending."
+        }
+      ]
+    },
+    "P10": {
+      "doi": "10.3390/ma17163981",
+      "authors": "Ezio Bruno; Giuseppe Scionti; Luigi Calabrese; Edoardo Proverbio",
+      "citation": "Materials 2024, 17(16), 3981",
+      "url": "https://www.mdpi.com/1996-1944/17/16/3981",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "excerpts": [
+        {
+          "section": "Abstract",
+          "quote": "Acoustic emission (AE)"
+        },
+        {
+          "section": "Abstract",
+          "quote": "the calm ratio, load ratio, severity, and historical index"
+        },
+        {
+          "section": "Abstract",
+          "quote": "statistical parameters that can provide global information on the damage level."
+        }
+      ]
+    },
+    "P11": {
+      "doi": "10.3390/infrastructures7030036",
+      "authors": "Christian Overgaard Christensen; Fengqiao Zhang; Gabriela Zarate Garnica; Eva Olivia Leontien Lantsoght; Per Goltermann; Jacob Wittrup Schmidt",
+      "citation": "Infrastructures 2022, 7(3), 36",
+      "url": "https://www.mdpi.com/2412-3811/7/3/36",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "excerpts": [
+        {
+          "section": "Abstract",
+          "quote": "monitoring of crack widths with digital image correlation"
+        },
+        {
+          "section": "Abstract",
+          "quote": "a quantitative evaluation of calm ratios using acoustic emission."
+        }
+      ]
+    }
+  }
+}

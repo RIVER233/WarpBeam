@@ -1,0 +1,502 @@
+{
+  "contract": "agent/1",
+  "inputs": {
+    "describe": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "search": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "domain": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "lexical",
+            "semantic",
+            "h0",
+            "h1",
+            "h2",
+            "h3"
+          ]
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "additionalProperties": false
+    },
+    "resolve": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "domain": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref"
+      ],
+      "additionalProperties": false
+    },
+    "read": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "domain": {
+          "type": "string"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        }
+      },
+      "required": [
+        "ref"
+      ],
+      "additionalProperties": false
+    },
+    "explore": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "create": {
+      "type": "object",
+      "properties": {
+        "doc_id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "doc_id",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "update": {
+      "type": "object",
+      "properties": {
+        "doc_id": {
+          "type": "string"
+        },
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "doc_id",
+        "expected_revision",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "withdraw": {
+      "type": "object",
+      "properties": {
+        "doc_id": {
+          "type": "string"
+        },
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "doc_id",
+        "expected_revision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "cases": [
+    {
+      "state": "initial",
+      "role": "reader",
+      "operation": "describe",
+      "arguments": {},
+      "response": {
+        "schema": "describe/1",
+        "version": "$version",
+        "read_only": true,
+        "operations": [
+          "describe",
+          "search",
+          "resolve",
+          "read"
+        ],
+        "unsupported": [
+          "explore"
+        ],
+        "modes": [
+          "lexical",
+          "semantic",
+          "h0",
+          "h1",
+          "h2",
+          "h3"
+        ],
+        "max_query_chars": 256,
+        "max_search": 50,
+        "max_read": 20
+      },
+      "http": 200
+    },
+    {
+      "state": "initial",
+      "role": "manager",
+      "operation": "describe",
+      "arguments": {},
+      "response": {
+        "schema": "describe/1",
+        "version": "$version",
+        "read_only": false,
+        "operations": [
+          "describe",
+          "search",
+          "resolve",
+          "read",
+          "create",
+          "update",
+          "withdraw"
+        ],
+        "unsupported": [
+          "explore"
+        ],
+        "modes": [
+          "lexical",
+          "semantic",
+          "h0",
+          "h1",
+          "h2",
+          "h3"
+        ],
+        "max_query_chars": 256,
+        "max_search": 50,
+        "max_read": 20,
+        "direct": []
+      },
+      "http": 200
+    },
+    {
+      "state": "initial",
+      "role": "reader",
+      "operation": "search",
+      "arguments": {
+        "query": "EF-204"
+      },
+      "response": {
+        "schema": "search/1",
+        "snapshot_id": "64cec66373a8dc0504ae6d22cb63d9d82a56a5eca192edb3dcd661600b80cd3f",
+        "requested_mode": "lexical",
+        "effective_mode": "lexical",
+        "warnings": [],
+        "results": [
+          {
+            "domain": "lab",
+            "doc_id": "EF-204",
+            "title": "EF-204",
+            "revision": 1,
+            "chunk_id": "fd7b41bf78c966bbf7e28c158d008d3f1155b918d0ffdea893f6a0dbac3ee71d",
+            "ref": "wb1:lab:EF-204:1:36e712d68264261b087557028cbc1e31371fe922abc06a9314264ae33f8f12df:fd7b41bf78c966bbf7e28c158d008d3f1155b918d0ffdea893f6a0dbac3ee71d",
+            "page_start": null,
+            "page_end": null,
+            "snippet": "Fictional report EF-204. Specimen strength: 42 MPa.",
+            "bm25": -1.1891158181693728
+          }
+        ]
+      },
+      "http": 200
+    },
+    {
+      "state": "initial",
+      "role": "reader",
+      "operation": "resolve",
+      "arguments": {
+        "ref": "wb1:lab:EF-204:1:36e712d68264261b087557028cbc1e31371fe922abc06a9314264ae33f8f12df:fd7b41bf78c966bbf7e28c158d008d3f1155b918d0ffdea893f6a0dbac3ee71d"
+      },
+      "response": {
+        "schema": "resolve/1",
+        "status": "ok",
+        "http_status": 200,
+        "ref": "wb1:lab:EF-204:1:36e712d68264261b087557028cbc1e31371fe922abc06a9314264ae33f8f12df:fd7b41bf78c966bbf7e28c158d008d3f1155b918d0ffdea893f6a0dbac3ee71d",
+        "snapshot_id": "64cec66373a8dc0504ae6d22cb63d9d82a56a5eca192edb3dcd661600b80cd3f",
+        "text": "Fictional report EF-204. Specimen strength: 42 MPa.",
+        "page_start": null,
+        "page_end": null
+      },
+      "http": 200
+    },
+    {
+      "state": "initial",
+      "role": "reader",
+      "operation": "read",
+      "arguments": {
+        "ref": "wb1:lab:EF-204:1:36e712d68264261b087557028cbc1e31371fe922abc06a9314264ae33f8f12df:fd7b41bf78c966bbf7e28c158d008d3f1155b918d0ffdea893f6a0dbac3ee71d",
+        "limit": 1
+      },
+      "response": {
+        "schema": "read/1",
+        "status": "ok",
+        "http_status": 200,
+        "snapshot_id": "64cec66373a8dc0504ae6d22cb63d9d82a56a5eca192edb3dcd661600b80cd3f",
+        "offset": 0,
+        "next_offset": null,
+        "passages": [
+          {
+            "domain": "lab",
+            "doc_id": "EF-204",
+            "title": "EF-204",
+            "revision": 1,
+            "chunk_id": "fd7b41bf78c966bbf7e28c158d008d3f1155b918d0ffdea893f6a0dbac3ee71d",
+            "ref": "wb1:lab:EF-204:1:36e712d68264261b087557028cbc1e31371fe922abc06a9314264ae33f8f12df:fd7b41bf78c966bbf7e28c158d008d3f1155b918d0ffdea893f6a0dbac3ee71d",
+            "page_start": null,
+            "page_end": null,
+            "snippet": "Fictional report EF-204. Specimen strength: 42 MPa.",
+            "bm25": null
+          }
+        ]
+      },
+      "http": 200
+    },
+    {
+      "state": "initial",
+      "role": "reader",
+      "operation": "search",
+      "arguments": {
+        "query": "EF-204",
+        "limit": true
+      },
+      "response": {
+        "error": "invalid_arguments"
+      },
+      "http": 422
+    },
+    {
+      "state": "initial",
+      "role": "reader",
+      "operation": "search",
+      "arguments": {
+        "query": "EF-204",
+        "role": "manager"
+      },
+      "response": {
+        "error": "invalid_arguments"
+      },
+      "http": 422
+    },
+    {
+      "state": "initial",
+      "role": "reader",
+      "operation": "search",
+      "arguments": {
+        "query": "EF-204",
+        "domain": "private"
+      },
+      "response": {
+        "error": "denied"
+      },
+      "http": 403
+    },
+    {
+      "state": "initial",
+      "role": "reader",
+      "operation": "resolve",
+      "arguments": {
+        "ref": "wb1:private:EF-204:1:36e712d68264261b087557028cbc1e31371fe922abc06a9314264ae33f8f12df:fd7b41bf78c966bbf7e28c158d008d3f1155b918d0ffdea893f6a0dbac3ee71d"
+      },
+      "response": {
+        "schema": "resolve/1",
+        "status": "denied",
+        "http_status": 403
+      },
+      "http": 403
+    },
+    {
+      "state": "initial",
+      "role": "reader",
+      "operation": "read",
+      "arguments": {
+        "ref": "bad"
+      },
+      "response": {
+        "schema": "read/1",
+        "status": "unresolved",
+        "http_status": 422
+      },
+      "http": 422
+    },
+    {
+      "state": "initial",
+      "role": "reader",
+      "operation": "resolve",
+      "arguments": {
+        "ref": "wb1:lab:absent:1:36e712d68264261b087557028cbc1e31371fe922abc06a9314264ae33f8f12df:fd7b41bf78c966bbf7e28c158d008d3f1155b918d0ffdea893f6a0dbac3ee71d"
+      },
+      "response": {
+        "schema": "resolve/1",
+        "status": "missing",
+        "http_status": 404
+      },
+      "http": 404
+    },
+    {
+      "state": "initial",
+      "role": "reader",
+      "operation": "explore",
+      "arguments": {},
+      "response": {
+        "error": "unsupported"
+      },
+      "http": 501
+    },
+    {
+      "state": "initial",
+      "role": "anonymous",
+      "operation": "describe",
+      "arguments": {},
+      "response": {
+        "error": "unauthorized"
+      },
+      "http": 401
+    },
+    {
+      "state": "initial",
+      "role": "reader",
+      "operation": "create",
+      "arguments": {
+        "doc_id": "NOTE",
+        "text": "One note"
+      },
+      "response": {
+        "error": "denied"
+      },
+      "http": 403
+    },
+    {
+      "state": "initial",
+      "role": "manager",
+      "operation": "create",
+      "arguments": {
+        "doc_id": "NOTE",
+        "text": "One note"
+      },
+      "response": {
+        "schema": "change/1",
+        "id": "$request_id",
+        "status": "pending",
+        "expected_revision": 0,
+        "target_revision": 1,
+        "http_status": 202
+      },
+      "http": 202
+    },
+    {
+      "state": "initial",
+      "role": "manager",
+      "operation": "update",
+      "arguments": {
+        "doc_id": "NOTE",
+        "text": "One note",
+        "expected_revision": 4
+      },
+      "response": {
+        "error": "conflict"
+      },
+      "http": 409
+    },
+    {
+      "state": "initial",
+      "role": "manager",
+      "operation": "withdraw",
+      "arguments": {
+        "doc_id": "EF-204",
+        "expected_revision": 1
+      },
+      "response": {
+        "schema": "change/1",
+        "id": "$request_id",
+        "status": "pending",
+        "expected_revision": 1,
+        "target_revision": 2,
+        "http_status": 202
+      },
+      "http": 202
+    },
+    {
+      "state": "updated",
+      "role": "reader",
+      "operation": "resolve",
+      "arguments": {
+        "ref": "wb1:lab:EF-204:1:36e712d68264261b087557028cbc1e31371fe922abc06a9314264ae33f8f12df:fd7b41bf78c966bbf7e28c158d008d3f1155b918d0ffdea893f6a0dbac3ee71d"
+      },
+      "response": {
+        "schema": "resolve/1",
+        "status": "stale",
+        "http_status": 409
+      },
+      "http": 409
+    },
+    {
+      "state": "withdrawn",
+      "role": "reader",
+      "operation": "read",
+      "arguments": {
+        "ref": "wb1:lab:EF-204:2:b8b93dda599bfdf00bd68bdf513f86700382fff85b351537ff0ff1cef23f57e3:6c580b80111a96d2428a7bbd9085a29ad17d41c693cb1810dfceeae54ffaacbe"
+      },
+      "response": {
+        "schema": "read/1",
+        "status": "stale",
+        "http_status": 409
+      },
+      "http": 409
+    },
+    {
+      "state": "withdrawn",
+      "role": "reader",
+      "operation": "search",
+      "arguments": {
+        "query": "EF-204"
+      },
+      "response": {
+        "schema": "search/1",
+        "snapshot_id": "631da6c395cacfda6d9c09870638d026e0661e848301f8fdfc66503778f40bc1",
+        "requested_mode": "lexical",
+        "effective_mode": "lexical",
+        "warnings": [],
+        "results": []
+      },
+      "http": 200
+    }
+  ]
+}

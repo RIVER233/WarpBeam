@@ -1,0 +1,59 @@
+name: offline-core
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ['3.11', '3.12', '3.13']
+        pdf: [false, true]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: |
+          python -m venv .venv
+          . .venv/bin/activate
+          python -m pip install --require-hashes -r ci.lock
+          if [ "${{ matrix.pdf }}" = true ]; then
+            python -m pip download --only-binary=:all: --require-hashes -d .venv/pdf -r ci-pdf.lock
+            python -m pip install --no-index .venv/pdf/pypdf-*.whl
+          fi
+      - run: |
+          . .venv/bin/activate
+          sudo unshare --net -- sh -ec '
+            ip link set lo up
+            exec setpriv --reuid="$1" --regid="$2" --clear-groups env HOME="$3" sh -ec "
+              export PYTHON=./.venv/bin/python
+              ./scripts/check.sh
+              ./.venv/bin/python -B examples/impact.py --check-page
+              ./.venv/bin/python -B examples/editions.py
+              ./.venv/bin/python -B examples/public_editions.py --check-page
+              PYTHONPATH=src ./.venv/bin/python -B examples/sdk_quickstart.py
+              if [ ${{ matrix.pdf }} = true ]; then
+                ./.venv/bin/python scripts/verify_dist.py --pdf-wheel .venv/pdf/pypdf-*.whl
+              else
+                ./.venv/bin/python scripts/verify_dist.py
+              fi
+            "
+          ' offline "$(id -u)" "$(id -g)" "$HOME"
+  windows-desktop:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --require-hashes -r ci.lock
+      - run: python -m pip install --no-build-isolation --no-index .
+      - run: python -IB scripts/check.py
+      - run: python -IB scripts/verify_desktop.py

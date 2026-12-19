@@ -1,0 +1,244 @@
+"""Owner-only, offline transfer of trusted library snapshots."""
+from contextlib import ExitStack, closing
+import hashlib
+import json
+import os
+from collections import Counter
+from pathlib import Path
+import secrets
+import sqlite3
+import tempfile
+
+from . import intake, intake_queue, services_config
+from .contracts import SourceError, identity
+from .store import SourceStore
+
+DB = "sources.sqlite"
+QUEUE = "intake.sqlite"
+FORMAT = "warpbeam-backup/1"
+
+
+def digest(path):
+    h = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024*1024), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def check(path):
+    with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro", uri=True)) as db:
+        db.execute("PRAGMA trusted_schema=OFF")
+        if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+            raise SourceError("invalid_database")
+        tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if path.name == QUEUE:
+            if not {"history","candidates"} <= tables:
+                raise SourceError("invalid_queue")
+            return
+        count = 0
+        for raw, payload in db.execute("SELECT event,payload FROM heads WHERE payload IS NOT NULL"):
+            if intake.sha(payload) != json.loads(raw)["sha256"]:
+                raise SourceError("digest_mismatch")
+            count += 1
+        if "external_parse_cache" in tables:
+            for sha, blob in db.execute("SELECT digest,result FROM external_parse_cache"):
+                if sha and (not blob or intake.sha(blob) != sha):
+                    raise SourceError("cache_corrupt")
+                if not sha and blob is not None and intake.sha(blob[64:]).encode() != blob[:64]:
+                    raise SourceError("cache_corrupt")
+        return count
+
+
+def snapshot(home, out):
+    if not (home/DB).is_file():
+        raise SourceError("missing")
+    names = [DB]
+    if (home/QUEUE).exists():
+        names.append(QUEUE)
+    with ExitStack() as stack:
+        # Hold writers on both DBs while backup() reads committed pages, including WAL.
+        # Publishers acquire the review queue first and then the source database.
+        for name in reversed(names):
+            if (home/name).is_symlink():
+                raise SourceError("invalid_home")
+            lock = stack.enter_context(closing(sqlite3.connect(home/name)))
+            lock.execute("BEGIN IMMEDIATE")
+        for name in names:
+            with closing(sqlite3.connect(home/name)) as src, closing(sqlite3.connect(out/name)) as dst:
+                src.backup(dst)
+                dst.execute("PRAGMA journal_mode=DELETE")
+        cfg = services_config.load_config(home)["parser"]
+    # Preserve cache identity, never copy services.json, credentials or custom endpoint paths.
+    provider = cfg["provider"]
+    if provider != "builtin" and cfg["base_url"] in ("",services_config.PARSER_DEFAULTS[provider]["base_url"]):
+        public = {k:cfg[k] for k in ("provider","base_url","mode","language")}
+        (out/"services.json").write_text(json.dumps(dict(parser=public)), encoding="utf8")
+        names.append("services.json")
+    with closing(sqlite3.connect(out/DB)) as db, db:
+        tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if "grants" in tables:
+            db.execute("UPDATE grants SET revoked=1")
+        if "parser_requests" in tables:
+            db.execute("DELETE FROM parser_requests")
+    if QUEUE in names:
+        with closing(sqlite3.connect(out/QUEUE)) as db, db:
+            db.execute("UPDATE candidates SET path=NULL WHERE path IS NOT NULL")
+    manifest = dict(format=FORMAT, files={name:digest(out/name) for name in names})
+    (out/"manifest.json").write_text(json.dumps(manifest,indent=2),encoding="utf8")
+
+
+def verify(folder, out=None):
+    import shutil
+    try:
+        file = folder/"manifest.json"
+        if file.is_symlink() or file.stat().st_size > 16384:
+            raise SourceError("invalid_backup")
+        manifest = json.loads(file.read_text(encoding="utf8"))
+        files = manifest["files"]
+        if (manifest["format"] != FORMAT or not isinstance(files,dict) or DB not in files
+                or set(files)-{DB,QUEUE,"services.json"}
+                or {x.name for x in folder.iterdir()} != set(files)|{"manifest.json"}):
+            raise SourceError("invalid_backup")
+        for name, sha in files.items():
+            path = folder/name
+            if path.is_symlink() or not path.is_file():
+                raise SourceError("invalid_backup")
+            if out:
+                path = Path(shutil.copyfile(path,out/name))
+            if digest(path) != sha:
+                raise SourceError("backup_digest_mismatch")
+        root = out or folder
+        if QUEUE in files:
+            check(root/QUEUE)
+        return dict(format=FORMAT,documents=check(root/DB),files=len(files),
+                    parser_settings="services.json" in files, verified=True)
+    except SourceError:
+        raise
+    except (ValueError,TypeError,KeyError,sqlite3.Error,OSError):
+        raise SourceError("invalid_backup") from None
+
+
+def transfer(home, action, folder):
+    if action == "verify":
+        return verify(folder)
+    source,target = (home,folder) if action=="backup" else (folder,home)
+    if target.is_symlink() or target.exists() or target.resolve().is_relative_to(source.resolve()):
+        raise SourceError("new_destination_required")
+    target.parent.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        out=Path(tmp)/"stage"
+        out.mkdir(mode=0o700)
+        if action=="backup":
+            snapshot(source,out)
+            result=verify(out)
+        else:
+            result=verify(source,out)
+        for path in out.iterdir():
+            path.chmod(0o600)
+            with path.open("rb+") as f:
+                os.fsync(f.fileno())
+        if target.exists() or target.is_symlink():
+            raise SourceError("new_destination_required")
+        out.rename(target)
+    return result
+
+
+def sync(home, domain, folder, stage):
+    from .library_import import Inbox, check_domain
+    identity(domain)
+    if not folder.is_dir() or not (home/DB).is_file():
+        raise SourceError("missing")
+    check_domain(home,domain)
+    with SourceStore(home,readonly=True).connect() as db:
+        if stage and not intake.baseline(db,domain,"probe")["epoch"]:
+            raise SourceError("inactive_plan")
+    inbox = Inbox(home,domain,folder.resolve(),None)
+    rows, pending, aliases = [], [], []
+    by_hash, by_name, active, seen = {}, {}, {}, set()
+    total = 0
+    with SourceStore(home,readonly=True).connect() as db:
+        db.execute("BEGIN")
+        paths = {}
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='source_locations'").fetchone():
+            paths = dict(db.execute("SELECT doc,path FROM source_locations WHERE domain=?",(domain,)))
+        for doc,raw in db.execute("SELECT doc_id,event FROM heads WHERE source_id=? AND payload IS NOT NULL",(domain,)):
+            event=json.loads(raw)
+            active[doc]=event
+            by_hash.setdefault(event["sha256"],[]).append(doc)
+            record=intake.binding(db,domain,doc)
+            name=paths.get(doc) or (record or {}).get("metadata",{}).get("file")
+            if name:
+                by_name.setdefault(name,[]).append(doc)
+        for path,name in sorted(inbox.files()):
+            data=intake.read_file(path)
+            sha=intake.sha(data)
+            exact=by_hash.get(sha,[])
+            named=by_name.get(name,[])
+            item=dict(file=name,sha256=sha)
+            rows.append(item)
+            if len(named)>1 or (exact and named and named[0] not in exact) or (len(exact)>1 and not named):
+                item.update(state="ambiguous")
+                continue
+            if exact:
+                doc=(named or exact)[0]
+                item.update(state="unchanged" if named else "moved",doc=doc)
+                seen.add(doc)
+                aliases.append((domain,doc,name))
+                continue
+            doc=named[0] if named else "file-"+intake.sha(name.encode())[:24]
+            if not named and intake.head(db,domain,doc):
+                item.update(state="ambiguous")
+                continue
+            record=intake.binding(db,domain,doc)
+            item.update(state="changed" if named else "new",doc=doc)
+            seen.add(doc)
+            if stage:
+                total+=len(data)
+                if total>128*1024*1024 or len(pending)>=100:
+                    raise SourceError("batch_too_large")
+                meta=dict((record or {}).get("metadata",{}),record_key=doc,file=name)
+                candidate=intake.candidate(db,domain,(record or {}).get("kind","note"),path,meta,data)
+                pending.append((item,candidate))
+    if stage:
+        counts=Counter(row["doc"] for row in rows if "doc" in row)
+        if any(item["state"]=="ambiguous" for item in rows) or any(counts[item["doc"]]>1 for item,_ in pending):
+            raise SourceError("ambiguous_file")
+        with SourceStore(home).connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("""CREATE TABLE IF NOT EXISTS source_locations(
+                domain TEXT, doc TEXT, path TEXT, PRIMARY KEY(domain,doc))""")
+            for scope,doc,name in aliases:
+                if counts[doc]==1 and intake.head(db,scope,doc)==active[doc]:
+                    db.execute("INSERT OR REPLACE INTO source_locations VALUES(?,?,?)",(scope,doc,name))
+        if pending:
+            batch=secrets.token_hex(16)
+            with intake_queue.queue(home) as db:
+                for item,candidate in pending:
+                    existing=db.execute("""SELECT id,plan FROM candidates
+                        WHERE state IN ('pending','approved') AND path=? AND report=?""",
+                        (str(candidate.path),intake.canonical(candidate.report))).fetchone()
+                    if existing:
+                        item.update(id=existing[0],plan=existing[1])
+                    else:
+                        result=intake_queue._insert(db,batch,candidate)
+                        item.update(id=result["id"],plan=result["plan"])
+                    item.update(status=candidate.report["status"],impact=candidate.report["impact"])
+    return dict(items=rows,missing=sorted(set(active)-seen))
+
+
+def configure(commands):
+    cli=commands.add_parser("vault",help="offline library transfer and incremental folder review")
+    actions=cli.add_subparsers(dest="action",required=True)
+    for name in ("backup","verify","restore","sync"):
+        cmd=actions.add_parser(name)
+        cmd.add_argument("folder",type=Path)
+        if name=="sync":
+            cmd.add_argument("--domain",required=True)
+            cmd.add_argument("--stage",action="store_true")
+
+
+def dispatch(home,args):
+    if args.action=="sync":
+        return sync(home,args.domain,args.folder,args.stage)
+    return transfer(home,args.action,args.folder)

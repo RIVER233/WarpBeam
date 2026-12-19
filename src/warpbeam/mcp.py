@@ -1,0 +1,180 @@
+"""Minimal MCP tools server. One UTF-8 JSON-RPC message per stdio line."""
+import json
+import sqlite3
+import sys
+
+from . import candidates, graph_tools, paper_tools, passage_index, audit, editions, pursuit, report, suggestions
+from .contracts import SourceError
+from . import maintenance
+
+from . import __version__
+from .service import MAX_FRAME, OPERATIONS, decode, tools
+
+VERSION = "2025-11-25"
+
+
+def error(code, message, request_id=None):
+    return {"jsonrpc": "2.0", "id": request_id, "error": {"code": code, "message": message}}
+
+
+class Session:
+    def __init__(self, service, token=None, *, discovery=False, scorer=None, graph=False, manager=None):
+        self.manager = manager
+        self.scorer = scorer
+        self.graph = graph
+        self.discovery = discovery
+        self.token = token
+        self.service = service
+        self.phase = "new"
+
+    def dispatch(self, msg):
+        if (not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0"
+                or not isinstance(msg.get("method"), str)):
+            return error(-32600, "Invalid request")
+        method = msg["method"]
+        params = msg.get("params", {})
+        if "id" not in msg:
+            if method == "notifications/initialized" and self.phase == "negotiated":
+                self.phase = "ready"
+            return None
+        request_id = msg["id"]
+        if type(request_id) not in (str, int):
+            return error(-32600, "Invalid request")
+        invalid = error(-32602, "Invalid params", request_id)
+        if not isinstance(params, dict):
+            return invalid
+        if method == "initialize" and self.phase == "new":
+            info = params.get("clientInfo")
+            if (not isinstance(params.get("protocolVersion"), str)
+                    or not isinstance(params.get("capabilities"), dict)
+                    or not isinstance(info, dict)
+                    or not all(isinstance(info.get(k), str) for k in ("name", "version"))):
+                return invalid
+            self.phase = "negotiated"
+            result = {"protocolVersion": VERSION, "capabilities": {"tools": {}},
+                      "serverInfo": {"name": "warpbeam", "version": __version__}}
+        elif method == "ping":
+            result = {}
+        elif self.phase != "ready":
+            return error(-32002, "Not initialized", request_id)
+        elif method == "tools/list":
+            info, _, code = self.service.agent_call(self.token, "describe", {})
+            if code:
+                return error(-32001, "Access unavailable", request_id)
+            result = {"tools": tools(info["operations"] + info["unsupported"])}
+            if self.manager:
+                try:
+                    _,_,backups=maintenance.authorize(self.service.store.home,self.token,self.manager)
+                    if backups is None:
+                        result["tools"].extend(maintenance.TOOLS[k] for k in maintenance.IMPORT_TOOLS)
+                    else:
+                        result["tools"].extend(maintenance.TOOLS.values())
+                        from . import delegation
+                        result["tools"].extend(delegation.tools(self.service.store.home,self.manager).values())
+                except (SourceError,sqlite3.Error,OSError,ValueError):
+                    return error(-32001, "Access unavailable", request_id)
+            if self.graph:
+                result["tools"].extend((
+                    candidates.SCHEMA,
+                    passage_index.INVESTIGATE_SCHEMA,
+                    paper_tools.LIST_SCHEMA,
+                    paper_tools.RESOURCE_SCHEMA,
+                ))
+                try:
+                    from . import graph_view
+                    try:
+                        with graph_view._view(self.service.store.home, self.token):
+                            result["tools"].extend((graph_tools.SCHEMA, graph_tools.PREVIEW_SCHEMA))
+                    except SourceError as exc:
+                        if str(exc) != "denied":
+                            raise
+                    result["tools"].extend(paper_tools.proposal_catalog(self.service.store.home, self.token))
+                except (SourceError, sqlite3.Error, OSError):
+                    return error(-32001, "Access unavailable", request_id)
+            if self.discovery:
+                try:
+                    result["tools"].extend(suggestions.catalog(self.service.store.home, self.token))
+                    result["tools"].extend((pursuit.SCHEMA, audit.SCHEMA, report.SCHEMA, editions.SCHEMA))
+                except (SourceError, sqlite3.Error, OSError):
+                    return error(-32001, "Access unavailable", request_id)
+        elif method == "tools/call":
+            name = params.get("name")
+            args = params.get("arguments", {})
+            if self.manager and isinstance(name,str) and name.startswith("library_"):
+                try:
+                    body = maintenance.call(self.service.store.home,self.token,self.manager,name,args)
+                    code = 0
+                except SourceError as exc:
+                    body,code = {"error":str(exc)},2
+                except (OSError,sqlite3.Error,ValueError,RuntimeError):
+                    body,code = {"error":"storage_error"},3
+            elif self.graph and name in (
+                graph_tools.TOOL, graph_tools.PREVIEW, candidates.TOOL, passage_index.INVESTIGATE_TOOL,
+                paper_tools.LIST_TOOL, paper_tools.RESOURCE_TOOL, paper_tools.PROPOSE_TOOL,
+            ):
+                try:
+                    if name == graph_tools.TOOL:
+                        body = graph_tools.paths(self.service.store.home, self.token, args)
+                    elif name == graph_tools.PREVIEW:
+                        body = graph_tools.preview(self.service.store.home, self.token, args)
+                    elif name == candidates.TOOL:
+                        body = candidates.discover(self.service.store.home, self.token, args)
+                    elif name == paper_tools.LIST_TOOL:
+                        body = paper_tools.list_documents(self.service.store.home, self.token, args)
+                    elif name == paper_tools.RESOURCE_TOOL:
+                        body = paper_tools.get_resource(self.service.store.home, self.token, args)
+                    elif name == paper_tools.PROPOSE_TOOL:
+                        body = paper_tools.propose_finding(self.service.store.home, self.token, args)
+                    else:
+                        body = passage_index.investigate_tool(self.service.store.home, self.token, args)
+                    code = 0
+                except SourceError as exc:
+                    body, code = {"error": str(exc)}, 2
+                except (OSError, sqlite3.Error, ValueError):
+                    body, code = {"error": "storage_error"}, 3
+            elif self.discovery and name in (suggestions.CHECK, suggestions.SUBMIT, pursuit.TOOL, audit.TOOL, report.TOOL, editions.TOOL):
+                try:
+                    if name == editions.TOOL:
+                        body = editions.compare(self.service.store.home, self.token, args)
+                    elif name == report.TOOL:
+                        body = report.check(self.service.store.home, self.token, args)
+                    elif name == audit.TOOL:
+                        body = audit.check(self.service.store.home, self.token, args)
+                    elif name == pursuit.TOOL:
+                        body = pursuit.search(self.service.store.home, self.token, args, scorer=self.scorer)
+                    else:
+                        body = suggestions.propose(self.service.store.home, self.token, name, args)
+                    code = 0
+                except SourceError as exc:
+                    body, code = {"error": str(exc)}, 2
+                except (OSError, sqlite3.Error, ValueError):
+                    body, code = {"error": "storage_error"}, 3
+            elif isinstance(name, str) and name in OPERATIONS and (
+                    not self.discovery or name in ("search", "resolve", "read", "describe", "explore")):
+                body, _, code = self.service.agent_call(self.token, name, args)
+            else:
+                return invalid
+            result = {"isError": bool(code), "structuredContent": body,
+                      "content": [{"type": "text", "text": json.dumps(body)}]}
+        else:
+            return error(-32601, "Method not found", request_id)
+        return {"jsonrpc": "2.0", "id": request_id, "result": result}
+
+
+def serve(service, token, *, discovery=False, scorer=None, graph=False, manager=None):
+    session = Session(service, token, discovery=discovery, scorer=scorer, graph=graph, manager=manager)
+    stream = sys.stdin.buffer
+    while line := stream.readline(MAX_FRAME + 1):
+        if len(line) > MAX_FRAME:
+            while line and not line.endswith(b"\n"):
+                line = stream.readline(MAX_FRAME + 1)
+            reply = error(-32600, "Message too large")
+        else:
+            try:
+                message = decode(line)
+            except (ValueError, RecursionError):
+                reply = error(-32700, "Parse error")
+            else:
+                reply = session.dispatch(message)
+        if reply is not None:
+            print(json.dumps(reply), flush=True)

@@ -1,0 +1,123 @@
+{
+  "documents": {
+    "EF-204": "Fictional report EF-204. Specimen strength: 42 MPa.\n",
+    "EF-2040": "虚构试验 EF-2040，混凝土试件抗压强度为 58 MPa。\n\n参考文献\nEF-204, 2020.\nCitationOnly",
+    "FX-7": "Concrete fatigue under cyclic loading caused cracks.\n\nWater absorption increased after freezing.",
+    "FX-8": "Cyclic loading reduced stiffness in steel beams.",
+    "FX-9": "Retired sample AL-912."
+  },
+  "withdraw": [
+    "FX-9"
+  ],
+  "cases": [
+    {
+      "id": "id",
+      "query": "EF-204",
+      "gold": [
+        [
+          "EF-204",
+          "42 MPa"
+        ]
+      ]
+    },
+    {
+      "id": "near",
+      "query": "EF-2040",
+      "gold": [
+        [
+          "EF-2040",
+          "58 MPa"
+        ]
+      ]
+    },
+    {
+      "id": "han",
+      "query": "混凝土",
+      "gold": [
+        [
+          "EF-2040",
+          "混凝土"
+        ]
+      ]
+    },
+    {
+      "id": "number",
+      "query": "42 MPa",
+      "gold": [
+        [
+          "EF-204",
+          "42 MPa"
+        ]
+      ]
+    },
+    {
+      "id": "mechanism",
+      "query": "concrete fatigue",
+      "gold": [
+        [
+          "FX-7",
+          "caused cracks"
+        ]
+      ]
+    },
+    {
+      "id": "comparison",
+      "query": "cyclic loading",
+      "gold": [
+        [
+          "FX-7",
+          "caused cracks"
+        ],
+        [
+          "FX-8",
+          "reduced stiffness"
+        ]
+      ]
+    },
+    {
+      "id": "second",
+      "query": "freezing",
+      "gold": [
+        [
+          "FX-7",
+          "Water absorption"
+        ]
+      ]
+    },
+    {
+      "id": "paraphrase",
+      "query": "moisture uptake",
+      "gold": [
+        [
+          "FX-7",
+          "Water absorption"
+        ]
+      ]
+    },
+    {
+      "id": "cross",
+      "query": "抗疲劳",
+      "gold": [
+        [
+          "FX-7",
+          "Concrete fatigue"
+        ]
+      ]
+    },
+    {
+      "id": "bib",
+      "query": "CitationOnly",
+      "gold": []
+    },
+    {
+      "id": "withdraw",
+      "query": "AL-912",
+      "gold": []
+    },
+    {
+      "id": "absent",
+      "query": "EF-20",
+      "gold": []
+    }
+  ]
+}

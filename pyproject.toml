@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "warpbeam"
+dynamic = ["version"]
+description = "Local-first, revision-aware evidence engine"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{name = "river233"}]
+dependencies = []
+
+[project.optional-dependencies]
+pdf = ["pypdf==7.0.1"]
+
+[project.urls]
+Homepage = "https://github.com/RIVER233/WarpBeam-MCP"
+Issues = "https://github.com/RIVER233/WarpBeam-MCP/issues"
+
+[project.scripts]
+warpbeam = "warpbeam.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.dynamic]
+version = {attr = "warpbeam.__version__"}
+
+[tool.setuptools.package-data]
+warpbeam = ["fixture.json", "py.typed", "library.html", "library.css", "library.js", "lab.html", "lab.css", "lab.js", "project.html", "project.js", "review.html", "review.js"]

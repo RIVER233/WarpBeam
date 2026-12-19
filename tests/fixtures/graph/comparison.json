@@ -1,0 +1,314 @@
+{
+  "schema": "g05/1",
+  "budget": 3,
+  "links": 50,
+  "hits": {
+    "shared": 7,
+    "filtered": 9
+  },
+  "controls": {
+    "targets": 10,
+    "single": 0,
+    "guided": 6,
+    "question": 9
+  },
+  "results": {
+    "R01": {
+      "shared": [
+        "P01",
+        "P02",
+        "P04"
+      ],
+      "filtered": [
+        "P01",
+        "P04",
+        "P02"
+      ],
+      "bridges": {
+        "P02": [
+          "term.PSD"
+        ],
+        "P04": [
+          "term.spectral-methods"
+        ]
+      },
+      "question": [
+        "P01",
+        "P04",
+        "P11"
+      ],
+      "gained": [],
+      "lost": []
+    },
+    "R02": {
+      "shared": [
+        "P02",
+        "P01",
+        "P03"
+      ],
+      "filtered": [
+        "P02",
+        "P03",
+        "P01"
+      ],
+      "bridges": {
+        "P01": [
+          "term.PSD"
+        ],
+        "P03": [
+          "term.kurtosis"
+        ]
+      },
+      "question": [
+        "P02",
+        "P03"
+      ],
+      "gained": [],
+      "lost": []
+    },
+    "R03": {
+      "shared": [
+        "P01",
+        "P02",
+        "P04"
+      ],
+      "filtered": [
+        "P01",
+        "P02",
+        "P04"
+      ],
+      "bridges": {
+        "P02": [
+          "term.PSD"
+        ],
+        "P04": [
+          "term.spectral-methods"
+        ]
+      },
+      "question": [
+        "P01",
+        "P02",
+        "P06"
+      ],
+      "gained": [],
+      "lost": []
+    },
+    "R04": {
+      "shared": [
+        "P05",
+        "P06",
+        "P07"
+      ],
+      "filtered": [
+        "P05",
+        "P06",
+        "P09"
+      ],
+      "bridges": {
+        "P06": [
+          "term.acoustic-emission"
+        ],
+        "P07": [
+          "term.acoustic-emission"
+        ],
+        "P09": [
+          "term.acoustic-emission"
+        ],
+        "P10": [
+          "term.acoustic-emission"
+        ],
+        "P11": [
+          "term.acoustic-emission"
+        ]
+      },
+      "question": [
+        "P05",
+        "P06",
+        "P09"
+      ],
+      "gained": [],
+      "lost": []
+    },
+    "R05": {
+      "shared": [
+        "P07",
+        "P06",
+        "P09"
+      ],
+      "filtered": [
+        "P07",
+        "P11",
+        "P06"
+      ],
+      "bridges": {
+        "P05": [
+          "term.acoustic-emission"
+        ],
+        "P06": [
+          "term.concrete",
+          "term.acoustic-emission"
+        ],
+        "P08": [
+          "term.concrete"
+        ],
+        "P09": [
+          "term.concrete",
+          "term.acoustic-emission"
+        ],
+        "P10": [
+          "term.acoustic-emission"
+        ],
+        "P11": [
+          "term.crack",
+          "term.acoustic-emission"
+        ]
+      },
+      "question": [
+        "P07",
+        "P11",
+        "P06"
+      ],
+      "gained": [],
+      "lost": []
+    },
+    "R06": {
+      "shared": [
+        "P08",
+        "P09",
+        "P06"
+      ],
+      "filtered": [
+        "P08",
+        "P09",
+        "P06"
+      ],
+      "bridges": {
+        "P06": [
+          "term.concrete"
+        ],
+        "P07": [
+          "term.concrete"
+        ],
+        "P09": [
+          "term.concrete",
+          "term.bending"
+        ]
+      },
+      "question": [
+        "P08",
+        "P09",
+        "P06"
+      ],
+      "gained": [],
+      "lost": []
+    },
+    "R07": {
+      "shared": [
+        "P10",
+        "P05",
+        "P06"
+      ],
+      "filtered": [
+        "P10",
+        "P11",
+        "P05"
+      ],
+      "bridges": {
+        "P05": [
+          "term.acoustic-emission"
+        ],
+        "P06": [
+          "term.acoustic-emission"
+        ],
+        "P07": [
+          "term.acoustic-emission"
+        ],
+        "P09": [
+          "term.acoustic-emission"
+        ],
+        "P11": [
+          "term.acoustic-emission"
+        ]
+      },
+      "question": [
+        "P10",
+        "P11"
+      ],
+      "gained": [],
+      "lost": []
+    },
+    "R08": {
+      "shared": [
+        "P11",
+        "P07",
+        "P05"
+      ],
+      "filtered": [
+        "P11",
+        "P10",
+        "P07"
+      ],
+      "bridges": {
+        "P05": [
+          "term.acoustic-emission"
+        ],
+        "P06": [
+          "term.acoustic-emission"
+        ],
+        "P07": [
+          "term.acoustic-emission",
+          "term.crack"
+        ],
+        "P09": [
+          "term.acoustic-emission"
+        ],
+        "P10": [
+          "term.acoustic-emission"
+        ]
+      },
+      "question": [
+        "P11",
+        "P03",
+        "P10"
+      ],
+      "gained": [],
+      "lost": []
+    },
+    "R09": {
+      "shared": [
+        "P04",
+        "P01",
+        "P06"
+      ],
+      "filtered": [
+        "P04",
+        "P01",
+        "P06"
+      ],
+      "bridges": {
+        "P01": [
+          "term.spectral-methods"
+        ],
+        "P06": [
+          "term.fatigue"
+        ]
+      },
+      "question": [
+        "P04",
+        "P01"
+      ],
+      "gained": [],
+      "lost": []
+    },
+    "N01": {
+      "shared": [],
+      "filtered": [],
+      "bridges": {},
+      "question": [
+        "P03"
+      ],
+      "gained": [],
+      "lost": []
+    }
+  }
+}

@@ -1,0 +1,114 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from warpbeam import access, clients, publication
+from warpbeam.cli import parser, run
+from warpbeam.contracts import SourceError
+
+
+class AgentSetup(unittest.TestCase):
+    def test_owner_launch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)/"lib"
+            def call(*args):
+                return run(parser().parse_args(["--home", str(home),"agent",*args]))[0]
+            call("guide")
+            self.assertFalse(home.exists())
+            publication.manage(home,"papers")
+            args = ("connect","trial","--domain","papers","--graph")
+            with self.assertRaisesRegex(SourceError,"missing"):
+                call(*args,"--doc","missing")
+            with patch.object(clients,"probe",return_value={"ok":False}):
+                with self.assertRaisesRegex(SourceError,"agent_probe_failed"):
+                    call(*args)
+            self.assertTrue(access.listings(home)[0]["revoked"])
+            self.assertFalse(list((home/"profiles").iterdir()))
+            tools = ["search","resolve","read","evidence_paths","list_documents"]
+            with patch.object(clients,"probe",return_value=dict(ok=True,tools=tools,server_version="v")):
+                reply = call(*args)
+                key = reply["profile"]
+                self.assertNotIn(clients.load(home,key), json.dumps(reply))
+                self.assertIn("--graph",reply["stdio"]["args"])
+                self.assertEqual(call("check",key),reply)
+                overlay = call("dsh-patch",key)
+                self.assertNotIn(clients.load(home,key),json.dumps(overlay))
+                self.assertEqual(overlay[0]["insert"][0]["config"]["args"],reply["stdio"]["args"])
+                call("disconnect",key)
+                self.assertFalse(clients.secret(home,key).exists())
+                with self.assertRaises(SourceError):
+                    call("check",key)
+
+    def test_management(self):
+        from warpbeam import maintenance
+        with tempfile.TemporaryDirectory() as tmp:
+            home,folder,backups=(Path(tmp)/s for s in ("home","folder","backups"))
+            folder.mkdir()
+            backups.mkdir()
+            publication.manage(home,"papers")
+            key=clients.issue(home,"trial","papers","reader",[],3600,None)
+            token=clients.load(home,key)
+            def call(name,**args):
+                return maintenance.call(home,token,key,"library_"+name,args)
+            with self.assertRaises(SourceError):
+                call("status")
+            with self.assertRaisesRegex(SourceError,"invalid_roots"):
+                maintenance.enable(home,key,folder,home)
+            maintenance.enable(home,key,folder,backups)
+            with self.assertRaises(SourceError):
+                call("sync",folder=str(home))
+            with self.assertRaises(SourceError):
+                call("restore",snapshot="../home",confirm=True)
+            call("limit",jobs=0,pages=0,confirm=True)
+            with self.assertRaisesRegex(SourceError,"denied"):
+                call("limit",jobs=1,pages=1,confirm=True)
+            (folder/"a.txt").write_text("local file for managed publication")
+            self.assertTrue(maintenance.TOOLS["library_scan"]["annotations"]["readOnlyHint"])
+            self.assertNotIn("plan",call("scan")["items"][0])
+            with self.assertRaises(SourceError):
+                call("scan",stage=True)
+            item,=call("sync",stage=True)["items"]
+            data=dict(id=item["id"],plan=item["plan"])
+            with self.assertRaisesRegex(SourceError,"confirmation_required"):
+                call("publish",**data,confirm=False)
+            self.assertEqual(call("publish",**data,confirm=True)["revision"],1)
+            from warpbeam import delegation
+            from warpbeam.store import SourceStore
+            data=dict(agent="consumer",doc=item["doc"],ttl=86400)
+            with self.assertRaises(SourceError):
+                call("grant_reader",**data)
+            delegation.set_right(home,"papers",key,True)
+            with self.assertRaises(SourceError):
+                call("grant_reader",**data,domain="other")
+            with self.assertRaises(SourceError):
+                call("grant_reader",**dict(data,agent="trial"))
+            child=call("grant_reader",**data)
+            self.assertNotIn("token",child)
+            with SourceStore(home).connect() as db:
+                until=db.execute("SELECT expires FROM grants WHERE id=?",(key,)).fetchone()[0]
+                self.assertLessEqual(child["expires"],until)
+            sub=clients.load(home,child["profile"])
+            with self.assertRaises(SourceError):
+                maintenance.call(home,sub,child["profile"],"library_backup",{})
+            self.assertEqual(len(call("readers")["readers"]),1)
+            call("revoke_reader",profile=child["profile"])
+            with self.assertRaises(SourceError):
+                clients.load(home,child["profile"])
+            child=call("grant_reader",**data)
+            delegation.set_right(home,"papers",key,False)
+            with self.assertRaises(SourceError):
+                clients.load(home,child["profile"])
+            delegation.set_right(home,"papers",key,True)
+            child=call("grant_reader",**data)
+            sid=call("backup")["snapshot"]
+            self.assertTrue(call("verify",snapshot=sid)["verified"])
+            restored=call("restore",snapshot=sid,confirm=True)
+            self.assertEqual(restored["documents"],1)
+            self.assertFalse((backups/restored["directory"]/"profiles").exists())
+            access.revoke(home,key)
+            with self.assertRaises(SourceError):
+                clients.load(home,child["profile"])
+            with self.assertRaises(SourceError):
+                call("backup")

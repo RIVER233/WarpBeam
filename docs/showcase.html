@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>WarpBeam · Real public sources</title>
+<style>
+*{box-sizing:border-box}body{--ink:#13313a;--rust:#a13a1c;--dim:#49646b;--line:#cfdad6;--green:#096953;color:var(--ink);background:#e5eeeb;margin:0;font:16px/1.45 system-ui,sans-serif}
+main{max-width:1150px;background:#fcfbf7;margin:3vh auto;box-shadow:0 12px 50px #102f3820}header,nav,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{background:var(--ink);color:white;padding:13px 4%}header b{font-size:23px;letter-spacing:-1px}svg{vertical-align:-5px;margin-right:8px}
+button{background:transparent;color:inherit;font:600 14px/1.4 system-ui;cursor:pointer;border:1px solid var(--line);border-radius:7px;padding:8px 13px}
+button:hover{border-color:#15837b}button:focus-visible{outline:3px solid #247fc5;outline-offset:2px}button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+header small{color:#96e2cb}small,code{font:600 12px/1.45 monospace;text-transform:uppercase;letter-spacing:.04em}
+section{padding:25px 4% 20px}h1{margin:0 0 18px;font:600 clamp(26px,3.8vw,42px)/1.14 Georgia,serif;letter-spacing:-.03em}
+nav{flex-wrap:wrap;margin-bottom:18px}#tabs{display:flex;flex-wrap:wrap;gap:6px}#meta,footer,p{color:var(--dim)}article{display:grid;grid-template-columns:39% 1fr;gap:3%}aside{display:grid;gap:4px;align-content:start}
+aside button{display:flex;justify-content:space-between;align-items:center;text-align:left;border-color:transparent;padding:8px 11px;font-size:14px;gap:6px}
+aside button[aria-pressed=true]{background:#e5f2ec;color:var(--ink);border-color:#719e91}
+.tag{font:600 12px/1.4 system-ui;white-space:nowrap;padding:3px 8px;color:var(--green);background:#dff0e6;border-radius:5px}
+.first{color:var(--rust);background:#ffdfcd}.verify{color:#71561a;background:#fff0c4}.num{color:#5e2a84;background:#efe2fb}#badge{display:flex;flex-wrap:wrap;gap:6px}
+#detail{padding:22px;border:1px solid var(--line);background:white;border-radius:12px}#detail .line{flex-wrap:wrap}
+h2{font-size:21px;margin:0}p{margin:8px 0 0}#detail small{color:var(--dim)}.box{margin-top:14px;padding:13px 16px;border-left:4px solid #7b928e;border-radius:4px;background:#f2f5f3}
+.box.next{background:#fff4e9;border-color:#da7448}.quote{font:400 16px/1.55 Georgia,serif;margin-top:6px;overflow-wrap:anywhere}mark{background:#ffd9bf;color:#812b17;padding:0 3px;border-radius:3px}
+#note{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}#summary{font-size:14px}footer{background:#eef4f0;padding:14px 4%;font-size:13px;flex-wrap:wrap}footer span{overflow-wrap:anywhere}#demos{display:flex;flex-wrap:wrap;gap:10px}#demos a{color:var(--ink);font-weight:600;text-decoration:none;border-bottom:1px solid #9ab4ae}#demos a[aria-current=page]{color:var(--green);border-bottom:2px solid var(--green)}
+@media(max-width:840px){main{margin:0}article{grid-template-columns:1fr;gap:12px}aside{display:flex;overflow:auto;padding:4px 0}aside button{flex-shrink:0;display:grid}aside button span{justify-self:start}#detail{padding:16px}.quote{font-size:15px}header small{display:none}footer{display:block}nav button{font-size:13px;padding:7px}h1{margin-bottom:14px}section{padding:20px 4%}nav{margin-bottom:8px}}
+</style>
+<main>
+<header><b><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M2 4l6 20 6-20 6 20 6-20" fill="none" stroke="#8be5c5" stroke-width="3"/></svg>WarpBeam</b>
+<div class="line"><small id="mode"></small><button id="lang"></button></div></header>
+<section>
+<h1 id="title"></h1>
+<nav><div id="tabs"></div><code id="meta"></code></nav>
+<article>
+<aside id="claims"></aside>
+<div id="detail" aria-live="polite">
+<div class="line"><h2 id="claim"></h2><div id="badge"></div></div>
+<p id="summary"></p>
+<div id="quotes"></div>
+<p id="note"></p>
+</div>
+</article>
+</section>
+<footer><span id="caption"></span><div id="demos"></div><span>python3 examples/public_editions.py --check-page</span></footer>
+</main>
+<script>
+"use strict";
+const fixture = {"tracks":[{"id":"rfc9110","old":["The \"Content-Type\" header field indicates the media type of the associated representation: either the representation enclosed in the message payload or the selected representation, as determined by the message semantics. The indicated media type defines both the data format and how that data is intended to be processed by a recipient, within the scope of the received message semantics, after any content codings indicated by Content-Encoding are decoded.","The GET method requests transfer of a current selected representation for the target resource. GET is the primary mechanism of information retrieval and the focus of almost all performance optimizations. Hence, when people speak of retrieving some identifiable information via HTTP, they are generally referring to making a GET request.","The HEAD method is identical to GET except that the server MUST NOT send a message body in the response (i.e., the response terminates at the end of the header section). The server SHOULD send the same header fields in response to a HEAD request as it would have sent if the request had been a GET, except that the payload header fields (Section 3.3) MAY be omitted. This method can be used for obtaining metadata about the selected representation without transferring the representation data and is often used for testing hypertext links for validity, accessibility, and recent modification.","The POST method requests that the target resource process the representation enclosed in the request according to the resource's own specific semantics. For example, POST is used for the following functions (among others):","request-line = method SP request-target SP HTTP-version CRLF","A server MAY send a Content-Length header field in a response to a HEAD request (Section 4.3.2 of [RFC7231]); a server MUST NOT send Content-Length in such a response unless its field-value equals the decimal number of octets that would have been sent in the payload body of a response if the same request had used the GET method.","o A Permanent Message Header Field Registry, intended for headers defined in IETF standards-track documents, those that have achieved a comparable level of community review, or are generally recognized to be in widespread use. The assignment policy for such registration is \"Specification Required\", as defined by RFC 2434 [3], where the specification must be published in an RFC (standards-track, experimental, informational or historic), or as an \"Open Standard\" in the sense of RFC 2026, section 7 [1].","o A Provisional Message Header Field Repository, intended for any header field proposed by any developer, without making any claim about its usefulness or the quality of its definition. The policy for recording these is \"Private Use\", per RFC 2434 [3]."],"rows":[{"id":"rfc7231-content-type","relation":"supersedes","priority":"first","change":"changed","numbers_changed":false,"new":"The \"Content-Type\" header field indicates the media type of the associated representation: either the representation enclosed in the message content or the selected representation, as determined by the message semantics. The indicated media type defines both the data format and how that data is intended to be processed by a recipient, within the scope of the received message semantics, after any content codings indicated by Content-Encoding are decoded."},{"id":"rfc7231-get","relation":"supersedes","priority":"first","change":"changed","numbers_changed":true,"new":"The GET method requests transfer of a current selected representation for the target resource. A successful response reflects the quality of \"sameness\" identified by the target URI (Section 1.2.2 of [URI]). Hence, retrieving identifiable information via HTTP is usually performed by making a GET request on an identifier associated with the potential for providing that information in a 200 (OK) response."},{"id":"rfc7231-head","relation":"supersedes","priority":"first","change":"changed","numbers_changed":true,"new":"The HEAD method is identical to GET except that the server MUST NOT send content in the response. HEAD is used to obtain metadata about the selected representation without transferring its representation data, often for the sake of testing hypertext links or finding recent modifications."},{"id":"rfc7231-post","relation":"supersedes","priority":"verify","change":"moved","numbers_changed":false,"new":"The POST method requests that the target resource process the representation enclosed in the request according to the resource's own specific semantics. For example, POST is used for the following functions (among others):"},{"id":"rfc7230-request-line","relation":"partial","priority":"ok","change":"none","numbers_changed":false,"new":null},{"id":"rfc7230-head-length","relation":"partial","priority":"first","change":"changed","numbers_changed":true,"new":"A server MAY send a Content-Length header field in a response to a HEAD request (Section 9.3.2); a server MUST NOT send Content-Length in such a response unless its field value equals the decimal number of octets that would have been sent in the content of a response if the same request had used the GET method."},{"id":"rfc3864-permanent","relation":"updates","priority":"first","change":"unmatched","numbers_changed":false,"new":null},{"id":"rfc3864-provisional","relation":"updates","priority":"first","change":"unmatched","numbers_changed":false,"new":null}]},{"id":"bert","old":["We introduce a new language representation model called BERT, which stands for Bidirectional Encoder Representations from Transformers.","Unlike recent language representation models, BERT is designed to pre-train deep bidirectional representations by jointly conditioning on both left and right context in all layers.","As a result, the pre-trained BERT representations can be fine-tuned with just one additional output layer to create state-of-the-art models for a wide range of tasks, such as question answering and language inference, without substantial task-specific architecture modifications.","BERT is conceptually simple and empirically powerful.","It obtains new state-of-the-art results on eleven natural language processing tasks, including pushing the GLUE benchmark to 80.4% (7.6% absolute improvement), MultiNLI accuracy to 86.7 (5.6% absolute improvement) and the SQuAD v1.1 question answering Test F1 to 93.2 (1.5% absolute improvement), outperforming human performance by 2.0%."],"rows":[{"id":"bert-s0","relation":"revision","priority":"verify","change":"identical","numbers_changed":false,"new":"We introduce a new language representation model called BERT, which stands for Bidirectional Encoder Representations from Transformers."},{"id":"bert-s1","relation":"revision","priority":"first","change":"changed","numbers_changed":false,"new":"Unlike recent language representation models, BERT is designed to pre-train deep bidirectional representations from unlabeled text by jointly conditioning on both left and right context in all layers."},{"id":"bert-s2","relation":"revision","priority":"first","change":"changed","numbers_changed":false,"new":"As a result, the pre-trained BERT model can be fine-tuned with just one additional output layer to create state-of-the-art models for a wide range of tasks, such as question answering and language inference, without substantial task-specific architecture modifications."},{"id":"bert-s3","relation":"revision","priority":"verify","change":"identical","numbers_changed":false,"new":"BERT is conceptually simple and empirically powerful."},{"id":"bert-s4","relation":"revision","priority":"first","change":"changed","numbers_changed":true,"new":"It obtains new state-of-the-art results on eleven natural language processing tasks, including pushing the GLUE score to 80.5% (7.7% point absolute improvement), MultiNLI accuracy to 86.7% (4.6% absolute improvement), SQuAD v1.1 question answering Test F1 to 93.2 (1.5 point absolute improvement) and SQuAD v2.0 Test F1 to 83.1 (5.1 point absolute improvement)."}]}]};
+const $ = id=>document.getElementById(id);
+let zh=location.hash==="#zh", track=0, active=0;
+const t=(a,b)=>zh?b:a;
+const trackMeta=[
+ {tab:["HTTP · RFC 9110 (2022)","HTTP · RFC 9110 规范换版"],meta:["IETF Standards · supersedes / partial / updates","IETF 公开标准 · 取代 / 局部取代 / 更新"],
+  title:["RFC 9110 replaced HTTP/1.1 semantics. Which decisions still hold?","RFC 9110 发布后，既有 HTTP 接口结论哪些要重审？"],
+  oldLabels:["RFC 7231 · 2014","RFC 7231 · 2014","RFC 7231 · 2014","RFC 7231 · 2014","RFC 7230 · 2014 (HTTP/1.1 framing)","RFC 7230 · 2014","RFC 3864 · 2004","RFC 3864 · 2004"],
+  newLabel:["RFC 9110 · 2022","RFC 9110 · 2022"],
+  names:[
+   ["RFC 7231 · Content-Type semantics","RFC 7231 · Content-Type 语义"],
+   ["RFC 7231 · GET retrieval semantics","RFC 7231 · GET 获取语义"],
+   ["RFC 7231 · HEAD response rules","RFC 7231 · HEAD 响应约束"],
+   ["RFC 7231 · POST processing semantics","RFC 7231 · POST 处理语义"],
+   ["RFC 7230 · HTTP/1.1 request-line","RFC 7230 · HTTP/1.1 请求行语法"],
+   ["RFC 7230 · Content-Length on HEAD","RFC 7230 · HEAD 的 Content-Length"],
+   ["RFC 3864 · Permanent header registry","RFC 3864 · 永久首部注册表"],
+   ["RFC 3864 · Provisional header registry","RFC 3864 · 临时首部注册表"]
+  ],
+  marks:[["message payload","message content"],["performance optimizations","\"sameness\""],["message body","content"],[null,null],[null,null],["Section 4.3.2 of [RFC7231]","Section 9.3.2"],[null,null],[null,null]],
+  notes:[
+   ["Terminology shifted from 'message payload' to 'message content' under RFC 9110 (supersedes RFC 7231). Review first.","RFC 9110 取代 RFC 7231 后，术语由 message payload 改为 message content，建议优先复核。"],
+   ["GET definition was rewritten around URI 'sameness' and 200 (OK) responses. Review first.","GET 定义重写为围绕 URI sameness 与 200 (OK) 响应，建议优先复核。"],
+   ["HEAD wording tightened from 'message body' to 'content' and dropped the Section 3.3 payload-header clause. Review first.","HEAD 条款从 message body 改为 content 并精简了 Section 3.3 说明，建议优先复核。"],
+   ["POST paragraph is verbatim identical in RFC 9110 but moved to a new section. Verify location before re-citing.","POST 原文逐字未变但迁移到了新章节，核对位置即可，无需当作实质冲突。"],
+   ["RFC 9110 only partially obsoletes RFC 7230; HTTP/1.1 request-line grammar is outside scope and remains current.","RFC 9110 仅局部取代 RFC 7230，HTTP/1.1 request-line 语法不在取代范围内，原引文继续有效。"],
+   ["Cross-reference changed from 'Section 4.3.2 of [RFC7231]' to 'Section 9.3.2' (numbers_changed flagged). Review first.","交叉引用从 Section 4.3.2 of [RFC7231] 变为 Section 9.3.2（触发数值变化标记），建议优先复核。"],
+   ["RFC 9110 updates RFC 3864 without a 1-to-1 paragraph replacement (unmatched). Inspect RFC 9110 before keeping old policy.","RFC 9110 对 RFC 3864 属于补充更新，无一一对应段落（unmatched），须人工查阅新规。"],
+   ["RFC 9110 updates RFC 3864 registry guidance (unmatched). Inspect RFC 9110 before keeping old policy.","RFC 9110 更新了 RFC 3864 的注册表指引（unmatched），须人工复查后决定。"]
+  ]},
+ {tab:["Preprint · BERT v1 → v2","预印本 · BERT v1 → v2"],meta:["arXiv:1810.04805 (CC0 abstract) · revision","arXiv:1810.04805（CC0 摘要）· 同编号改版"],
+  title:["BERT updated from v1 to v2. Which cited sentences changed?","BERT 预印本从 v1 改到 v2，哪些引用句真的变了？"],
+  oldLabels:["arXiv:1810.04805v1 · 2018-10-11","arXiv:1810.04805v1 · 2018-10-11","arXiv:1810.04805v1 · 2018-10-11","arXiv:1810.04805v1 · 2018-10-11","arXiv:1810.04805v1 · 2018-10-11"],
+  newLabel:["arXiv:1810.04805v2 · 2019-05-24","arXiv:1810.04805v2 · 2019-05-24"],
+  names:[
+   ["S1 · Model name definition","句 1 · BERT 名称定义"],
+   ["S2 · Bidirectional pre-training","句 2 · 双向预训练方法"],
+   ["S3 · Single-layer fine-tuning","句 3 · 单层微调描述"],
+   ["S4 · Simplicity summary","句 4 · 简洁性总结"],
+   ["S5 · GLUE / MultiNLI / SQuAD scores","句 5 · GLUE / MultiNLI / SQuAD 指标"]
+  ],
+  marks:[[null,null],["representations by","from unlabeled text"],["BERT representations","BERT model"],[null,null],["80.4%","80.5%"]],
+  notes:[
+   ["Verbatim identical in v2. Old v1 citation is still stale under revision policy, but drops from 'Review first' to 'Verify'.","v2 中逐字相同。按版本策略 v1 引文仍须核对，但已从“优先复核”降级为“核对位置”。"],
+   ["Added 'from unlabeled text' to clarify pre-training data. Review first.","新增 from unlabeled text 明确无标注语料前提，建议优先复核。"],
+   ["Changed 'pre-trained BERT representations' to 'pre-trained BERT model'. Review first.","措辞由 pre-trained BERT representations 改为 pre-trained BERT model，建议优先复核。"],
+   ["Verbatim identical summary sentence. Verify citation scope before re-pinning to v2.","总结句逐字未变，更新引用到 v2 前核对上下文即可。"],
+   ["Benchmark numbers changed: GLUE 80.4% → 80.5%, MultiNLI absolute gain 5.6% → 4.6%, SQuAD v2.0 (83.1) added. numbers_changed flagged.","实测数值变化：GLUE 80.4% → 80.5%、MultiNLI 绝对提升 5.6% → 4.6%、新增 SQuAD v2.0（83.1），触发数值变更标记。"]
+  ]}
+];
+function button(label,selected,fn){
+ const b=document.createElement("button");b.textContent=label;b.setAttribute("aria-pressed",String(selected));b.onclick=fn;return b;
+}
+function tag(priority){
+ const s=document.createElement("span");s.className="tag "+priority;
+ s.textContent=priority==="first"?t("Review first","优先复核"):priority==="verify"?t("Verify","核对位置"):t("Current","引用有效");return s;
+}
+function box(label,text,next,word){
+ const el=document.createElement("div");el.className=next?"box next":"box";
+ const small=document.createElement("small");small.textContent=label;
+ const quote=document.createElement("div");quote.className="quote";
+ if(word && text.includes(word)){const i=text.indexOf(word);const mark=document.createElement("mark");mark.textContent=word;quote.append(text.slice(0,i),mark,text.slice(i+word.length));}
+ else quote.textContent=text;
+ el.append(small,quote);$("quotes").append(el);
+}
+function draw(){
+ const tr=fixture.tracks[track], m=trackMeta[track], row=tr.rows[active];
+ document.documentElement.lang=zh?"zh-CN":"en";
+ $("title").textContent=t(...m.title);
+ $("lang").textContent=t("中文","English");
+ $("mode").textContent=t("Offline replay  /  Real public excerpts","离线回放  /  真实公开语料节选");
+ $("meta").textContent=t(...m.meta);
+ $("tabs").replaceChildren();
+ trackMeta.forEach((item,n)=>{
+  $("tabs").append(button(t(...item.tab),n===track,()=>{track=n;active=0;draw();$("tabs").children[n].focus({preventScroll:true})}));
+ });
+ $("claims").replaceChildren();
+ tr.rows.forEach((r,n)=>{
+  const b=button(t(...m.names[n]),n===active,()=>{active=n;draw();$("claims").children[n].focus({preventScroll:true})});
+  b.append(tag(r.priority));$("claims").append(b);
+ });
+ $("claim").textContent=t(...m.names[active]);
+ $("badge").replaceChildren(tag(row.priority));
+ if(row.numbers_changed){const n=document.createElement("span");n.className="tag num";n.textContent=t("Numbers changed","数值变化");$("badge").append(n);}
+ const first=tr.rows.filter(r=>r.priority==="first").length;
+ const verify=tr.rows.filter(r=>r.priority==="verify").length;
+ const ok=tr.rows.length-first-verify;
+ $("summary").textContent=t(first+" to review first · "+verify+" to verify · "+ok+" current (relation: "+row.relation+", change: "+row.change+")",first+" 条优先复核 · "+verify+" 条核对位置 · "+ok+" 条引用有效（关系："+row.relation+"，差异："+row.change+"）");
+ $("quotes").replaceChildren();
+ const [mOld,mNew]=m.marks[active];
+ box(m.oldLabels[active],tr.old[active],false,mOld);
+ if(row.change!=="none")box(t(...m.newLabel),row.new||t("No 1-to-1 paragraph match in RFC 9110 — manual review required.","RFC 9110 中无一一对应段落，需人工查阅。"),true,mNew);
+ $("note").textContent=t(...m.notes[active]);
+ $("caption").textContent=t("Computed by WarpBeam SQLite core. Excerpts: IETF RFCs (BCP 78) & arXiv CC0 metadata. No automatic rebinding.","由 WarpBeam SQLite 内核实算。语料节选自 IETF RFC（BCP 78）与 arXiv CC0 摘要，程序不自动重绑引文。");
+ const hash=zh?"#zh":"#en";
+ $("demos").replaceChildren(...[["showcase.html","Real showcase","真实语料演示",1],["editions.html","Edition matrix","规程边界矩阵",0],["playground.html","Citation replay","引文撤回回放",0]].map(([href,en,cn,cur])=>{const a=document.createElement("a");a.href=href+hash;a.textContent=t(en,cn);if(cur)a.setAttribute("aria-current","page");return a;}));
+}
+$("lang").onclick=()=>{zh=!zh;draw()};draw();
+</script>
+</html>
