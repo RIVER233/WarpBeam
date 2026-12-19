@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WarpBeam — Local-First, Zero-LLM Evidence Engine</title>
+<title>WarpBeam MCP · Local evidence for agents</title>
 <style>
 :root{
   color-scheme:light;
@@ -51,10 +51,6 @@ section:last-of-type{border-bottom:none}
 .cta-btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
 .cta-btn.primary:hover{background:var(--brand-dark);border-color:var(--brand-dark);color:#fff}
 .cta-btn:hover{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-dark)}
-.kpi-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:26px}
-.kpi-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
-.kpi-card strong{display:block;font-size:24px;line-height:1.2;color:var(--brand-dark);font-variant-numeric:tabular-nums}
-.kpi-card span{font-size:13.5px;color:var(--muted)}
 h2{margin:0 0 8px;font-size:23px;letter-spacing:-.015em}
 .sub{margin:0 0 18px;color:var(--muted);font-size:15px}
 /* Install configurator */
@@ -91,10 +87,10 @@ footer{padding:28px 0 42px;color:var(--muted);font-size:13.5px}
 <body>
 <header>
   <div class="wrap nav">
-    <div class="brand"><b>WarpBeam</b><span class="ver">v0.2.0rc1</span></div>
+    <div class="brand"><b>WarpBeam MCP</b><span class="ver">preview</span></div>
     <nav class="nav-links" aria-label="Primary">
       <a href="#install" data-en="Install" data-zh="交互安装">Install</a>
-      <a href="#benchmarks" data-en="vs LightRAG" data-zh="正面评测">vs LightRAG</a>
+      <a href="#benchmarks" data-en="Past benchmarks" data-zh="历史评测">Past benchmarks</a>
       <a href="#demos" data-en="Live Demos" data-zh="在线试玩">Live Demos</a>
       <a href="https://github.com/RIVER233/WarpBeam-MCP" data-en="GitHub" data-zh="GitHub 仓库">GitHub</a>
       <button id="lang" type="button" class="lang-btn">中文</button>
@@ -105,20 +101,14 @@ footer{padding:28px 0 42px;color:var(--muted);font-size:13.5px}
 <main>
   <section class="hero">
     <div class="wrap">
-      <h1 data-en="Discover what you missed. Know when it changes." data-zh="发现遗漏的联系，追踪依据的变化。">Discover what you missed. Know when it changes.</h1>
-      <p data-en="A local-first, zero-LLM evidence engine on SQLite: 2-hop provenance discovery, clause-level revision auditing, explicit abstention, and scoped reader grants — with zero mandatory runtime dependencies."
-         data-zh="基于本地 SQLite 的零 LLM 构图证据引擎：2 跳出处发现、条款级改版与撤回审计、显式拒答与按授权隔离读者，纯文本内核零第三方依赖。"></p>
+      <h1 data-en="Trace a claim back to the source." data-zh="从对话中的结论，回到原文。">Trace a claim back to the source.</h1>
+      <p data-en="Share a local evidence library across MCP clients. Your agent draws the graph in chat. WarpBeam checks access and resolves citations against the original revision."
+         data-zh="多个 MCP 客户端共享本地资料库。Agent 在对话中画图，WarpBeam 检查权限，按版本追溯原文。"></p>
       <div class="cta-row">
         <a class="cta-btn primary" href="#install" data-en="Configure Install" data-zh="生成安装命令">Configure Install</a>
         <a class="cta-btn" href="showcase.html" id="demo-showcase" data-en="Try Live RFC & BERT Demo" data-zh="零安装试玩 RFC/BERT 演化">Try Live RFC &amp; BERT Demo</a>
         <a class="cta-btn" href="editions.html" id="demo-editions" data-en="Edition Matrix Demo" data-zh="规程换版边界矩阵">Edition Matrix Demo</a>
         <a class="cta-btn" href="playground.html" id="demo-playground" data-en="Withdrawal Replay" data-zh="撤回与恢复回放">Withdrawal Replay</a>
-      </div>
-      <div class="kpi-strip">
-        <div class="kpi-card"><strong>0.67 s · $0</strong><span data-en="Zero-LLM 16-RFC graph build vs LightRAG 152.1 s / 512K tokens (226× faster)" data-zh="16 篇 RFC 零 LLM 建库 vs LightRAG 152.1 秒 / 51.2 万 token（快 226 倍）"></span></div>
-        <div class="kpi-card"><strong>89.2% · 6/6</strong><span data-en="36 unseen RFC recall (+24.3% vs LightRAG naive) & 100% zero-path abstention" data-zh="36 篇未见 RFC 召回（比 LightRAG naive 高 +24.3%）与 100% 零路径拒答"></span></div>
-        <div class="kpi-card"><strong>0 leaks</strong><span data-en="Hidden bridge doc isolation via SQLite TEMP VIEW (vs 37 leaked items in LightRAG KG)" data-zh="SQLite TEMP VIEW 隐藏桥接零泄漏（对照 LightRAG 全局图泄漏 37 项）"></span></div>
-        <div class="kpi-card"><strong>253 tests</strong><span data-en="Linux Python 3.11–3.13 × basic/pdf 6-cell matrix, 0 skipped, bit-identical upgrades" data-zh="Linux Python 3.11–3.13 六组矩阵 0 跳过，跨版本只读升级 SQLite 逐字节不变"></span></div>
       </div>
     </div>
   </section>
@@ -126,7 +116,7 @@ footer{padding:28px 0 42px;color:var(--muted);font-size:13.5px}
   <section id="install">
     <div class="wrap">
       <h2 data-en="Interactive Install & MCP Configurator" data-zh="交互式安装与 MCP 配置器">Interactive Install &amp; MCP Configurator</h2>
-      <p class="sub" data-en="Select your OS, capability profile, and package source to generate exact, reproducible commands." data-zh="按系统、能力档位与安装来源实时生成可直接复制的命令与 MCP 配置。"></p>
+      <p class="sub" data-en="Use Python 3.11–3.13 with SQLite FTS5. Run in a private directory. Offline installs require a local wheel for each dependency." data-zh="使用带 SQLite FTS5 的 Python 3.11–3.13，在私有目录运行。离线安装前请备齐所需的 wheel 文件。"></p>
       <div class="installer">
         <div class="opt-group">
           <span class="opt-label" data-en="1. Operating System" data-zh="1. 操作系统">1. Operating System</span>
@@ -138,18 +128,18 @@ footer{padding:28px 0 42px;color:var(--muted);font-size:13.5px}
         <div class="opt-group">
           <span class="opt-label" data-en="2. Capability Profile" data-zh="2. 能力档位">2. Capability Profile</span>
           <div class="pills" data-group="profile">
-            <button type="button" data-val="core" aria-pressed="true" data-en="Core (Zero Deps · Text + 2-Hop)" data-zh="纯文本内核（零依赖 · 2 跳出处）">Core (Zero Deps · Text + 2-Hop)</button>
-            <button type="button" data-val="pdf" aria-pressed="false" data-en="Core + Text-Layer PDF" data-zh="内核 + 文字层 PDF">Core + Text-Layer PDF</button>
-            <button type="button" data-val="mcp" aria-pressed="false" data-en="AI Agent MCP (--graph)" data-zh="AI Agent MCP（受限只读图）">AI Agent MCP (--graph)</button>
+            <button type="button" data-val="mcp" aria-pressed="true" data-en="MCP reader" data-zh="MCP 只读接入">MCP reader</button>
+            <button type="button" data-val="pdf" aria-pressed="false" data-en="MCP + PDF text" data-zh="MCP 与 PDF 文字层">MCP + PDF text</button>
+            <button type="button" data-val="core" aria-pressed="false" data-en="Workbench demo" data-zh="工作台演示">Workbench demo</button>
             <button type="button" data-val="sdk" aria-pressed="false" data-en="Python SDK + Audit" data-zh="Python SDK 与版本审计">Python SDK + Audit</button>
           </div>
         </div>
         <div class="opt-group">
           <span class="opt-label" data-en="3. Source" data-zh="3. 安装来源">3. Source</span>
           <div class="pills" data-group="source">
-            <button type="button" data-val="git" aria-pressed="true" data-en="GitHub (v0.2.0rc1)" data-zh="GitHub（v0.2.0rc1）">GitHub (v0.2.0rc1)</button>
-            <button type="button" data-val="wheel" aria-pressed="false" data-en="Offline Wheel (.whl)" data-zh="离线 Wheel 单文件包">Offline Wheel (.whl)</button>
-            <button type="button" data-val="local" aria-pressed="false" data-en="Local Source Checkout" data-zh="本地源码目录">Local Source Checkout</button>
+            <button type="button" data-val="git" aria-pressed="true" data-en="GitHub (main)" data-zh="GitHub（main）">GitHub (main)</button>
+            <button type="button" data-val="wheel" aria-pressed="false" data-en="Offline Wheel (.whl)" data-zh="离线 Wheel包">Offline Wheel (.whl)</button>
+            <button type="button" data-val="local" aria-pressed="false" data-en="Clone and build" data-zh="克隆源码目录">Clone and build</button>
           </div>
         </div>
         <div class="copy-bar">
@@ -163,7 +153,7 @@ footer{padding:28px 0 42px;color:var(--muted);font-size:13.5px}
 
   <section id="benchmarks">
     <div class="wrap">
-      <h2 data-en="Head-to-Head vs Official LightRAG v1.5.9rc2" data-zh="与官方 LightRAG v1.5.9rc2 正面实测对照">Head-to-Head vs Official LightRAG v1.5.9rc2</h2>
+      <h2 data-en="Historical comparison · WarpBeam rc1 and LightRAG v1.5.9rc2" data-zh="历史对照 · WarpBeam rc1 与 LightRAG v1.5.9rc2">Historical comparison</h2>
       <p class="sub" data-en="Pre-registered evaluation (H29) using identical BGE-small embeddings and enable_rerank=False. No LLM was used by WarpBeam." data-zh="预注册评测（H29），双方共用同一本地 BGE-small 向量且关闭重排；WarpBeam 全程 0 次 LLM 调用。"></p>
       <div class="pills" style="margin-bottom:14px" data-group="track">
         <button type="button" data-val="b" aria-pressed="true" data-en="Track B: 16 RFCs (LightRAG Full LLM KG · 5 Modes)" data-zh="Track B：16 篇 RFC（LightRAG 全量 LLM 构图五模式）">Track B: 16 RFCs (LightRAG Full LLM KG · 5 Modes)</button>
@@ -204,28 +194,27 @@ footer{padding:28px 0 42px;color:var(--muted);font-size:13.5px}
 
 <footer>
   <div class="wrap">
-    WarpBeam v0.2.0rc1 · Apache-2.0 · Local-first SQLite evidence engine · <a href="https://github.com/RIVER233/WarpBeam-MCP">RIVER233/WarpBeam-MCP</a>
+    WarpBeam MCP · Apache-2.0 · Local-first SQLite evidence engine · <a href="https://github.com/RIVER233/WarpBeam-MCP">RIVER233/WarpBeam-MCP</a>
   </div>
 </footer>
 
 <script>
 "use strict";
 let lang = (location.hash === "#zh" || (location.hash !== "#en" && /^zh/i.test(navigator.language))) ? "zh" : "en";
-const state = { os: "unix", profile: "core", source: "git", track: "b" };
+const state = { os: "unix", profile: "mcp", source: "git", track: "b" };
 
 function buildCommands() {
   const win = state.os === "win";
   const py = win ? "py -3.12" : "python3";
-  const act = win ? ".venv\\Scripts\\Activate.ps1" : "source .venv/bin/activate";
-  const pip = win ? "python -m pip" : "python -m pip";
+  const act = win ? ".\\.venv\\Scripts\\Activate.ps1" : "source .venv/bin/activate";
+  const pip = "python -m pip";
   const extra = state.profile === "pdf" ? "[pdf]" : "";
   let install = "";
   if (state.source === "git") {
     const pkg = extra ? `"warpbeam${extra} @ git+https://github.com/RIVER233/WarpBeam-MCP.git@main"` : "git+https://github.com/RIVER233/WarpBeam-MCP.git@main";
     install = `${py} -m venv .venv\n${act}\n${pip} install ${pkg}`;
   } else if (state.source === "wheel") {
-    const extraCmd = state.profile === "pdf" ? `\n${pip} install --no-index ./pypdf-7.0.1-py3-none-any.whl` : "";
-    install = `${py} -m venv .venv\n${act}\n${pip} install --no-index ./warpbeam-0.2.0rc1+s2-py3-none-any.whl${extraCmd}`;
+    install = `${py} -m venv .venv\n${act}\n${pip} install --no-index --pre --find-links . "warpbeam${extra}"`;
   } else {
     const spec = extra ? `".${extra}"` : ".";
     install = `git clone https://github.com/RIVER233/WarpBeam-MCP.git\ncd WarpBeam-MCP\n${py} -m venv .venv\n${act}\n${pip} install ${spec}`;
@@ -234,17 +223,16 @@ function buildCommands() {
   let run = "";
   let noteEn = "Requires Python 3.11–3.13 with SQLite FTS5. Zero runtime core dependencies.";
   let noteZh = "需要带 SQLite FTS5 的 Python 3.11–3.13；纯文本内核零第三方运行时依赖。";
-  if (state.profile === "core" || state.profile === "pdf") {
-    run = `\n\n# 1. Launch Compact Mode workbench with 4 real public IETF RFCs\nwarpbeam library --demo\n\n# 2. Or index your own local TXT${state.profile === "pdf" ? "/PDF" : ""} folder\nwarpbeam --home ./my-wb library --folder ./papers`;
-  } else if (state.profile === "mcp") {
-    noteEn = "Scoped read-only MCP (2025-11-25) with 2-hop investigate_evidence, discover_candidates & evidence_paths. Zero auto-writes.";
-    noteZh = "受限只读 MCP（2025-11-25），提供 2 跳 investigate_evidence、discover_candidates 与 evidence_paths，绝不自动改图。";
-    const envSet = win ? `$env:WARPBEAM_TOKEN = "<reader-token>"` : `export WARPBEAM_TOKEN="<reader-token>"`;
-    run = `\n\n# Create a scoped reader token and start MCP --graph over stdio\nwarpbeam --home ./my-wb access grant agent --domain library\nwarpbeam --home ./my-wb enable-graph "<grant-id>"\n${envSet}\nwarpbeam --home ./my-wb mcp --graph`;
+  if (state.profile === "mcp" || state.profile === "pdf") {
+    noteEn = "Register the returned stdio command and arguments in your client. Reload and call list_documents. The default reader can see the entire papers domain for one hour.";
+    noteZh = "将返回的 stdio 命令和参数注册到客户端。重新加载后调用 list_documents。默认只读权限覆盖整个 papers 资料域，有效期一小时。";
+    run = `\n\nwarpbeam agent guide\nwarpbeam --home "$HOME/warpbeam-data" agent setup trial --role reader`;
+  } else if (state.profile === "core") {
+    run = `\n\nwarpbeam library --demo`;
   } else if (state.profile === "sdk") {
     noteEn = "Typed zero-dependency Python SDK with 2-hop investigate(), audit_report(), compare_edition() & tool_specs().";
     noteZh = "带类型标注的零依赖 Python SDK，直接调用 investigate(hops=2)、audit_report() 与 compare_edition()。";
-    run = `\n\n# Run the built-in deterministic report lifecycle & SDK quickstart\nwarpbeam --pretty demo --report`;
+    run = `\n\n# Run the report lifecycle demo\nwarpbeam --pretty demo --report`;
   }
   return { cmd: install + run, note: lang === "zh" ? noteZh : noteEn };
 }
@@ -342,8 +330,12 @@ document.getElementById("lang").onclick = () => {
 document.getElementById("copy-cmd").onclick = async () => {
   const btn = document.getElementById("copy-cmd");
   const text = document.getElementById("cmd-out").textContent;
-  try { await navigator.clipboard.writeText(text); } catch {}
-  btn.textContent = lang === "zh" ? "已复制 ✓" : "Copied ✓";
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = lang === "zh" ? "已复制 ✓" : "Copied ✓";
+  } catch {
+    btn.textContent = lang === "zh" ? "请手动复制" : "Select and copy manually";
+  }
   setTimeout(() => { btn.textContent = btn.getAttribute("data-" + lang); }, 1600);
 };
 

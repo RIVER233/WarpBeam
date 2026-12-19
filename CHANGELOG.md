@@ -1,6 +1,13 @@
 # Changelog
 
-All notable changes to WarpBeam are documented in this file.
+## MCP preview · main
+
+- Start a verified stdio profile with `agent setup`. Use separate grants for readers, inbox imports and library maintenance.
+- Request graph data with `evidence_paths` and `canvas: true`. Preview quoted relations without publishing them.
+- Verify and restore library snapshots, check cache integrity and track local MinerU limits.
+- CI now uses Node 24 actions and probes an installed MCP session in every Linux configuration.
+
+Earlier entries describe development milestones. They do not imply published tags in this repository.
 
 ## [0.2.0rc1] - 2026-12-17
 

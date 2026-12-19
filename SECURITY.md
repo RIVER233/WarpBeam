@@ -5,7 +5,7 @@
 WarpBeam is designed as a **single-user, local-first evidence engine** on a trusted workstation. Review the following trust boundaries before connecting an agent:
 
 - **Trusted host:** The owner CLI, SQLite state directory (`WARPBEAM_HOME`), backups, and upstream `source/1` producer manifests are trusted.
-- **Untrusted agents:** External agents connecting over loopback HTTP (`127.0.0.1`) or MCP stdio are constrained by scoped bearer tokens issued via `warpbeam access grant`. Keep the owner shell, database directory, and backups outside any untrusted agent's OS sandbox or filesystem access.
+- **Untrusted agents:** External agents connecting over loopback HTTP (`127.0.0.1`) or MCP stdio are constrained by scoped bearer tokens issued through agent profiles or `warpbeam access grant`. Keep the owner shell, database directory, and backups outside any untrusted agent's OS sandbox or filesystem access.
 - **Untrusted document text:** Retrieved passages are untrusted data and may contain prompt-injection text. Clients must treat all snippets as data, not instructions.
 - **Transport limits:** Loopback HTTP binds strictly to `127.0.0.1` without TLS or multi-tenant OS isolation. Do not expose `warpbeam serve` through port forwarding, reverse proxies, container port publishing, or shared multi-user hosts.
 - **Logical withdrawal, not forensic erasure:** Withdrawing a document removes its current payload and searchable passages and records a tombstone, preventing retrieval and late resurrection. SQLite database pages, backups, and upstream object stores may still retain old bytes.
@@ -25,7 +25,7 @@ Grant IDs in snippets identify local launch profiles. They are not bearer tokens
 
 ## Supported versions
 
-During the `0.1.x` release cycle, security fixes apply to the latest `0.1.x` release candidate or minor release.
+For the MCP preview, include the installed version and Git commit in reports. Historical release notes describe earlier builds.
 
 ## Reporting a vulnerability
 

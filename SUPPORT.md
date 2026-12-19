@@ -1,17 +1,15 @@
 # Support Policy
 
-0.2.0a1 is a local alpha. Back up your library and read the [SDK migration](docs/sdk.md) before upgrading. The [library](docs/library.md) is a trusted single-owner interface.
+The [MCP preview](README.md) targets a single trusted workstation. Back up your library before upgrading.
 
-## Supported scope for `0.1`
+## What CI checks
 
-- **Operating system:** Linux (verified locally; macOS and native Windows are not yet verified in CI).
-- **Python & SQLite:** CPython `3.11`, `3.12`, and `3.13` built with SQLite FTS5 enabled (`warpbeam doctor` must report `"ok": true`).
-- **Core features:** UTF-8 text ingestion, `source/1` events, revision-bound `wb1:` references, SQLite FTS5 lexical search, edition comparison and review tracking, typed zero-dependency Python SDK (`warpbeam.sdk`), wheel-bundled demos, single-user loopback HTTP, MCP stdio (`2025-11-25`), and scoped agent grants.
-- **Opt-in features:** Text-layer PDF extraction via `pypdf==7.0.1` (`pip install '.[pdf]'`).
+- Linux with CPython 3.11–3.13 and SQLite FTS5, with and without the optional `pypdf` dependency. Each configuration runs the installed suite and an isolated MCP startup probe.
+- Windows with Python 3.12, the installed text core and desktop checks. macOS and individual agent applications are outside this matrix.
 
-## Out of scope for `0.1`
+## Limits
 
-OCR for scanned PDFs, bundled embedding providers, stable agent graph traversal (`explore` intentionally returns `501 unsupported`), multi-user hosting, distributed job queues, and performance guarantees on large corpora are intentionally deferred. See [docs/limitations.md](docs/limitations.md).
+Graph links require evidence and review. Scanned pages may need [OCR or external parsing](docs/document-quality.md). CI makes no paid parsing requests. MCP permissions do not isolate a client with owner shell access. See [security](SECURITY.md) and [known limits](docs/limitations.md).
 
 ## How to report a bug
 

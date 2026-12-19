@@ -130,6 +130,16 @@ def verify(tmp, output, pdf_wheel):
     doctor = json.loads(run([cli, "doctor"]))
     check(doctor["ok"] and doctor["pypdf_detected"] == bool(pdf_wheel), "installed profile")
     print("Installed profile", "pdf" if pdf_wheel else "basic", sys.version.split()[0])
+    # Launch the installed stdio server, including the isolated (-I) child
+    # interpreter that mocked profile tests cannot exercise.
+    agent = [cli, "--home", tmp / "agent-library", "agent"]
+    setup = [*agent, "setup", "trial", "--role", "reader"]
+    reader = json.loads(run(setup))
+    check({"search", "resolve", "evidence_paths"} <= set(reader["tools"])
+          and "library_publish" not in reader["tools"], "reader MCP tools")
+    again = json.loads(run(setup))
+    check(again["reused"] and again["profile"] == reader["profile"], "profile reuse")
+    run([*agent, "disconnect", reader["profile"]])
     # Verify wheel-only lifecycle without touching source/examples.
     walk_raw = run([cli, "--pretty", "demo", "--walkthrough"])
     check("混凝土" in walk_raw and "\n  " in walk_raw, "readable utf-8 pretty walkthrough")

@@ -1,4 +1,4 @@
-# Explore a local library · 0.2.0a7
+# Explore a local library
 
 [Hybrid retrieval and vector storage](projection.md)
 

@@ -1,6 +1,6 @@
-# Local workbench and paper tools in 0.2.0rc1+s2
+# Paper tools and advanced permissions
 
-This is a local development build. Install the matching wheel into a fresh environment and use a separate library home for evaluation. Git release instructions for rc1 refer to the earlier release.
+For standard MCP profiles use [agent setup](../README.md). The manual steps below cover the optional owner workbench and extra proposal permissions.
 
 ## Permissions and setup
 

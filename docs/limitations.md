@@ -1,6 +1,6 @@
 # Limitations
 
-0.2.0a1 adds [library and graph reads](library.md) with separate opt-in grants. Scope labels are heuristic. A path can suggest a question, never establish causal or scientific truth.
+See [current MCP scope](../SUPPORT.md) and [optional owner tools](library.md). Scope labels are heuristic. A path can suggest a question, never establish causal or scientific truth.
 
 ## Historical 0.1 scope
 

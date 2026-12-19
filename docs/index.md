@@ -1,6 +1,7 @@
 # WarpBeam guides · 文档索引
 
-- **Start here** · [Local library](library.md) · [资料库与图探索](library.zh-CN.md) · [Install a wheel](reports.md)
+- **Start here** · [MCP setup](../README.md) · [Agent 部署](../README.zh-CN.md) · [对话图谱](canvas.zh-CN.md) · [Paper tools](mcp-paper-schema.md) · [PDF 解析](document-quality.md)
+- **Optional owner tools** · [Local library](library.md) · [资料库与图探索](library.zh-CN.md) · [Install a wheel](reports.md)
 - **Workflows** · [Track an edition](editions.md) · [版次复核](editions.zh-CN.md) · [受管批量导入](import-owner.zh-CN.md) · [研究假设项目](project.zh-CN.md)
 - **Integrate** · [Python SDK](sdk.md) · [权限](access.md) · [Interfaces](interfaces.md) · [Agent 辅助发现](assisted-discovery.zh-CN.md)
 - **Engineering** · [Hybrid retrieval](projection.md) · [向量缓存](projection.zh-CN.md) · [Design](architecture.md) · [SQLite performance](systems.md) · [Graph model](graph-v1.zh-CN.md)

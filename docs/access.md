@@ -1,4 +1,6 @@
-# Grant an agent access · dev7 preview
+# Grant an agent access
+
+Start with [agent setup](../README.md) for managed profiles. This guide covers direct grants.
 
 See [the design decision](decisions/006-access.md) for tradeoffs and tests.
 The owner operates the local CLI. Agents use the HTTP or MCP tools through

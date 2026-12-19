@@ -1,4 +1,6 @@
-# Agent interfaces · dev7
+# Protocol reference
+
+For current MCP installation and scoped profiles, start with [agent setup](../README.md). The examples below cover the lower-level interfaces.
 
 See the [frozen examples and migration notes](compatibility.md).
 
