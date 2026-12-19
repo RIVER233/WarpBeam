@@ -54,8 +54,3 @@ if __name__ == "__main__":
     print(json.dumps(result, indent=2))
     if any(result["scores"]["audit_report"].values()):
         raise SystemExit("unexpected impact result")
-    if sys.argv[1:] == ["--check-page"]:
-        page = (Path(__file__).resolve().parents[1] / "docs/playground.html").read_text("utf-8")
-        if json.dumps(states, separators=(",", ":")) != page.split("const results = ")[1].split(";")[0]:
-            raise SystemExit("replay differs from the local page")
-        print("Verified all 27 recorded page states.")

@@ -1,14 +1,4 @@
-"""Phase 2 structured document parser adapter, asset anchoring, and permissive PDF renderer.
-
-100% permissive-licensed (zero AGPL dependencies):
-- Core (zero extra deps): deterministic Markdown/text/PDF asset classification (tables with
-  column headers, figures/charts, formulas, section breadcrumbs).
-- With optional `pypdf` (BSD-3-Clause): native PDF text-run bounding boxes (`visitor_text`)
-  and native embedded figure image extraction (`page.images`).
-- With optional `pypdfium2` (Apache-2.0) + `Pillow` (MIT-CMU): crisp PDF page rendering
-  with exact normalized bounding-box (`bbox`) highlight overlays.
-- With optional `pdfplumber` (MIT): geometric PDF table grid & column header extraction.
-"""
+"""Classify passages and locate source text, tables, formulas and figures."""
 from __future__ import annotations
 
 import base64
@@ -54,7 +44,7 @@ def _import_pdfplumber():
 
 
 def capabilities() -> dict[str, Any]:
-    """Report available permissive parsing and visual rendering engines without side effects."""
+    """Report available permissive parsing engines without side effects."""
     has_pdfium = importlib.util.find_spec("pypdfium2") is not None
     has_pil = importlib.util.find_spec("PIL") is not None
     has_pypdf = importlib.util.find_spec("pypdf") is not None
@@ -62,7 +52,6 @@ def capabilities() -> dict[str, Any]:
     has_docling = importlib.util.find_spec("docling") is not None
     return {
         "pdf_engine": "pypdfium2" if (has_pdfium and has_pil) else ("pypdf" if has_pypdf else "none"),
-        "bbox_highlight": has_pdfium and has_pil,
         "bbox_coords": has_pdfium or has_pypdf,
         "figure_crop": has_pypdf,
         "table_detect": True,
@@ -356,56 +345,6 @@ def enrich_passages(media_type: str, payload: bytes, passages: list) -> list:
         if plumber_doc is not None:
             plumber_doc.close()
     return enriched
-
-
-def render_pdf_page(
-    payload: bytes,
-    page_number: int,
-    *,
-    highlight_text: str = "",
-    bbox: list[float] | tuple[float, ...] | None = None,
-    dpi: int = 135,
-) -> dict[str, Any]:
-    """Render one PDF page to base64 PNG via Apache-2.0 pypdfium2 + Pillow with highlight boxes."""
-    pdfium = _import_pdfium()
-    if pdfium is None:
-        return {"supported": False, "reason": "pypdfium2_unavailable"}
-    try:
-        from PIL import Image  # noqa: F401
-    except ImportError:
-        return {"supported": False, "reason": "pillow_unavailable"}
-    try:
-        doc = pdfium.PdfDocument(payload)
-    except Exception:
-        return {"supported": False, "reason": "invalid_pdf"}
-    try:
-        total = len(doc)
-        if total == 0:
-            return {"supported": False, "reason": "empty_pdf"}
-        idx = max(1, min(total, int(page_number)))
-        page = doc[idx - 1]
-        try:
-            scale = max(1.0, min(2.5, dpi / 72.0))
-            pil_img = page.render(scale=scale).to_pil()
-            buf = io.BytesIO()
-            pil_img.save(buf, format="PNG")
-            img_b64 = base64.b64encode(buf.getvalue()).decode("ascii")
-            boxes = _pdfium_locate_boxes(page, highlight_text) if highlight_text else []
-            if not boxes and bbox and len(bbox) == 4:
-                boxes = [[float(v) for v in bbox]]
-            return {
-                "supported": True,
-                "page": idx,
-                "page_count": total,
-                "width": pil_img.width,
-                "height": pil_img.height,
-                "image_b64": img_b64,
-                "boxes": boxes,
-            }
-        finally:
-            page.close()
-    finally:
-        doc.close()
 
 
 def _png_chunk(tag: bytes, data: bytes) -> bytes:

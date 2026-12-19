@@ -15,3 +15,12 @@ __pycache__/
 *.pdf
 *.whl
 .env.*
+
+# Local client grants, service credentials and backup archives
+services.json
+profiles/
+*.pem
+*.key
+*.bundle
+*.backups/
+*.inbox/

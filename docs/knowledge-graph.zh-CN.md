@@ -1,6 +1,6 @@
 # WarpBeam Graph · 从证据出发，探索知识
 
-**产品方向已确认，图谱处于本地实验阶段。** [graph/1 使用说明与演示](graph-v1.zh-CN.md)覆盖 G03–G05。[discovery/1 合成案例](discovery-v1.zh-CN.md)展示 H01 如何寻找缺失前提、检查例外和复核旧组合。[H02 工作台](hypotheses.zh-CN.md)可回放假设与独立检验。0.1 已提供版本化证据、检索与授权。现有 `agent/1` 中的 `explore` 仍返回 501。本文描述 [公开路线图](../README.zh-CN.md) 中 Verified Links 的发展方向，接口名与里程碑尚未冻结。
+**产品方向已确认，图谱处于本地实验阶段。** [graph/1 使用说明与演示](graph-v1.zh-CN.md)覆盖 G03–G05。[discovery/1 合成案例](discovery-v1.zh-CN.md)展示 H01 如何寻找缺失前提、检查例外和复核旧组合。[H02 研究记录接口](hypotheses.zh-CN.md)可回放假设与独立检验。0.1 已提供版本化证据、检索与授权。现有 `agent/1` 中的 `explore` 仍返回 501。本文描述 [公开路线图](../README.zh-CN.md) 中 Verified Links 的发展方向，接口名与里程碑尚未冻结。
 
 [H04 语义复核](meaning.zh-CN.md)和 [H05 跨段证据](segments.zh-CN.md)已进入所有者实验。两段可组成同一条主张，跨文献假设仍需两份独立来源。独立盲评、跨文献净增益和多人授权尚待验证。
 

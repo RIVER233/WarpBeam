@@ -111,11 +111,15 @@ def _bind(home,args,db):
     row = db.execute("SELECT profile,binding,spec FROM bindings WHERE agent=? AND domain=?",
                      (args.name,args.domain)).fetchone()
     manager = args.role=="library"
-    folder = _directory(home,args.folder,"inbox",row is None) if args.role!="reader" else None
+    folder = _directory(home,args.folder,"inbox",row is None) if args.role in ("imports", "library") else None
     backups = _directory(home,args.backups,"backups",row is None) if manager else None
     if manager:
         maintenance.roots(home,folder,backups)
-    spec = json.dumps([args.role,folder,backups,args.delegate_readers,args.ttl])
+    # Keep pre-upgrade bindings valid when no new capability is requested.
+    fields = [args.role,folder,backups,args.delegate_readers,args.ttl]
+    if args.suggest:
+        fields.append("suggest")
+    spec = json.dumps(fields)
     created = row is None or args.rotate
     if not created:
         key,binding,old = row
@@ -125,6 +129,10 @@ def _bind(home,args,db):
             if not src.execute("SELECT 1 FROM grants WHERE id=? AND revoked=0 AND expires>?",
                                (key,int(time.time()))).fetchone():
                 raise SourceError("profile_inactive")
+            from . import findings, suggestions
+            if (findings.enabled(src, key) != (args.role == "reviewer")
+                    or bool(suggestions.enabled(src, key)) != args.suggest):
+                raise SourceError("setup_scope_changed")
             if delegation.allowed(src,key)!=args.delegate_readers:
                 raise SourceError("setup_scope_changed")
         if manager or args.role=="imports":
@@ -139,7 +147,8 @@ def _bind(home,args,db):
     else:
         request = Namespace(action="connect",name=args.name,domain=args.domain,ttl=args.ttl,
                             graph=True,doc=None,manage_library=manager,manage_imports=args.role=="imports",
-                            folder=folder,backups=backups,delegate_readers=args.delegate_readers)
+                            folder=folder,backups=backups,delegate_readers=args.delegate_readers,
+                            suggest=args.suggest,review_findings=args.role=="reviewer")
         result = agent_setup.dispatch(home,request)
         key = result["profile"]
         binding = row[1] if row else key
@@ -177,7 +186,8 @@ def run(home,args):
     identity(args.name)
     identity(args.domain)
     if (not 1<=args.ttl<=86400 or (args.role!="library" and (args.delegate_readers or args.backups))
-            or (args.role=="reader" and args.folder)):
+            or (args.role in ("reader", "reviewer") and args.folder)
+            or (args.role=="reviewer" and args.suggest)):
         raise SourceError("invalid_grant")
     _initialize(home,args)
     with closing(sqlite3.connect(home/"agent-local.sqlite",timeout=20)) as local:

@@ -256,6 +256,46 @@ class Workflow(unittest.TestCase):
         with self.lib.store.connect() as db:
             self.assertFalse(db.execute("SELECT * FROM parse_history").fetchall())
 
+    def test_offline_cli_review_and_rollback(self):
+        from warpbeam.cli import parser, run
+        source = self.publish()
+        path = self.root / "parsed.json"
+        path.write_text(json.dumps(dict(schema="paper_schema/1", source_sha256=self.sha,
+                                        blocks=[dict(type="text", text="A verified sentence.", page=1)])))
+        def call(action, *options):
+            return run(parser().parse_args(["--home", str(self.lib.home), "quota", action,
+                "--domain", "test", "--doc", source["doc"], "--revision", "1", "--sha256", self.sha, *options]))[0]
+        args = ("--result-file", str(path))
+        preview = call("local", *args)
+        with self.assertRaisesRegex(SourceError, "conflict"):
+            call("local", *args, "--apply-digest", "wrong")
+        self.assertIsNone(call("inspect")["parse_id"])
+        call("local", *args, "--apply-digest", preview["digest"])
+        key = call("inspect")["parse_id"]
+        self.assertTrue(key)
+        call("rollback", "--parse-id", key)
+        self.assertIsNone(call("inspect")["parse_id"])
+
+    def test_docling_owner_requires_matching_destination_and_budget(self):
+        from warpbeam.cli import parser, run
+        src = self.publish()
+        def call(*args):
+            return run(parser().parse_args(["--home", str(self.lib.home), *args]))[0]
+        call("parser-config", "docling")
+        command = ("quota", "--provider", "docling", "prepare", "--domain", "test",
+                   "--doc", src["doc"], "--revision", "1", "--sha256", self.sha,
+                   "--max-pages", "1", "--confirm-upload")
+        with patch.object(sc, "parse_pdf_external", return_value=[(1, "Locally parsed page")]) as parse:
+            with self.assertRaisesRegex(SourceError, "confirmation_required"):
+                call(*command)
+            with self.assertRaisesRegex(SourceError, "confirmation_required"):
+                call(*command, "--destination", "https://example.invalid")
+            call("quota", "--provider", "docling", "set", "--jobs", "1", "--pages", "1")
+            args = (*command, "--destination", "http://127.0.0.1:5001")
+            self.assertFalse(call(*args)["cache_hit"])
+            self.assertTrue(call(*args)["cache_hit"])
+            self.assertEqual(parse.call_count, 1)
+
     def test_owner_budget_and_retry(self):
         from warpbeam import parse_usage
         a = self.publish()

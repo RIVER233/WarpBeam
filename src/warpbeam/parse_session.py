@@ -110,7 +110,9 @@ class ParseSession:
         if mode == "external":
             cfg = services.load_config(self.lib.home)["parser"]
             if owner_mode in ("once", "resume"):
-                if (cfg["provider"] != "mineru" or services.destination(cfg) != "https://mineru.net"
+                if (cfg["provider"] not in ("mineru", "docling", "mistral_ocr")
+                        or (cfg["provider"] == "mineru" and services.destination(cfg) != "https://mineru.net")
+                        or (cfg["provider"] != "mineru" and owner_mode == "resume")
                         or p.get("confirm_file") is not True or type(p.get("max_pages")) is not int):
                     raise SourceError("confirmation_required")
             elif p.get("confirm_file") is not True or not self.verified or self.verified != (cfg,p.get("probe")):
@@ -190,6 +192,8 @@ class ParseSession:
                 self.source(db, p)
                 parse_cache.complete(db, scope, job, blob)
         info["cache_hit"] = cached is not None
+        if mode in ("ocr", "import"):
+            info["result_sha256"] = intake.sha(parse_cache.encode(parsed))
         self.draft = (event,raw,job,info,parts,parsed.get("media") or {})
         return dict(ticket=job, changes=changes, before=len(before), after=len(after), **info)
 

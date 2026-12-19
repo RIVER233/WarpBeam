@@ -65,20 +65,6 @@ h2{margin:0 0 8px;font-size:23px;letter-spacing:-.015em}
 .copy-btn{background:#18454b;border-color:#2f6970;color:#e3f3ed;min-height:34px;padding:4px 12px;font-size:13px}
 .copy-btn:hover{background:#235c64;border-color:#70bcb1;color:#fff}
 .note{font-size:13.5px;color:var(--muted);margin:0}
-/* Benchmark table */
-.table-wrap{overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
-table{width:100%;border-collapse:collapse;font-size:14.5px;font-variant-numeric:tabular-nums}
-th,td{padding:11px 14px;text-align:left;border-bottom:1px solid #e4ece9}
-th{background:#eff5f3;color:var(--ink);font-weight:700;white-space:nowrap}
-tr:last-child td{border-bottom:none}
-.win{color:var(--brand-dark);font-weight:700}
-.warn-cell{color:var(--warn);font-weight:650}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;display:grid;gap:8px;align-content:start}
-.card h3{margin:0;font-size:17px}
-.card p{margin:0;color:var(--muted);font-size:14.5px}
-.badge{display:inline-block;width:fit-content;background:var(--brand-soft);color:var(--brand-dark);padding:2px 8px;border-radius:6px;font-size:12.5px;font-weight:650}
-.badge.warn{background:var(--warn-soft);color:var(--warn)}
 footer{padding:28px 0 42px;color:var(--muted);font-size:13.5px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media(max-width:680px){.wrap{padding:0 14px}.hero{padding:28px 0 24px}section{padding:26px 0}}
@@ -90,8 +76,6 @@ footer{padding:28px 0 42px;color:var(--muted);font-size:13.5px}
     <div class="brand"><b>WarpBeam MCP</b><span class="ver">preview</span></div>
     <nav class="nav-links" aria-label="Primary">
       <a href="#install" data-en="Install" data-zh="交互安装">Install</a>
-      <a href="#benchmarks" data-en="Past benchmarks" data-zh="历史评测">Past benchmarks</a>
-      <a href="#demos" data-en="Live Demos" data-zh="在线试玩">Live Demos</a>
       <a href="https://github.com/RIVER233/WarpBeam-MCP" data-en="GitHub" data-zh="GitHub 仓库">GitHub</a>
       <button id="lang" type="button" class="lang-btn">中文</button>
     </nav>
@@ -106,9 +90,6 @@ footer{padding:28px 0 42px;color:var(--muted);font-size:13.5px}
          data-zh="多个 MCP 客户端共享本地资料库。Agent 在对话中画图，WarpBeam 检查权限，按版本追溯原文。"></p>
       <div class="cta-row">
         <a class="cta-btn primary" href="#install" data-en="Configure Install" data-zh="生成安装命令">Configure Install</a>
-        <a class="cta-btn" href="showcase.html" id="demo-showcase" data-en="Try Live RFC & BERT Demo" data-zh="零安装试玩 RFC/BERT 演化">Try Live RFC &amp; BERT Demo</a>
-        <a class="cta-btn" href="editions.html" id="demo-editions" data-en="Edition Matrix Demo" data-zh="规程换版边界矩阵">Edition Matrix Demo</a>
-        <a class="cta-btn" href="playground.html" id="demo-playground" data-en="Withdrawal Replay" data-zh="撤回与恢复回放">Withdrawal Replay</a>
       </div>
     </div>
   </section>
@@ -130,8 +111,6 @@ footer{padding:28px 0 42px;color:var(--muted);font-size:13.5px}
           <div class="pills" data-group="profile">
             <button type="button" data-val="mcp" aria-pressed="true" data-en="MCP reader" data-zh="MCP 只读接入">MCP reader</button>
             <button type="button" data-val="pdf" aria-pressed="false" data-en="MCP + PDF text" data-zh="MCP 与 PDF 文字层">MCP + PDF text</button>
-            <button type="button" data-val="core" aria-pressed="false" data-en="Workbench demo" data-zh="工作台演示">Workbench demo</button>
-            <button type="button" data-val="sdk" aria-pressed="false" data-en="Python SDK + Audit" data-zh="Python SDK 与版本审计">Python SDK + Audit</button>
           </div>
         </div>
         <div class="opt-group">
@@ -151,45 +130,6 @@ footer{padding:28px 0 42px;color:var(--muted);font-size:13.5px}
     </div>
   </section>
 
-  <section id="benchmarks">
-    <div class="wrap">
-      <h2 data-en="Historical comparison · WarpBeam rc1 and LightRAG v1.5.9rc2" data-zh="历史对照 · WarpBeam rc1 与 LightRAG v1.5.9rc2">Historical comparison</h2>
-      <p class="sub" data-en="Pre-registered evaluation (H29) using identical BGE-small embeddings and enable_rerank=False. No LLM was used by WarpBeam." data-zh="预注册评测（H29），双方共用同一本地 BGE-small 向量且关闭重排；WarpBeam 全程 0 次 LLM 调用。"></p>
-      <div class="pills" style="margin-bottom:14px" data-group="track">
-        <button type="button" data-val="b" aria-pressed="true" data-en="Track B: 16 RFCs (LightRAG Full LLM KG · 5 Modes)" data-zh="Track B：16 篇 RFC（LightRAG 全量 LLM 构图五模式）">Track B: 16 RFCs (LightRAG Full LLM KG · 5 Modes)</button>
-        <button type="button" data-val="a" aria-pressed="false" data-en="Track A: 36 Unseen RFCs (3.9 MB · Zero-LLM)" data-zh="Track A：36 篇未见完整 RFC（3.9 MB · 零 LLM）">Track A: 36 Unseen RFCs (3.9 MB · Zero-LLM)</button>
-      </div>
-      <div class="table-wrap" id="bench-table"></div>
-      <p class="note" id="bench-note" style="margin-top:10px"></p>
-    </div>
-  </section>
-
-  <section id="demos">
-    <div class="wrap">
-      <h2 data-en="Zero-Install Interactive Demos" data-zh="零安装在线交互演练（纯静态 · 离线可复算）">Zero-Install Interactive Demos</h2>
-      <p class="sub" data-en="Every state below is deterministically recomputable in a fresh local SQLite database." data-zh="以下所有交互页面均不依赖远端模型或服务器，每个状态均可用空白 SQLite 库本地复算。"></p>
-      <div class="grid">
-        <div class="card">
-          <span class="badge" data-en="Real RFC & Preprint" data-zh="真实公开语料">Real RFC &amp; Preprint</span>
-          <h3 data-en="HTTP RFC 9110 & BERT v1 → v2" data-zh="HTTP RFC 9110 换版与 BERT v2">HTTP RFC 9110 &amp; BERT v1 → v2</h3>
-          <p data-en="Inspect how superseding RFC 7231, partially superseding RFC 7230, and updating BERT GLUE scores triage affected vs unaffected claims." data-zh="直观看清替代 RFC 7231、局部替代 RFC 7230 与 BERT 指标更新后，哪些结论需重审、哪些仍成立。"></p>
-          <a href="showcase.html" id="card-showcase" data-en="Open Showcase →" data-zh="打开演练 →">Open Showcase →</a>
-        </div>
-        <div class="card">
-          <span class="badge warn" data-en="Clause Triage Edge Cases" data-zh="规程换版边界矩阵">Clause Triage Edge Cases</span>
-          <h3 data-en="Edition Matrix & Scope Narrowing" data-zh="多项目选版与标题缩窄反例">Edition Matrix &amp; Scope Narrowing</h3>
-          <p data-en="9 claims across active/upcoming/legacy windows, renumbered clauses, and a heading-only scope narrowing with unchanged body text." data-zh="覆盖已生效/生效前/沿用旧版三视图、条款重编号与“正文未变但上级标题缩窄范围”的反例。"></p>
-          <a href="editions.html" id="card-editions" data-en="Open Matrix →" data-zh="打开矩阵 →">Open Matrix →</a>
-        </div>
-        <div class="card">
-          <span class="badge" data-en="27 Lifecycle States" data-zh="27 种生命周期状态">27 Lifecycle States</span>
-          <h3 data-en="Withdrawal & Identical Restore" data-zh="撤回、原样恢复与引文失效">Withdrawal &amp; Identical Restore</h3>
-          <p data-en="Explore why restoring byte-identical text still invalidates revision-1 citations until explicit human re-verification." data-zh="交互验证为何原样恢复旧文本后，引用第 1 版的旧结论仍必须显式复核而非静默复活。"></p>
-          <a href="playground.html" id="card-playground" data-en="Open Replay →" data-zh="打开回放 →">Open Replay →</a>
-        </div>
-      </div>
-    </div>
-  </section>
 </main>
 
 <footer>
@@ -201,7 +141,7 @@ footer{padding:28px 0 42px;color:var(--muted);font-size:13.5px}
 <script>
 "use strict";
 let lang = (location.hash === "#zh" || (location.hash !== "#en" && /^zh/i.test(navigator.language))) ? "zh" : "en";
-const state = { os: "unix", profile: "mcp", source: "git", track: "b" };
+const state = { os: "unix", profile: "mcp", source: "git" };
 
 function buildCommands() {
   const win = state.os === "win";
@@ -220,77 +160,10 @@ function buildCommands() {
     install = `git clone https://github.com/RIVER233/WarpBeam-MCP.git\ncd WarpBeam-MCP\n${py} -m venv .venv\n${act}\n${pip} install ${spec}`;
   }
 
-  let run = "";
-  let noteEn = "Requires Python 3.11–3.13 with SQLite FTS5. Zero runtime core dependencies.";
-  let noteZh = "需要带 SQLite FTS5 的 Python 3.11–3.13；纯文本内核零第三方运行时依赖。";
-  if (state.profile === "mcp" || state.profile === "pdf") {
-    noteEn = "Register the returned stdio command and arguments in your client. Reload and call list_documents. The default reader can see the entire papers domain for one hour.";
-    noteZh = "将返回的 stdio 命令和参数注册到客户端。重新加载后调用 list_documents。默认只读权限覆盖整个 papers 资料域，有效期一小时。";
-    run = `\n\nwarpbeam agent guide\nwarpbeam --home "$HOME/warpbeam-data" agent setup trial --role reader`;
-  } else if (state.profile === "core") {
-    run = `\n\nwarpbeam library --demo`;
-  } else if (state.profile === "sdk") {
-    noteEn = "Typed zero-dependency Python SDK with 2-hop investigate(), audit_report(), compare_edition() & tool_specs().";
-    noteZh = "带类型标注的零依赖 Python SDK，直接调用 investigate(hops=2)、audit_report() 与 compare_edition()。";
-    run = `\n\n# Run the report lifecycle demo\nwarpbeam --pretty demo --report`;
-  }
+  const noteEn = "Register the returned stdio command and arguments in your client. Reload and call list_documents. The reader sees the entire papers domain for one hour.";
+  const noteZh = "将返回的 stdio 命令和参数注册到客户端。重新加载后调用 list_documents。默认只读权限覆盖整个 papers 资料域，有效期一小时。";
+  const run = `\n\nwarpbeam agent guide\nwarpbeam --home "$HOME/warpbeam-data" agent setup trial --role reader`;
   return { cmd: install + run, note: lang === "zh" ? noteZh : noteEn };
-}
-
-function renderBench() {
-  const el = document.getElementById("bench-table");
-  const note = document.getElementById("bench-note");
-  if (state.track === "b") {
-    el.innerHTML = lang === "zh" ? `
-      <table><thead><tr>
-        <th>维度（16 篇真实 RFC · 85.7 KB）</th><th>WarpBeam 0.2.0rc1（0 LLM）</th><th>LightRAG naive</th><th>LightRAG hybrid</th><th>LightRAG mix</th>
-      </tr></thead><tbody>
-        <tr><td>建库耗时</td><td class="win">0.67 s（建图 32.9 ms）</td><td>152.1 s（并发 4×8）</td><td>152.1 s</td><td>152.1 s</td></tr>
-        <tr><td>建库 LLM 调用 / Token</td><td class="win">0 次 / 0 token（$0）</td><td class="warn-cell">131 次 / 512,572 token</td><td class="warn-cell">131 次 / 512,572 token</td><td class="warn-cell">131 次 / 512,572 token</td></tr>
-        <tr><td>查询中位延迟 P50</td><td class="win">67.2 ms</td><td>42.2 ms</td><td>2,481 ms</td><td>2,543 ms</td></tr>
-        <tr><td>同预算召回@5（/14）</td><td class="win">13 / 14 (92.9%)</td><td>12 / 14 (85.7%)</td><td>13 / 14 (92.9%)</td><td>12 / 14 (85.7%)</td></tr>
-        <tr><td>全量 10 题综合通过@5</td><td class="win">9 / 10 (90.0%)</td><td>5 / 10 (50.0%)</td><td>6 / 10 (60.0%)</td><td>5 / 10 (50.0%)</td></tr>
-        <tr><td>零路径拒答 / HTTP token 误连</td><td class="win">2/2 (100%) / 0 误连</td><td class="warn-cell">0/2 / 3 误连</td><td class="warn-cell">0/2 / 3 误连</td><td class="warn-cell">0/2 / 3 误连</td></tr>
-        <tr><td>改版 + 撤回结论影响审计</td><td class="win">&lt;50 ms · 0 残留 · 精确分离</td><td class="warn-cell" colspan="3">19.9 s · 撤回后 hybrid 仍提 RFC 7208 · 无结论影响审计</td></tr>
-        <tr><td>隐藏桥接 RFC 6480 读者隔离</td><td class="win">0 泄漏（原生 per-reader ACL）</td><td class="warn-cell" colspan="3">直接泄漏 37 项（2 段 + 13 实体 + 22 关系）</td></tr>
-      </tbody></table>` : `
-      <table><thead><tr>
-        <th>Metric (16 Real RFCs · 85.7 KB)</th><th>WarpBeam 0.2.0rc1 (0 LLM)</th><th>LightRAG naive</th><th>LightRAG hybrid</th><th>LightRAG mix</th>
-      </tr></thead><tbody>
-        <tr><td>Build Time</td><td class="win">0.67 s (graph 32.9 ms)</td><td>152.1 s (parallel 4×8)</td><td>152.1 s</td><td>152.1 s</td></tr>
-        <tr><td>Ingest LLM Calls / Tokens</td><td class="win">0 calls / 0 tokens ($0)</td><td class="warn-cell">131 / 512,572 tok</td><td class="warn-cell">131 / 512,572 tok</td><td class="warn-cell">131 / 512,572 tok</td></tr>
-        <tr><td>Query Latency P50</td><td class="win">67.2 ms</td><td>42.2 ms</td><td>2,481 ms</td><td>2,543 ms</td></tr>
-        <tr><td>Recall@5 (/14, same budget)</td><td class="win">13 / 14 (92.9%)</td><td>12 / 14 (85.7%)</td><td>13 / 14 (92.9%)</td><td>12 / 14 (85.7%)</td></tr>
-        <tr><td>All-10 Task Pass@5</td><td class="win">9 / 10 (90.0%)</td><td>5 / 10 (50.0%)</td><td>6 / 10 (60.0%)</td><td>5 / 10 (50.0%)</td></tr>
-        <tr><td>Zero-Path Abstain / Homonym Leaks</td><td class="win">2/2 (100%) / 0 leaks</td><td class="warn-cell">0/2 / 3 leaks</td><td class="warn-cell">0/2 / 3 leaks</td><td class="warn-cell">0/2 / 3 leaks</td></tr>
-        <tr><td>Revise + Withdraw Impact Audit</td><td class="win">&lt;50 ms · 0 residue · exact</td><td class="warn-cell" colspan="3">19.9 s · post-delete hybrid mentions 7208 · no claim audit</td></tr>
-        <tr><td>Hidden Bridge RFC 6480 ACL</td><td class="win">0 leaks (native TEMP VIEW)</td><td class="warn-cell" colspan="3">37 leaked items (2 chunks + 13 entities + 22 relations)</td></tr>
-      </tbody></table>`;
-    note.textContent = lang === "zh"
-      ? "诚实边界：若放开预算允许 LightRAG 每题吐出全库 10–12 篇文档，其 local/global/hybrid/mix 不限预算召回可达 14/14；WarpBeam 不追求无约束开放域总结，专注同预算下可验证、可演化、零泄漏的证据库。"
-      : "Honest boundary: when uncapped (returning 10–12 docs + dozens of KG items per query out of 16), LightRAG local/global/hybrid/mix reach 14/14 uncapped recall. WarpBeam focuses on verifiable, version-aware, zero-leak evidence under bounded budgets.";
-  } else {
-    el.innerHTML = lang === "zh" ? `
-      <table><thead><tr>
-        <th>指标（36 篇未见完整 RFC · 3.9 MB · 24 题）</th><th>WarpBeam 0.2.0rc1（hops=2）</th><th>LightRAG v1.5.9rc2（naive）</th><th>净差</th>
-      </tr></thead><tbody>
-        <tr><td>正目标文档召回（/37）</td><td class="win">33 / 37 (89.19%)</td><td>24 / 37 (64.86%)</td><td class="win">+24.33%（配对题均差 +17.59%，95% CI [+7.41%, +28.70%]）</td></tr>
-        <tr><td>全量 24 题全中率</td><td class="win">20 / 24 (83.33%)</td><td>9 / 24 (37.50%)</td><td class="win">+45.83% (+11 题)</td></tr>
-        <tr><td>6 篇零路径显式拒答</td><td class="win">6 / 6 (100%)</td><td class="warn-cell">0 / 6 (0%)</td><td class="win">+100%</td></tr>
-        <tr><td>逐字出处与跳桥绑定</td><td class="win">100%（wb1: + path）</td><td class="warn-cell">0%</td><td class="win">原生可核验</td></tr>
-      </tbody></table>` : `
-      <table><thead><tr>
-        <th>Metric (36 Unseen Full RFCs · 3.9 MB · 24 Tasks)</th><th>WarpBeam 0.2.0rc1 (hops=2)</th><th>LightRAG v1.5.9rc2 (naive)</th><th>Delta</th>
-      </tr></thead><tbody>
-        <tr><td>Target Document Recall (/37)</td><td class="win">33 / 37 (89.19%)</td><td>24 / 37 (64.86%)</td><td class="win">+24.33% (paired +17.59%, 95% CI [+7.41%, +28.70%])</td></tr>
-        <tr><td>All-24 Exact Full-Hit Rate</td><td class="win">20 / 24 (83.33%)</td><td>9 / 24 (37.50%)</td><td class="win">+45.83% (+11 tasks)</td></tr>
-        <tr><td>6 Zero-Path Explicit Abstention</td><td class="win">6 / 6 (100%)</td><td class="warn-cell">0 / 6 (0%)</td><td class="win">+100%</td></tr>
-        <tr><td>Immutable Verbatim Provenance</td><td class="win">100% (wb1: + path)</td><td class="warn-cell">0%</td><td class="win">Native clause lock</td></tr>
-      </tbody></table>`;
-    note.textContent = lang === "zh"
-      ? "双方共享完全一致的 2,281 个原段与本地 BGE-small 向量（0 次 LLM 调用，每题严格 limit=5 文档上限）。"
-      : "Both systems used the exact same 2,281 passages and identical BGE-small vectors (zero LLM calls, strict limit=5 doc budget).";
-  }
 }
 
 function syncUI() {
@@ -299,16 +172,9 @@ function syncUI() {
   document.querySelectorAll("[data-en]").forEach(el => {
     el.textContent = el.getAttribute("data-" + lang);
   });
-  const suffix = lang === "zh" ? "#zh" : "";
-  for (const [id, file] of [["demo-showcase","showcase.html"],["demo-editions","editions.html"],["demo-playground","playground.html"],
-                             ["card-showcase","showcase.html"],["card-editions","editions.html"],["card-playground","playground.html"]]) {
-    const a = document.getElementById(id);
-    if (a) a.setAttribute("href", file + suffix);
-  }
   const { cmd, note } = buildCommands();
   document.getElementById("cmd-out").textContent = cmd;
   document.getElementById("cmd-note").textContent = note;
-  renderBench();
 }
 
 document.querySelectorAll(".pills").forEach(group => {

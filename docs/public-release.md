@@ -2,7 +2,7 @@
 
 For 0.2.0a1 see [the local library](library.md).
 
-Current release candidate: `0.1.0` (integrated from `rc1–rc15`). Start with the [bilingual homepage](../README.md), [real public showcase](showcase.html), [Python SDK](sdk.md), [independent benchmark](benchmark.md) and [systems report](systems.md). This local build also includes [edition review](editions.md), [assisted discovery](assisted-discovery.zh-CN.md), [persistent projects](project.zh-CN.md), the owner discovery lab and the [desktop panel](desktop.md). P0–P5 local offline checks and redaction audits are repeated on the integrated `0.1.0` scope before P6. Public author identity is `river233` with no email address.
+This is an archived plan. See the [current MCP guide](../README.md) for supported entry points.
 
 Historical status for `0.1.0rc2` on 2026-12-13 is preserved below alongside the [compatibility record](compatibility.md), [timed walkthrough](walkthrough.md), [limitations](limitations.md) and [P5 audit](release-audit.md). Publication to GitHub or any package index remains a separate P6 maintainer decision.
 The first audience is developers who need to verify passages in changing

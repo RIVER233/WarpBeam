@@ -138,6 +138,15 @@ def inventory(home, provider):
 
 
 def configure(commands):
+    config = commands.add_parser("parser-config", help="owner parser configuration, no uploads")
+    config.add_argument("provider", choices=("builtin", "mineru", "docling", "mistral_ocr"))
+    config.add_argument("--base-url")
+    config.add_argument("--mode")
+    config.add_argument("--language")
+    keys = config.add_mutually_exclusive_group()
+    keys.add_argument("--key-stdin", action="store_true", help="read one secret from a private pipe")
+    keys.add_argument("--clear-key", action="store_true")
+    keys.add_argument("--windows-credential", action="store_true")
     cli = commands.add_parser("quota", help="local owner parser budget and cache")
     cli.add_argument("--provider", choices=["mineru","docling","mistral_ocr"], default="mineru")
     actions = cli.add_subparsers(dest="action", required=True)
@@ -145,7 +154,7 @@ def configure(commands):
     limits = actions.add_parser("set")
     for arg in ("jobs","pages"):
         limits.add_argument("--"+arg, type=int, required=True)
-    for mode in ("prepare","resume","cached","apply"):
+    for mode in ("prepare","resume","cached","apply","local","rollback","inspect"):
         task = actions.add_parser(mode)
         task.add_argument("--domain", required=True)
         task.add_argument("--doc", required=True)
@@ -153,10 +162,68 @@ def configure(commands):
         task.add_argument("--sha256", required=True)
         if mode in ("prepare","resume"):
             task.add_argument("--max-pages", type=int, required=True)
+        if mode == "local":
+            origin = task.add_mutually_exclusive_group(required=True)
+            origin.add_argument("--ocr", choices=("eng", "chi_sim", "chi_sim+eng"))
+            origin.add_argument("--result-file")
+            task.add_argument("--apply-digest", help="apply only if this preview digest still matches")
+        if mode == "rollback":
+            task.add_argument("--parse-id", required=True)
         if mode == "prepare":
+            task.add_argument("--destination", help="exact approved service URL, required outside MinerU")
             task.add_argument("--confirm-upload", action="store_true", required=True)
         if mode == "apply":
             task.add_argument("--result-sha256", required=True)
+
+
+def configure_parser(home, args):
+    import sys
+    from . import services_config as services
+    patch = {k: v for k, v in vars(args).items()
+             if k in ("provider", "base_url", "mode", "language") and v is not None}
+    if args.key_stdin:
+        if sys.stdin.isatty() or args.provider == "builtin":
+            raise SourceError("invalid_arguments")
+        key = sys.stdin.buffer.read(8193).strip()
+        if not key or len(key) > 8192 or not all(32 < b < 127 for b in key):
+            raise SourceError("invalid_arguments")
+        patch["api_key"] = key.decode("ascii")
+    if args.windows_credential:
+        patch["credential"] = "windows"
+    patch["clear_api_key"] = args.clear_key
+    saved = services.save_parser_config(home, patch)["parser"]
+    return dict(provider=saved["provider"], configured=bool(saved.get("credential") or saved["has_api_key"]),
+                auto_on_import=False)
+
+
+def _local(lib, args, request):
+    import base64
+    from pathlib import Path
+    from . import parse_results, parse_session
+
+    if args.action == "inspect":
+        with lib.store.connect() as db:
+            db.execute("BEGIN")
+            lib.parsing.source(db, request)
+            info = parse_session.meta(db, lib.domain, args.doc)
+            return dict(parse_id=info.get("id"), provider=info.get("provider"), quality=info.get("quality"))
+    if args.action == "rollback":
+        return lib.parsing.finish(dict(request, action="rollback_parse", id=args.parse_id))
+    if args.result_file:
+        with Path(args.result_file).open("rb") as f:
+            data = f.read(parse_results.LIMIT + 1)
+        if len(data) > parse_results.LIMIT:
+            raise SourceError("result_too_large")
+        request.update(mode="import", content=base64.b64encode(data).decode("ascii"))
+    else:
+        request.update(mode="ocr", language=args.ocr)
+    preview = lib.parsing.preview(request)
+    digest = preview["result_sha256"]
+    if args.apply_digest is None:
+        return dict(digest=digest, quality=preview["quality"], changes=preview["changes"])
+    if args.apply_digest != digest:
+        raise SourceError("conflict")
+    return lib.parsing.finish(dict(request, action="apply_parse", ticket=preview["ticket"]))
 
 
 def dispatch(home, args):
@@ -167,12 +234,19 @@ def dispatch(home, args):
     from .library import Library
     from . import services_config
     lib = Library(home, args.domain, None, home)
+    if args.action in ("local", "rollback", "inspect"):
+        return _local(lib, args, dict(doc=args.doc, rev=args.revision, sha256=args.sha256))
     if args.provider != services_config.load_config(home)["parser"]["provider"]:
         raise SourceError("conflict")
     p = dict(doc=args.doc, rev=args.revision, sha256=args.sha256, mode="cached", provider=args.provider)
     mode = {"prepare":"once","resume":"resume"}.get(args.action)
     if mode:
-        p.update(mode="external", destination="https://mineru.net", max_pages=args.max_pages,
+        destination = getattr(args, "destination", None)
+        if args.provider == "mineru":
+            destination = destination or "https://mineru.net"
+        elif not destination or mode == "resume":
+            raise SourceError("confirmation_required")
+        p.update(mode="external", destination=destination, max_pages=args.max_pages,
                  confirm_file=mode=="resume" or args.confirm_upload)
     preview = lib.parsing.preview(p, owner_mode=mode)
     if args.action == "apply":

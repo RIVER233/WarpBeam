@@ -5,7 +5,7 @@ import sys
 
 from . import candidates, graph_tools, paper_tools, passage_index, audit, editions, pursuit, report, suggestions
 from .contracts import SourceError
-from . import maintenance
+from . import findings, maintenance
 
 from . import __version__
 from .service import MAX_FRAME, OPERATIONS, decode, tools
@@ -88,13 +88,15 @@ class Session:
                     except SourceError as exc:
                         if str(exc) != "denied":
                             raise
+                    result["tools"].extend(findings.catalog(self.service.store.home, self.token).values())
                     result["tools"].extend(paper_tools.proposal_catalog(self.service.store.home, self.token))
                 except (SourceError, sqlite3.Error, OSError):
                     return error(-32001, "Access unavailable", request_id)
+            if self.graph or self.discovery:
+                result["tools"].extend((pursuit.SCHEMA, audit.SCHEMA, report.SCHEMA, editions.SCHEMA))
             if self.discovery:
                 try:
                     result["tools"].extend(suggestions.catalog(self.service.store.home, self.token))
-                    result["tools"].extend((pursuit.SCHEMA, audit.SCHEMA, report.SCHEMA, editions.SCHEMA))
                 except (SourceError, sqlite3.Error, OSError):
                     return error(-32001, "Access unavailable", request_id)
         elif method == "tools/call":
@@ -109,11 +111,13 @@ class Session:
                 except (OSError,sqlite3.Error,ValueError,RuntimeError):
                     body,code = {"error":"storage_error"},3
             elif self.graph and name in (
-                graph_tools.TOOL, graph_tools.PREVIEW, candidates.TOOL, passage_index.INVESTIGATE_TOOL,
+                *findings.TOOLS, graph_tools.TOOL, graph_tools.PREVIEW, candidates.TOOL, passage_index.INVESTIGATE_TOOL,
                 paper_tools.LIST_TOOL, paper_tools.RESOURCE_TOOL, paper_tools.PROPOSE_TOOL,
             ):
                 try:
-                    if name == graph_tools.TOOL:
+                    if name in findings.TOOLS:
+                        body = findings.dispatch(self.service.store.home, self.token, name, args)
+                    elif name == graph_tools.TOOL:
                         body = graph_tools.paths(self.service.store.home, self.token, args)
                     elif name == graph_tools.PREVIEW:
                         body = graph_tools.preview(self.service.store.home, self.token, args)
@@ -132,7 +136,9 @@ class Session:
                     body, code = {"error": str(exc)}, 2
                 except (OSError, sqlite3.Error, ValueError):
                     body, code = {"error": "storage_error"}, 3
-            elif self.discovery and name in (suggestions.CHECK, suggestions.SUBMIT, pursuit.TOOL, audit.TOOL, report.TOOL, editions.TOOL):
+            elif ((self.discovery and name in (suggestions.CHECK, suggestions.SUBMIT))
+                  or ((self.graph or self.discovery) and name in
+                      (pursuit.TOOL, audit.TOOL, report.TOOL, editions.TOOL))):
                 try:
                     if name == editions.TOOL:
                         body = editions.compare(self.service.store.home, self.token, args)

@@ -143,6 +143,7 @@ def _doc_card(db, domain: str, doc_id: str, rev: int, raw_event: str, passages_c
         "title": title,
         "revision": rev,
         "media_type": media_type,
+        "sha256": sha256,
         "passages_count": passages_count,
         "outline": outline,
         "asset_counts": asset_counts,
@@ -401,14 +402,14 @@ def propose_finding(home, token, args: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def list_inbox_proposals(db, domain: str) -> list[dict[str, Any]]:
+def list_inbox_proposals(db, domain: str, offset: int = 0) -> list[dict[str, Any]]:
     """Owner helper: list pending Agent proposals for the Discovery Inbox with live freshness check."""
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='inbox_proposals'").fetchone():
         return []
     out: list[dict[str, Any]] = []
     for pid, agent, created, raw_payload in db.execute(
-        "SELECT id, agent, created, payload FROM inbox_proposals WHERE domain=? AND status='pending' ORDER BY created DESC LIMIT 30",
-        (domain,),
+        "SELECT id, agent, created, payload FROM inbox_proposals WHERE domain=? AND status='pending' ORDER BY created DESC, id LIMIT 30 OFFSET ?",
+        (domain, offset),
     ):
         p = json.loads(raw_payload)
         src_ok = retrieval.resolve(db, p["source_ref"], domain)["status"] == "ok"

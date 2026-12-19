@@ -1,6 +1,6 @@
 # 008 · 用可审查的证据开展知识发现与假设管理
 
-**方向已确认，[主张与规则实验](../discovery-v1.zh-CN.md)已可本地回放，[H02 工作台](../hypotheses.zh-CN.md)已要求通过 [H04 原文与概念复核](../meaning.zh-CN.md) 后登记和回放检验。** WarpBeam 是面向研究者与 Agent 的本地优先证据引擎，长期支持跨文档知识发现与假设管理。目前提供版本化检索、[本地 graph/1 实验](../graph-v1.zh-CN.md)和[所有者导入实验](../import-owner.zh-CN.md)。下文没有为 0.1 增加命令或更改返回值。
+**方向已确认，[主张与规则实验](../discovery-v1.zh-CN.md)已可本地回放，[H02 研究记录接口](../hypotheses.zh-CN.md)已要求通过 [H04 原文与概念复核](../meaning.zh-CN.md) 后登记和回放检验。** WarpBeam 是面向研究者与 Agent 的本地优先证据引擎，长期支持跨文档知识发现与假设管理。目前提供版本化检索、[本地 graph/1 实验](../graph-v1.zh-CN.md)和[所有者导入实验](../import-owner.zh-CN.md)。下文没有为 0.1 增加命令或更改返回值。
 
 ## 用户最终要得到什么
 

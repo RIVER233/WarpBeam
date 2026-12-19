@@ -33,12 +33,12 @@ verification only. The public extra pins the package version.
 | --- | --- | --- | --- | --- |
 | [`mcp`](https://github.com/modelcontextprotocol/python-sdk) | `2.0.0` | Optional `scripts/verify_mcp.py` probe | MIT | Independent MCP client interoperability check only. WarpBeam's MCP stdio server uses Python stdlib only. |
 
-## Public text excerpts used in offline showcase
+## Public text excerpts used in offline examples and tests
 
 | Source | Scope | License / Terms | Attribution |
 | --- | --- | --- | --- |
-| IETF RFC 9110, RFC 7231, RFC 7230, RFC 3864, RFC 6749, RFC 6750, RFC 9700 | Short verbatim clause excerpts in `examples/public_editions.py`, `docs/showcase.html` and `src/warpbeam/library.py` (`library --demo`) | IETF Trust Legal Provisions (BCP 78 / RFC 5378) verbatim excerpts with attribution | Copyright (c) IETF Trust / The Internet Society and the persons identified as the document authors. |
-| arXiv `1810.04805` v1 & v2 abstract metadata (BERT) | Five-sentence abstract comparison in `examples/public_editions.py` and `docs/showcase.html` | CC0 1.0 Public Domain Dedication (arXiv metadata) | Jacob Devlin, Ming-Wei Chang, Kenton Lee, Kristina Toutanova (2018–2019), `arXiv:1810.04805`. |
+| IETF RFC 9110, RFC 7231, RFC 7230, RFC 3864, RFC 6749, RFC 6750, RFC 9700 | Short verbatim clause excerpts in `examples/public_editions.py` and `tests/rfc_fixture.py` | IETF Trust Legal Provisions (BCP 78 / RFC 5378) verbatim excerpts with attribution | Copyright (c) IETF Trust / The Internet Society and the persons identified as the document authors. |
+| arXiv `1810.04805` v1 & v2 abstract metadata (BERT) | Five-sentence abstract comparison in `examples/public_editions.py` | CC0 1.0 Public Domain Dedication (arXiv metadata) | Jacob Devlin, Ming-Wei Chang, Kenton Lee, Kristina Toutanova (2018–2019), `arXiv:1810.04805`. |
 
 ## Explicitly excluded packages
 

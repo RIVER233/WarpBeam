@@ -1,6 +1,6 @@
 # Review a change of edition
 
-Open [the bilingual replay](editions.html) locally or run
+Run
 `python3 examples/editions.py` in a checkout. The example rebuilds a fictional
 report from two separately retained editions and an appendix. Try the date
 before adoption, the first effective day and a project that kept the old

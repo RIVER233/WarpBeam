@@ -1,14 +1,10 @@
-"""Trusted owner workbench. Existing research projects keep their own protocol."""
+"""Local owner operations for evidence, document lifecycle and parser sessions."""
 import base64
 import json
-from pathlib import Path
 import secrets
-from tempfile import TemporaryDirectory
-import urllib.error
-import urllib.request
 
 from . import (
-    __version__, access, passage_index, candidates, editions, graph, graph_tools,
+    __version__, passage_index, candidates, editions, graph, graph_tools,
     graph_view, parse_session, intake, paper_tools, parser_adapter, publication, retrieval, services_config,
 )
 from .contracts import Event, SourceError, identity
@@ -33,8 +29,8 @@ def read_passages(db, domain, doc, offset=0):
 
 
 class Library:
-    def __init__(self, home, domain, folder, scratch, demo=False):
-        self.home, self.domain, self.demo = home, identity(domain), demo
+    def __init__(self, home, domain, folder, scratch):
+        self.home, self.domain = home, identity(domain)
         self.inbox = Inbox(home, domain, folder, scratch)
         self.encoder = None
         self.parsing = parse_session.ParseSession(self)
@@ -127,7 +123,7 @@ class Library:
                                      seq=len(events), reviews=[e["data"]["decision"] for e in events
                                                               if e["action"] == "review"]))
             proposals = paper_tools.list_inbox_proposals(db, self.domain)
-            return dict(version=__version__, domain=self.domain, semantic=self.encoder is not None, demo=self.demo,
+            return dict(version=__version__, domain=self.domain, semantic=self.encoder is not None,
                         folder=bool(self.inbox.folder), capabilities=parser_adapter.capabilities(),
                         services=services_config.public_config(self.home),
                         docs=docs, links=links[:500], truncated=len(links)>500,
@@ -288,53 +284,22 @@ class Library:
         author = identity(p.get("author") or "owner")
         with self.store.connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            # Any failed check rolls the pending-to-accepted transition back.
-            prop = paper_tools.set_proposal_status(db, self.domain, pid, "accepted")
-            relation = prop["relation"]
-            kind = relation if relation in ("cites", "estimates", "mentions") else "mentions"
-            uid = self._accept_evidence(db, prop, author, prop["left_concept"],
-                                        prop["right_concept"], kind, relation)
-            return dict(id=uid, proposal_id=pid, status="accepted")
+            return self.accept_locked(db, pid, author)
+
+    def accept_locked(self, db, pid, author):
+        # Any failed anchor check rolls back the pending-to-accepted transition.
+        prop = paper_tools.set_proposal_status(db, self.domain, pid, "accepted")
+        relation = prop["relation"]
+        kind = relation if relation in ("cites", "estimates", "mentions") else "mentions"
+        uid = self._accept_evidence(db, prop, author, prop["left_concept"],
+                                    prop["right_concept"], kind, relation)
+        return dict(id=uid, proposal_id=pid, status="accepted")
 
     def dismiss_proposal(self, pid):
         with self.store.connect() as db:
             db.execute("BEGIN IMMEDIATE")
             paper_tools.set_proposal_status(db, self.domain, str(pid or ""), "dismissed")
         return dict(ok=True)
-
-    def issue_mcp_setup(self, p):
-        """Issue a scoped --graph + --suggest reader grant and return ready-to-paste MCP client configs."""
-        import sys
-        agent = identity(p.get("agent") or "mcp-agent")
-        ttl = max(300, min(86400, int(p.get("ttl", 86400))))
-        g = access.grant(self.home, agent, self.domain, role="reader", ttl=ttl, suggest=True)
-        graph_view.enable(self.home, g["id"])
-        home_abs = str(Path(self.home).resolve())
-        py_exe = sys.executable
-        mcp_json = {
-            "mcpServers": {
-                "warpbeam": {
-                    "command": py_exe,
-                    "args": ["-m", "warpbeam.cli", "--home", home_abs, "mcp", "--graph", "--discovery"],
-                    "env": {"WARPBEAM_TOKEN": g["token"]},
-                }
-            }
-        }
-        return dict(
-            grant_id=g["id"],
-            agent=agent,
-            domain=self.domain,
-            expires_in=ttl,
-            home=home_abs,
-            command=f'{py_exe} -m warpbeam.cli --home "{home_abs}" mcp --graph --discovery',
-            token=g["token"],
-            mcp_json=json.dumps(mcp_json, ensure_ascii=False, indent=2),
-            tools=[
-                "list_documents", "search", "discover_candidates",
-                "investigate_evidence", "evidence_paths", "get_resource",
-                "resolve", "read", "propose_finding", "audit_report", "audit_evidence",
-            ],
-        )
 
     def delete_impact(self, doc_id):
         """Read-only preview of what deleting (withdrawing) a document will affect."""
@@ -405,25 +370,6 @@ class Library:
         candidates.sync(self.home, self.domain)
         return dict(deleted=True, id=key, title=title, revision=new_rev)
 
-    def render_page(self, p):
-        key = identity(p["doc"])
-        page_num = int(p.get("page", 1))
-        highlight = p.get("highlight", "") if isinstance(p.get("highlight"), str) else ""
-        bbox = p.get("bbox") if isinstance(p.get("bbox"), list) else None
-        with self.store.connect() as db:
-            db.execute("BEGIN")
-            row = db.execute(
-                "SELECT event, payload FROM heads WHERE source_id=? AND doc_id=? AND payload IS NOT NULL",
-                (self.domain, key),
-            ).fetchone()
-            if not row:
-                raise SourceError("missing")
-            ev = json.loads(row[0])
-            if ev.get("media_type") != "application/pdf":
-                raise SourceError("unsupported_media")
-            payload = row[1]
-        return parser_adapter.render_pdf_page(payload, page_num, highlight_text=highlight, bbox=bbox)
-
     def raw_doc(self, doc_id):
         key = identity(doc_id)
         with self.store.connect() as db:
@@ -473,139 +419,6 @@ class Library:
             else:
                 db.execute("INSERT OR IGNORE INTO library_dismissed VALUES(?,?)", (self.domain, key))
         return dict(ok=True)
-
-    def ai_discover(self, p):
-        """User-triggered high-IQ LLM proposal generation grounded strictly in verified local passages."""
-        prov, model = services_config.resolve_role_target(self.home, "proposal")
-        limit = max(1, min(8, int(p.get("limit", 5))))
-        with self.store.connect() as db:
-            db.execute("BEGIN")
-            auto = candidates.discover_locked(db, self.domain, None, limit=limit)
-            doc_titles = {}
-            for doc_id, in db.execute(
-                "SELECT doc_id FROM heads WHERE source_id=? AND payload IS NOT NULL", (self.domain,)
-            ):
-                b = intake.binding(db, self.domain, doc_id)
-                meta = b["metadata"] if b else {}
-                doc_titles[doc_id] = meta.get("title") or meta.get("file") or doc_id
-            raw_cands = auto.get("candidates", [])
-            if not raw_cands:
-                return dict(cards=[], message="当前资料库暂无跨文档候选线索，请先导入至少 2 份相关资料。")
-            brief = []
-            for idx, c in enumerate(raw_cands[:limit]):
-                brief.append({
-                    "index": idx,
-                    "signal": c["signal"],
-                    "bridge": c["bridge"],
-                    "doc_a": doc_titles.get(c["source_doc"], c["source_doc"]),
-                    "quote_a": c["source_quote"][:320],
-                    "doc_b": doc_titles.get(c["target_doc"], c["target_doc"]),
-                    "quote_b": c["target_quote"][:320],
-                })
-        prompt = (
-            "你是严谨的科研与工程文献审阅助手。下面给出由 WarpBeam 确定性引擎从用户本机知识库提取的跨文档线索。\n"
-            "请为每条线索生成准确、结构化的中文提案，绝不编造原文未提及的事实或数值。\n"
-            "只返回 JSON 对象：{\"items\":[{\"index\":0,\"headline\":\"一句话核心洞察（<=36字）\","
-            "\"why\":\"两段原文在方法、假设或实验条件上的实质联系与差异（<=90字）\","
-            "\"relation\":\"引用/对比/补充/边界差异/潜在冲突\","
-            "\"risk_note\":\"需要人工在原文核验的关键条件或单位（<=40字）\"}]}\n"
-            "输入线索：\n" + json.dumps(brief, ensure_ascii=False)
-        )
-        content = services_config.call_provider_chat(
-            prov,
-            model,
-            "Output valid JSON only. Ground every claim strictly in the provided passages.",
-            prompt,
-            timeout=45,
-        )
-        cleaned = content.strip()
-        if cleaned.startswith("```"):
-            cleaned = cleaned.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
-        try:
-            parsed = json.loads(cleaned)
-            items = parsed.get("items", []) if isinstance(parsed, dict) else []
-        except ValueError:
-            raise SourceError("ai_invalid_response") from None
-        cards = []
-        for it in items:
-            idx = it.get("index")
-            if type(idx) is int and 0 <= idx < len(raw_cands):
-                c = raw_cands[idx]
-                cards.append(dict(
-                    candidate=c,
-                    headline=str(it.get("headline", ""))[:120],
-                    why=str(it.get("why", ""))[:260],
-                    relation=str(it.get("relation", "关联"))[:24],
-                    risk_note=str(it.get("risk_note", ""))[:120],
-                ))
-        return dict(cards=cards, model=model, provider=prov["name"])
-
-    def ai_extract_concepts(self, p):
-        """Optional fast-LLM concept extraction into candidate_signals (never touches graph_links)."""
-        prov, model = services_config.resolve_role_target(self.home, "ingest")
-        doc_id = identity(p["doc"]) if p.get("doc") else None
-        with self.store.connect() as db:
-            db.execute("BEGIN")
-            if doc_id:
-                rows = db.execute(
-                    "SELECT doc_id, revision, event FROM heads WHERE source_id=? AND doc_id=? AND payload IS NOT NULL",
-                    (self.domain, doc_id),
-                ).fetchall()
-            else:
-                rows = db.execute(
-                    "SELECT doc_id, revision, event FROM heads WHERE source_id=? AND payload IS NOT NULL ORDER BY doc_id LIMIT 6",
-                    (self.domain,),
-                ).fetchall()
-            targets = []
-            for d, rev, ev_raw in rows:
-                sha = json.loads(ev_raw)["sha256"]
-                chunks = db.execute(
-                    "SELECT chunk_id, body FROM passages WHERE domain=? AND doc_id=? AND revision=? ORDER BY ordinal LIMIT 6",
-                    (self.domain, d, rev),
-                ).fetchall()
-                for cid, body in chunks:
-                    targets.append((d, rev, sha, str(Reference(self.domain, d, rev, sha, cid)), body[:450]))
-        if not targets:
-            return dict(added=0)
-        prompt = (
-            "Extract up to 3 rare, domain-specific technical concepts or physical parameters per passage (ignore generic words).\n"
-            "Return JSON only: {\"items\":[{\"i\":0,\"terms\":[\"Laguerre tessellation\",\"excess paste\"]}]}\n"
-            + json.dumps([{"i": i, "text": t[4]} for i, t in enumerate(targets[:18])], ensure_ascii=False)
-        )
-        raw = services_config.call_provider_chat(prov, model, "Output valid JSON only.", prompt, timeout=45)
-        cleaned = raw.strip()
-        if cleaned.startswith("```"):
-            cleaned = cleaned.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
-        try:
-            items = json.loads(cleaned).get("items", [])
-        except Exception:
-            raise SourceError("ai_invalid_response") from None
-        added = 0
-        with self.store.connect() as db:
-            db.execute("BEGIN IMMEDIATE")
-            candidates._install(db)
-            for it in items:
-                idx = it.get("i")
-                if type(idx) is not int or not 0 <= idx < len(targets):
-                    continue
-                d, rev, sha, ref, body = targets[idx]
-                for term in (it.get("terms") or [])[:4]:
-                    label = str(term).strip()
-                    norm = candidates._norm(label)
-                    if len(norm) < 3 or norm in candidates._STOP_TERMS:
-                        continue
-                    sig_key = f"id:{norm}"
-                    exists = db.execute(
-                        "SELECT 1 FROM candidate_signals WHERE domain=? AND doc_id=? AND ref=? AND sig_key=?",
-                        (self.domain, d, ref, sig_key),
-                    ).fetchone()
-                    if not exists:
-                        db.execute(
-                            "INSERT INTO candidate_signals VALUES(?,?,?,?,?,?,?,?,?,?)",
-                            (self.domain, d, rev, sha, ref, "identifier", sig_key, label, body[:280], "llm_concept"),
-                        )
-                        added += 1
-        return dict(added=added, model=model, provider=prov["name"])
 
     def propose(self, p):
         ref = p["ref"]
@@ -685,8 +498,6 @@ class Library:
             return self.state()
         if action == "document":
             return self.document(p["doc"])
-        if action == "render_page":
-            return self.render_page(p)
         if action == "raw_doc":
             return self.raw_doc(p["doc"])
         if action == "quick_accept":
@@ -695,24 +506,10 @@ class Library:
             return self.dismiss_candidate(p["key"], restore=False)
         if action == "restore_dismissed":
             return self.dismiss_candidate("all", restore=True)
-        if action == "ai_discover":
-            return self.ai_discover(p)
-        if action == "ai_extract_concepts":
-            return self.ai_extract_concepts(p)
         if action == "get_config":
             return services_config.public_config(self.home)
-        if action == "save_config":
-            return services_config.save_config(self.home, p.get("config"))
         if action == "save_parser":
             return services_config.save_parser_config(self.home, p.get("parser"))
-        if action == "upsert_provider":
-            return services_config.upsert_provider(self.home, p.get("provider"))
-        if action == "delete_provider":
-            return services_config.delete_provider(self.home, p.get("id"))
-        if action == "save_bindings":
-            return services_config.save_bindings(self.home, p.get("bindings"))
-        if action == "fetch_models":
-            return services_config.fetch_provider_models(self.home, p.get("probe"))
         if action == "test_service":
             return services_config.test_service(self.home, p.get("target"))
         if action in ("parser_quota", "set_parser_quota"):
@@ -752,8 +549,6 @@ class Library:
             if action=="set_delegation":
                 return delegation.set_right(self.home,self.domain,p.get("profile"),p.get("enabled"))
             return delegation.settings(self.home,self.domain)
-        if action == "issue_mcp_setup":
-            return self.issue_mcp_setup(p)
         if action == "scan":
             return self.inbox.preview(self.inbox.files())
         if action == "upload":
@@ -784,19 +579,6 @@ class Library:
             with self.store.connect() as db:
                 db.execute("BEGIN")
                 return read_passages(db, self.domain, p["doc"], p.get("offset", 0))
-        if action == "example":
-            # A read-only tour. No example ref, token or filename is written to the user's library.
-            with TemporaryDirectory() as tmp:
-                root = Path(tmp)
-                folder = root / "example"
-                folder.mkdir()
-                demo = Library(root / "home", "example", folder, root, demo=True)
-                seed(demo)
-                titles = {d["id"]:d["title"] for d in demo.state()["docs"]}
-                rows = demo.dispatch(dict(action="locate", query="Bearer token proof of possession DPoP"))
-                return [dict(title=titles[h["doc_id"]], text=h["text"], stance=edge["stance"])
-                        for h in rows if titles[h["doc_id"]] in ("RFC6750-bearer.txt", "RFC9700-security-bcp.txt")
-                        for edge in h["reviewed_links"] if edge["kind"] == "association"]
         if action == "locate":
             mode = "coverage" if self.encoder is not None else "bm25"
             result = passage_index.search(
@@ -838,128 +620,4 @@ class Library:
             return True
         if action in ("pin", "select", "compare", "decide"):
             return self.edition(p)
-        if action == "revise_demo" and self.demo:
-            folder = self.inbox.folder
-            (folder / "RFC6750-bearer.txt").write_text(
-                "Updated OAuth 2.0 Bearer Policy (IETF RFC 9700, Section 2.2.1): "
-                "Sender-constrained access tokens, as described in Section 4.10.1, "
-                "SHOULD be used to prevent the attacker from replaying the access tokens on other resource servers.",
-                encoding="utf-8",
-            )
-            return self.inbox.preview([(folder / "RFC6750-bearer.txt", "RFC6750-bearer.txt")])
         raise SourceError("invalid_action")
-
-
-def seed(library):
-    """Seed the disposable demo with verbatim IETF RFC excerpts (BCP 78 attributed).
-
-    - RFC6749-oauth2.txt: OAuth 2.0 Authorization Framework (defines Access Token)
-    - RFC6750-bearer.txt: Bearer Token Usage (does NOT require proof-of-possession over TLS)
-    - RFC9700-security-bcp.txt: OAuth 2.0 Security BCP (DPoP USES proof-of-possession)
-    - RFC9110-http-token.txt: HTTP Semantics homonym trap (HTTP syntax token != OAuth access token)
-    """
-    bridge_def = "The OAuth 2.0 Authorization Framework"
-    docs = [
-        (
-            "RFC6749-oauth2.txt",
-            "The OAuth 2.0 Authorization Framework [RFC6749]: "
-            "The client requests an access token by authenticating with the authorization server and presenting the authorization grant. "
-            "Access tokens are credentials used to access protected resources.",
-            dict(
-                left="Authorization Grant",
-                right="Access Token",
-                kind="estimates",
-                side="right",
-                quote="The client requests an access token by authenticating with the authorization server and presenting the authorization grant.",
-                definition=bridge_def,
-                condition="",
-                stance="neutral",
-            ),
-        ),
-        (
-            "RFC6750-bearer.txt",
-            "The OAuth 2.0 Authorization Framework: Bearer Token Usage [RFC6750] (for [RFC6749] access tokens). "
-            "Using a bearer token does not require a bearer to prove possession of cryptographic key material (proof-of-possession). "
-            "This specification defines the use of bearer tokens over HTTP/1.1 [RFC2616] using Transport Layer Security (TLS) [RFC5246] to access protected resources.",
-            dict(
-                left="Access Token",
-                right="Proof-of-Possession",
-                kind="association",
-                side="left",
-                quote="Using a bearer token does not require a bearer to prove possession of cryptographic key material (proof-of-possession).",
-                definition=bridge_def,
-                condition="Transport Layer Security (TLS)",
-                stance="not_observed",
-            ),
-        ),
-        (
-            "RFC9700-security-bcp.txt",
-            "Best Current Practice for OAuth 2.0 Security [RFC9700] updating The OAuth 2.0 Authorization Framework [RFC6749]: "
-            "DPoP outlines an application-level mechanism for sender-constraining access and refresh tokens. "
-            "It uses proof-of-possession based on a public/private key pair and application-level signing.",
-            dict(
-                left="Access Token",
-                right="Proof-of-Possession",
-                kind="association",
-                side="left",
-                quote="It uses proof-of-possession based on a public/private key pair and application-level signing.",
-                definition=bridge_def,
-                condition="sender-constraining access and refresh tokens",
-                stance="observed",
-            ),
-        ),
-        (
-            "RFC9110-http-token.txt",
-            "HTTP Semantics [RFC9110]: Tokens are short textual identifiers that do not include whitespace or delimiters. "
-            "Syntax: token = 1*tchar.",
-            dict(
-                left="Access Token",
-                right="Proof-of-Possession",
-                kind="association",
-                side="left",
-                quote="Tokens are short textual identifiers that do not include whitespace or delimiters.",
-                definition="Tokens are short textual identifiers",
-                condition="HTTP Semantics",
-                stance="not_observed",
-            ),
-        ),
-    ]
-    for fname, body, _spec in docs:
-        (library.inbox.folder / fname).write_text(body, encoding="utf-8")
-    items = library.dispatch({"action": "scan"})
-    library.dispatch({"action": "publish", "tickets": [i["ticket"] for i in items]})
-    specs = {fname: spec for fname, _body, spec in docs}
-    for doc in library.state()["docs"]:
-        spec = specs[doc["title"]]
-        row = library.dispatch(dict(action="passages", doc=doc["id"]))[0]
-        edge = library.propose(dict(ref=row["ref"], author="fixture", **spec))
-        graph.review(library.home, edge["id"], "fixture-review", "accepted")
-
-
-def launch(home, args):
-    from .lab import Server
-    with TemporaryDirectory() as tmp:
-        scratch = Path(tmp)
-        folder = args.folder
-        if args.demo:
-            if folder or args.home:
-                raise SourceError("invalid_demo")
-            home, folder = scratch / "home", scratch / "example"
-            folder.mkdir()
-        if home.is_symlink() or (home / "sources.sqlite").is_symlink():
-            raise SourceError("invalid_home")
-        library = Library(home, args.domain, folder, scratch, args.demo)
-        if getattr(args, "bge_dir", None):
-            try:
-                from .local_bge import BGE
-                library.encoder = BGE(args.bge_dir)
-            except (ImportError, OSError, ValueError) as exc:
-                raise SourceError("local_model_unavailable") from exc
-        if args.demo:
-            seed(library)
-        with Server(None, library=library) as server:
-            print(server.url, flush=True)
-            try:
-                server.serve_forever()
-            except KeyboardInterrupt:
-                pass

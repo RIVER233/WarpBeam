@@ -38,11 +38,21 @@ warpbeam --home "$HOME/warpbeam-data" agent setup codex --role reader --codex-co
 
 **For DSH**, give it a separate profile. Run `agent setup dsh --role reader` with the same home, then `agent dsh-patch PROFILE` using its returned ID. Apply the patch in DSH and test a real query. For just one document use `agent connect dsh --domain papers --doc DOC_ID --graph` **instead of** domain-wide setup.
 
+## From a proposed link to a checked citation
+
+1. Ask a reader to use `expand_search` and `investigate_evidence` to locate passages. Use `resolve` to see the original text.
+2. To submit quoted findings, create a separate profile with `agent setup analyst --suggest`. Its `propose_finding` calls queue a draft.
+3. Only a trusted reviewer should get `agent setup curator --role reviewer`. This role has no import, backup or restoration tools. Inspect `library_findings`, check both sources and confirm the ID and decision before calling `library_review`. Old profiles gain no approval rights.
+4. Ask the reader to redraw the graph. After revisions, use `audit_evidence` for citations, `audit_report` for affected claims and `compare_edition` for a pinned edition.
+
+See the [MCP workflow](docs/library.md) for concrete arguments and migration from the retired browser commands.
+
 ## Choose what each client can do
 
 | Setup role | Access |
 | --- | --- |
 | `reader` (default) | Search, read and trace evidence in the domain, including future documents. |
+| `reviewer` | Read the domain and decide another agent’s proposed findings. |
 | `imports` | Also scan an inbox, stage changes and publish reviewed documents. |
 | `library` | Also check integrity, lower parsing limits and manage **whole-library** snapshots across domains. |
 
@@ -54,4 +64,4 @@ For a first import, set up a separate trusted client with `agent setup intake --
 
 **Trust boundary** — Anyone with owner shell access or direct access to the database can bypass MCP grants. Isolate untrusted clients at the OS level. Keep secrets, documents and snapshots out of Git.
 
-[Paper tools](docs/mcp-paper-schema.md) · [In-chat graphs](docs/canvas.zh-CN.md) · [Optional owner workbench](docs/library.md) · [Python SDK](docs/sdk.md) · [Support](SUPPORT.md) · [Changes](CHANGELOG.md)
+[Paper tools](docs/mcp-paper-schema.md) · [In-chat graphs](docs/canvas.zh-CN.md) · [Setup and permissions](docs/desktop.md) · [Python SDK](docs/sdk.md) · [Support](SUPPORT.md) · [Changes](CHANGELOG.md)

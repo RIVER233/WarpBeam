@@ -1,4 +1,4 @@
-"""Owner file intake. The browser never chooses a server-side path."""
+"""Owner file intake. Input paths are controlled by the local owner."""
 import base64
 import json
 from pathlib import Path
@@ -99,7 +99,7 @@ class Inbox:
             raise SourceError("invalid_batch")
         results = []
         # Preserve the same locked baseline and attachment checks as CLI publication.
-        # A confirmed browser preview replaces the persistent CLI queue item.
+        # A confirmed local preview replaces the persistent CLI queue item.
         for ticket in tickets:
             try:
                 if ticket not in self.pending:

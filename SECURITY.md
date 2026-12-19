@@ -12,9 +12,11 @@ WarpBeam is designed as a **single-user, local-first evidence engine** on a trus
 
 See [docs/access.md](docs/access.md) and [docs/decisions/007-release-policy.md](docs/decisions/007-release-policy.md) for full details.
 
-## Local hypothesis journal
+## Parser credentials and review
 
-`warpbeam lab` starts a separate owner-only loopback listener. Its printed URL contains a temporary write capability for the selected journal. Treat the full URL as a secret. Never share logs, forward the port or expose it on a shared machine. Stop the process to invalidate the capability. The demo creates a disposable store. Opening a real journal installs publication tracking for its managed domain. Use a copy first.
+Parser credentials are local to the owner. Prefer the Windows credential store for MinerU when available. A key saved directly in `services.json` is plaintext. Restrict the library directory to its owner. Never paste keys into chat, repository files, CLI arguments or logs. Use the masked setup panel or pipe a secret directly from a trusted credential manager to `parser-config --key-stdin`. Snapshots may contain full document text.
+
+Only trusted profiles with explicit `--role reviewer` may decide another agent’s proposal. The host must obtain approval for the specific proposal and decision. A confirmation flag records intent supplied by the host and cannot prove who approved it.
 
 ## Desktop profiles
 

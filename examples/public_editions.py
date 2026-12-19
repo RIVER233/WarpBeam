@@ -213,15 +213,6 @@ def states(home):
 if __name__ == "__main__":
     with TemporaryDirectory() as tmp:
         data = states(Path(tmp))
-    encoded = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
-    page = ROOT / "docs/showcase.html"
-    if "--check-page" in sys.argv or "--refresh" in sys.argv:
-        before, rest = page.read_text(encoding="utf8").split("const fixture = ", 1)
-        stored, after = rest.split(";\n", 1)
-        if "--refresh" in sys.argv:
-            page.write_text(before + "const fixture = " + encoded + ";\n" + after, encoding="utf8")
-        elif encoded != stored:
-            raise SystemExit("docs/showcase.html is stale; run python3 examples/public_editions.py --refresh")
     rfc = data["tracks"][0]["rows"]
     bert = data["tracks"][1]["rows"]
     assert [r["change"] for r in rfc] == ["changed", "changed", "changed", "moved", "none", "changed", "unmatched", "unmatched"]

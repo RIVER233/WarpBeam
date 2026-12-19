@@ -1,6 +1,6 @@
 """WarpBeam local-first, revision-aware evidence engine."""
 
-__version__ = "0.2.0rc1+s2.canvas10"
+__version__ = "0.2.0rc1+s2.mcp1"
 
 __all__ = [
     "__version__",

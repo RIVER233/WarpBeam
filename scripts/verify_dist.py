@@ -64,13 +64,15 @@ def verify_server(cli, env, tmp, ref):
 def verify(tmp, output, pdf_wheel):
     tree = tmp / "source"
     shutil.copytree(ROOT, tree, symlinks=True, ignore=shutil.ignore_patterns(
-        ".git", ".venv", ".warpbeam", "*.egg-info", "__pycache__", "dist", "build", ".env"))
+        ".git", ".venv", ".warpbeam", "*.egg-info", "__pycache__", "dist", "build", ".env",
+        ".env.*", "services.json", "profiles", "*.sqlite*", "*.pem", "*.key", "*.pdf",
+        "*.backups", "*.inbox", "wb-data", "*.bundle"))
     check(not any(p.is_symlink() for p in tree.rglob("*")), "unexpected source symlink")
     env = {"HOME": str(tmp), "PATH": os.defpath, "PIP_NO_INDEX": "1",
            "PIP_DISABLE_PIP_VERSION_CHECK": "1", "PIP_CONFIG_FILE": os.devnull}
 
     def run(args, cwd=tmp, expected=0):
-        proc = subprocess.run(args, cwd=cwd, env=env, text=True, capture_output=True, timeout=60)
+        proc = subprocess.run(args, cwd=cwd, env=env, stdin=subprocess.DEVNULL, text=True, capture_output=True, timeout=60)
         check(proc.returncode == expected, proc.stderr[-1500:] or proc.stdout[-500:])
         return proc.stdout
 
@@ -97,6 +99,7 @@ def verify(tmp, output, pdf_wheel):
     with zipfile.ZipFile(wheel) as z:
         for name in z.namelist():
             audit(name, z.read(name))
+            check(not name.endswith((".html", ".js", ".css")), "unexpected browser asset")
             check(name.startswith("warpbeam/") or ".dist-info/" in name, name)
         package = tree / "src/warpbeam"
         expected = {p.relative_to(package.parent).as_posix(): p.read_bytes()
@@ -140,6 +143,16 @@ def verify(tmp, output, pdf_wheel):
     again = json.loads(run(setup))
     check(again["reused"] and again["profile"] == reader["profile"], "profile reuse")
     run([*agent, "disconnect", reader["profile"]])
+    author = json.loads(run([*agent, "setup", "author", "--suggest"]))
+    reviewer = json.loads(run([*agent, "setup", "curator", "--role", "reviewer"]))
+    check("propose_finding" in author["tools"] and "library_review" not in author["tools"]
+          and "library_review" in reviewer["tools"] and "propose_finding" not in reviewer["tools"]
+          and "library_backup" not in reviewer["tools"] and reviewer["folder"] is None,
+          "independent finding submission and review")
+    check("audit_report" in reader["tools"] and "library_review" not in reader["tools"],
+          "scoped citation checks")
+    check(json.loads(run([cli, "review-suggestion"], expected=2))["error"] == "invalid_arguments",
+          "reject missing review input")
     # Verify wheel-only lifecycle without touching source/examples.
     walk_raw = run([cli, "--pretty", "demo", "--walkthrough"])
     check("混凝土" in walk_raw and "\n  " in walk_raw, "readable utf-8 pretty walkthrough")

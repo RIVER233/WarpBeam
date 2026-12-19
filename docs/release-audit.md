@@ -1,5 +1,7 @@
 # P5 · WarpBeam 0.1.0 local release audit
 
+This historical record describes an earlier distribution. The browser demos have been retired. See [current checks](../SUPPORT.md).
+
 ## Integrated 0.1.0 audit scope (2026-12-16)
 
 Reviewed locally on Linux under WSL after integrating `rc1–rc15` into `0.1.0`.

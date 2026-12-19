@@ -5,7 +5,8 @@ import unittest
 
 from warpbeam import WarpBeam, UnauthorizedError, ValidationError, mcp, pursuit
 from warpbeam.contracts import SourceError
-from warpbeam.library import Library, node, seed
+from warpbeam.library import Library, node
+from rfc_fixture import seed
 from warpbeam.service import Service
 
 
@@ -16,7 +17,7 @@ class LibraryTest(unittest.TestCase):
         self.root = Path(temp.name)
         self.home, self.folder = self.root / "home", self.root / "files"
         self.folder.mkdir()
-        self.lib = Library(self.home, "study", self.folder, self.root, True)
+        self.lib = Library(self.home, "study", self.folder, self.root)
         self.wb = WarpBeam(self.home)
 
     def call(self, action, **args):
@@ -73,7 +74,8 @@ class LibraryTest(unittest.TestCase):
         self.assertEqual(all_paths["contrasts"][0]["comparison"], "different")
         for path in all_paths["paths"]:
             self.call("save", keys=[s["id"] for s in path["steps"]], versions=[1, 1])
-        pending, = self.call("revise_demo")
+        (self.folder / "RFC6750-bearer.txt").write_text("Revised policy.", encoding="utf-8")
+        pending, = [i for i in self.call("scan") if i["operation"] == "update"]
         self.call("publish", tickets=[pending["ticket"]])
         reopened = Library(self.home, "study", self.folder, self.root)
         self.assertEqual(sorted(n["current"] for n in reopened.state()["notes"]), [False, True])
@@ -107,14 +109,14 @@ class LibraryTest(unittest.TestCase):
         self.assertIn("investigate_evidence", tool_names)
         self.assertIn("investigate_evidence", [t["name"] for t in self.wb.reader(grant["token"]).tool_specs(include_graph=True)])
 
-    def test_workbench_and_mcp_two_hop_investigate(self):
+    def test_owner_and_mcp_two_hop_investigate(self):
         self.wb.ingest_text("study", "rfc-a", 1, "RFC 4271 defines Border Gateway Protocol routing tables.")
         self.wb.ingest_text("study", "rfc-b", 1, "RFC 6480 defines RPKI origin validation extending RFC 4271.")
         self.wb.ingest_text("study", "rfc-c", 1, "RFC 8205 specifies BGPsec path signatures built on RFC 6480.")
         self.wb.ingest_text("study", "rfc-coffee", 1, "RFC 2324 describes Hyper Text Coffee Pot Control Protocol.")
         ref_a = self.call("passages", doc="rfc-a")[0]["ref"]
         ref_coffee = self.call("passages", doc="rfc-coffee")[0]["ref"]
-        # Workbench default investigate uses 2-hop provenance expansion
+        # Owner default investigate uses 2-hop provenance expansion
         inv = self.call("investigate", ref=ref_a)
         self.assertEqual(inv["hops"], 2)
         self.assertEqual(inv["status"], "needs_review")
@@ -281,7 +283,7 @@ class LibraryTest(unittest.TestCase):
         self.call("restore_dismissed")
         self.assertEqual(self.call("state")["dismissed"], [])
 
-    def test_pdf_render_page_and_bbox_coords(self):
+    def test_pdf_page_and_bbox_coords(self):
         import importlib.util
         try:
             from integration.test_pdf import fixture
@@ -298,19 +300,8 @@ class LibraryTest(unittest.TestCase):
         doc = self.call("document", doc=doc_id)
         self.assertEqual(doc["page_count"], 2)
         self.assertTrue(doc["passages"][0]["bbox"])
-        rendered = self.call("render_page", doc=doc_id, page=2, highlight="Laguerre packing")
-        if self.call("state")["capabilities"]["bbox_highlight"]:
-            self.assertTrue(rendered["supported"])
-            self.assertEqual(rendered["page"], 2)
-            self.assertEqual(rendered["page_count"], 2)
-            self.assertTrue(rendered["image_b64"])
-            self.assertTrue(rendered["boxes"])
-        else:
-            self.assertFalse(rendered["supported"])
 
     def test_service_config_masking_and_clear(self):
-        from unittest.mock import patch
-
         saved = self.call("save_parser", parser={
             "provider": "mineru", "base_url": "https://mineru.net", "api_key": "sk-parser-secret-1234", "mode": "vlm",
         })
@@ -318,35 +309,10 @@ class LibraryTest(unittest.TestCase):
         self.assertTrue(saved["parser"]["has_api_key"])
         self.assertNotIn("sk-parser-secret-1234", str(saved))
 
-        # dsh-style provider registry + multi-protocol + masked keys + live model discovery
-        cfg = self.call("upsert_provider", provider={
-            "id": "google", "name": "Google Gemini", "protocol": "google-generative-ai",
-            "base_url": "https://generativelanguage.googleapis.com/v1beta",
-            "api_key": "AIza-test-gemini-9999", "models": ["gemini-4-hydrogen"],
-        })
-        self.assertEqual(cfg["bindings"]["proposal"], {"provider": "google", "model": "gemini-4-hydrogen"})
-        self.assertNotIn("AIza-test-gemini-9999", str(cfg))
-        self.assertNotIn("AIza-test-gemini-9999", str(self.call("state")))
-
-        # Live model discovery probe (mocked Gemini /models response)
-        with patch("warpbeam.services_config._http_json", return_value={
-            "models": [{"name": "models/gemini-4-hydrogen", "supportedGenerationMethods": ["generateContent"]}]
-        }):
-            probed = self.call("fetch_models", probe={"id": "google"})
-        self.assertEqual(probed["models"], ["gemini-4-hydrogen"])
-
-        # Empty api_key preserves existing secret; clear_api_key wipes it
-        again = self.call("save_parser", parser={"provider": "mineru", "api_key": ""})
-        self.assertTrue(again["parser"]["has_api_key"])
-        cleared = self.call("save_parser", parser={"provider": "mineru", "clear_api_key": True})
+        cleared = self.call("save_parser", parser={"clear_api_key": True})
         self.assertFalse(cleared["parser"]["has_api_key"])
 
-        # Deleting provider clears bound task roles cleanly
-        after_del = self.call("delete_provider", id="google")
-        self.assertEqual(after_del["providers"], [])
-        self.assertEqual(after_del["bindings"]["proposal"]["provider"], "")
-
-    def test_external_pdf_reparse_and_high_iq_proposals(self):
+    def test_external_pdf_reparse_and_assets(self):
         import importlib.util
         import json
         from unittest.mock import patch
@@ -362,15 +328,6 @@ class LibraryTest(unittest.TestCase):
         self.call("publish", tickets=[items[0]["ticket"]])
         doc_id = self.call("state")["docs"][0]["id"]
         self.call("save_parser", parser={"provider": "mistral_ocr", "api_key": "sk-ocr-test", "mode": "mistral-ocr-latest"})
-        self.call("upsert_provider", provider={
-            "id": "google", "name": "Google Gemini", "protocol": "google-generative-ai",
-            "base_url": "https://generativelanguage.googleapis.com/v1beta",
-            "api_key": "AIza-test", "models": ["gemini-4-hydrogen", "gemini-flash-lite"],
-        })
-        self.call("save_bindings", bindings={
-            "proposal": {"provider": "google", "model": "gemini-4-hydrogen"},
-            "ingest": {"enabled": True, "provider": "google", "model": "gemini-flash-lite"},
-        })
         fake_parsed = {
             "pages": [(2, "## Experimental Setup\n\nTable 2")],
             "blocks": [
@@ -416,30 +373,6 @@ class LibraryTest(unittest.TestCase):
         # On-demand single resource fetch returns the exact figure bytes without bloating document()
         res_fig = self.call("get_resource", ref=fig["ref"], include_image=True)
         self.assertTrue(res_fig["image_urls"][0].startswith("data:image/png;base64,"))
-
-        # Add second doc via managed import to trigger candidate + high-IQ proposal + optional ingest concepts
-        (self.folder / "rfc-bridge.txt").write_text("RFC 4271 defines BGP routing tables and baseline constraints.", encoding="utf-8")
-        new_items = [i for i in self.call("scan") if i["operation"] == "create"]
-        self.call("publish", tickets=[i["ticket"] for i in new_items])
-        fake_prop = json.dumps({"items": [{
-            "index": 0,
-            "headline": "两份资料通过 RFC 4271 锚点存在边界条件对比",
-            "why": "建议核验实验加载速率与规范前提是否一致。",
-            "relation": "边界差异",
-            "risk_note": "核对惯性数 I < 10^-3 条件",
-        }]})
-        with patch("warpbeam.services_config.call_provider_chat", return_value=fake_prop):
-            res = self.call("ai_discover", limit=5)
-        self.assertEqual(res["model"], "gemini-4-hydrogen")
-        self.assertEqual(len(res["cards"]), 1)
-        self.assertEqual(res["cards"][0]["risk_note"], "核对惯性数 I < 10^-3 条件")
-
-        fake_concepts = json.dumps({"items": [{"i": 0, "terms": ["Laguerre tessellation", "inertial number"]}]})
-        with patch("warpbeam.services_config.call_provider_chat", return_value=fake_concepts):
-            ext = self.call("ai_extract_concepts", doc=doc_id)
-        self.assertGreaterEqual(ext["added"], 1)
-        # Ensure concept extraction NEVER wrote into approved graph_links
-        self.assertEqual(self.call("state")["links"], [])
 
     def test_delete_doc_impact_withdraw_and_restore(self):
         (self.folder / "alpha.txt").write_text("Alpha defines K. K means stiffness.", encoding="utf-8")
@@ -528,11 +461,3 @@ class LibraryTest(unittest.TestCase):
         self.assertEqual(acc["status"], "accepted")
         self.assertEqual(len(self.call("state")["links"]), 1)
         self.assertEqual(self.call("state")["proposals"], [])
-
-        # One-click MCP setup helper produces a working scoped token
-        setup = self.call("issue_mcp_setup", agent="dsh-agent", ttl=3600)
-        s2 = mcp.Session(Service(self.home), setup["token"], graph=True, discovery=True)
-        s2.phase = "ready"
-        tlist = s2.dispatch(dict(id=2, jsonrpc="2.0", method="tools/list", params={}))["result"]["tools"]
-        names = {t["name"] for t in tlist}
-        self.assertTrue({"list_documents", "get_resource", "propose_finding", "investigate_evidence"} <= names)

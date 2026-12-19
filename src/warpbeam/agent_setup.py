@@ -23,12 +23,15 @@ def configure(commands):
     setup = actions.add_parser("setup",help="initialize or reuse a local library and verified MCP profile")
     setup.add_argument("name")
     setup.add_argument("--domain",default="papers")
-    setup.add_argument("--role",choices=("reader","imports","library"),default="reader")
+    setup.add_argument("--role",choices=("reader","reviewer","imports","library"),default="reader")
     setup.add_argument("--restore")
     setup.add_argument("--folder")
     setup.add_argument("--backups")
     setup.add_argument("--codex-config")
     setup.add_argument("--delegate-readers",action="store_true")
+    for command in (new, setup):
+        command.add_argument("--suggest", action="store_true", help="submit quoted findings for review")
+    modes.add_argument("--review-findings", action="store_true", help="review findings for the full domain")
     setup.add_argument("--rotate",action="store_true",help="explicitly replace this setup's grant")
     setup.add_argument("--ttl",type=int,default=3600)
     actions.add_parser("health",help="offline database and cache integrity")
@@ -57,6 +60,9 @@ def inspect_reader(home, key):
         required.update(maintenance.IMPORT_TOOLS)
     elif maintenance.policy(home,key).is_file():
         required.update(maintenance.TOOLS)
+    if graph:
+        from . import findings
+        required.update(findings.catalog(home, token))
     if not test["ok"] or not required.issubset(test["tools"]):
         raise SourceError("agent_probe_failed")
     return dict(profile=key, agent=name, domain=grant["domain"], documents=grant["documents"],
@@ -81,7 +87,7 @@ def dispatch(home, args):
         return lifecycle.run(home,args)
     if args.action == "guide":
         return dict(schema="agent-guide/1", prefix=["warpbeam","--home","ABSOLUTE_LIBRARY"],
-                    setup="agent setup NAME --domain papers --role reader|imports|library [--restore BACKUP] [--codex-config PATH]",
+                    setup="agent setup NAME --domain papers --role reader|reviewer|imports|library [--restore BACKUP] [--codex-config PATH]",
                     new=["doctor","import manage --domain DOMAIN","quota set --jobs 0 --pages 0"],
                     migrate=["vault verify BACKUP","vault restore BACKUP","quota status"],
                     connection=["access list","agent connect NAME --domain DOMAIN --doc DOC --graph",
@@ -89,6 +95,7 @@ def dispatch(home, args):
                                 "agent check PROFILE","agent disconnect PROFILE"],
                     ingest=["vault sync FOLDER --domain DOMAIN","vault sync FOLDER --domain DOMAIN --stage",
                             "import inspect ID","import approve ID --plan PLAN","import publish ID"],
+                    findings=["agent setup writer --suggest", "agent setup curator --role reviewer"],
                     management="agent connect NAME --domain DOMAIN --graph --manage-library --folder INBOX --backups BACKUPS",
                     maintenance=["quota status","vault backup NEW_DIRECTORY","vault verify NEW_DIRECTORY"],
                     notes=["Choose new or migrate. Restore requires an absent destination.",
@@ -119,7 +126,10 @@ def dispatch(home, args):
             if not db.execute("SELECT 1 FROM heads WHERE source_id=? AND doc_id=? AND payload IS NOT NULL",
                               (args.domain, doc)).fetchone():
                 raise SourceError("missing")
-    key = clients.issue(home,args.name,args.domain,"reader",[],args.ttl,args.doc)
+    if ((args.review_findings and (args.doc or args.suggest or not args.graph))
+            or (args.suggest and not args.graph)):
+        raise SourceError("invalid_grant")
+    key = clients.issue(home,args.name,args.domain,"reader",[],args.ttl,args.doc,suggest=args.suggest)
     try:
         if args.manage_library:
             if args.doc:
@@ -137,6 +147,9 @@ def dispatch(home, args):
                 json.dump(str(folder),f)
         elif args.folder or args.backups:
             raise SourceError("invalid_grant")
+        if args.review_findings:
+            from . import findings
+            findings.enable(home, key)
         if args.graph:
             graph_view.enable(home,key)
         return inspect_reader(home,key)

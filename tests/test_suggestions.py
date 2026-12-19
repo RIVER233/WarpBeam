@@ -1,12 +1,9 @@
 """Both discovery workflows share text, scope and freshness checks."""
-import http.client
-import json
 from pathlib import Path
 import tempfile
-import threading
 import unittest
 
-from warpbeam import access, benchmark, lab, mcp, suggestions as s
+from warpbeam import access, benchmark, mcp, suggestions as s
 from warpbeam.contracts import Event, SourceError
 from warpbeam.service import Service
 from warpbeam.store import SourceStore
@@ -135,29 +132,6 @@ class Candidates(unittest.TestCase):
                 self.assertEqual(result["result"]["isError"], not suggest)
             else:
                 self.assertIn("error", result)
-
-    def test_owner_endpoint(self):
-        vote = self.vote()
-        with lab.Server(None, review_home=self.home) as server:
-            thread = threading.Thread(target=server.serve_forever, daemon=True)
-            thread.start()
-            try:
-                def post(secret, payload):
-                    conn = http.client.HTTPConnection(server.host, timeout=3)
-                    try:
-                        conn.request("POST", "/review", json.dumps(payload),
-                            {"Content-Type":"application/json", "Origin":"http://" + server.host,
-                             "Authorization":"Bearer " + secret})
-                        response = conn.getresponse()
-                        return response.status, response.read()
-                    finally:
-                        conn.close()
-                self.assertEqual(post(self.token, vote)[0], 403)
-                self.assertEqual(post(server.secret, vote)[0], 200)
-                self.assertEqual(post(server.secret, vote)[0], 409)
-            finally:
-                server.shutdown()
-                thread.join()
 
     def test_metrics(self):
         vote = self.vote()

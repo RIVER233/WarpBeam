@@ -21,6 +21,19 @@ def verify(root, tmp):
     panel = Panel(root, home, config_paths={"Codex": codex_cfg, "Antigravity": agy_cfg})
     panel.dialog = Mock()
     panel.dialog.askokcancel.return_value = True
+    from warpbeam import services_config
+    for provider in ("mineru", "docling", "builtin"):
+        panel.parser_fields["provider"].set(provider)
+        panel._switch_parser()
+        if provider == "mineru":
+            panel.parser_fields["api_key"].set("temporary-test-credential")
+        panel.save_parser()
+        assert not panel.parser_fields["api_key"].get()
+        saved = services_config.public_config(home)["parser"]
+        assert saved["provider"] == provider and not saved["auto_on_import"]
+        assert saved["has_api_key"] == (provider == "mineru")
+        assert "temporary" not in str(saved)
+    panel.fields["domain"].set("lab")
     panel.docs.insert(0, "EF-204")
     panel.issue()
     root.update()

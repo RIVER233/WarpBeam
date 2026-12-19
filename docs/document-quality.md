@@ -1,30 +1,38 @@
-# PDF 解析与复核
+# 解析配置、证据复核与回退
 
-[Agent 部署与默认额度](../README.zh-CN.md)
+使用 [Agent 部署](../README.zh-CN.md) 时指定的同一个 `--home`。以下命令用 LIB 代表绝对库路径。上传与增额属于所有者操作，普通读者和管理型 MCP 都不能读取解析密钥或直接调用付费解析。
 
-使用独立的资料库目录试用，避免在旧版本中打开经过增强解析的库。PDF 文字层需要 pypdf。以下导入、重解析及回退入口属于本机所有者工作台。CLI 批量出版和直接 SDK 摄入仍要求可检索文本。
+## 配置与隐私
 
-## 选择路径
+运行 `warpbeam --home LIB gui`，进入「文档解析」。内置解析、MinerU、Docling Serve 和 Mistral OCR 共用一个入口。切换服务或地址后需要重新配置凭据。保存不会测试上传。
 
-1. 从资料库导入 PDF。预检显示有可用文字的页数。无字页可能是空白页、图片封面或扫描件。替换字符、空字节和 CID 占位符会触发乱码提示。没有可用文字的有效原件可先导入，标记待 OCR。加密或损坏文件单独处理。
-2. 打开资料，点「解析与复核」。展开按页检查，查看原始文字层。清洗前内容按需从保留的 PDF 重新读取。检查页码、数值、小数点、单位大小写、负号、公式、表头和图注。原件阅读器是最终核对依据。风险提示采用启发式规则。
-3. 本机 OCR 需要在启动 WarpBeam 的同一环境中提供 Poppler 的 pdftoppm 和 Tesseract。可运行下列命令检查。选择英文、简体中文或中英混合。离线操作只渲染原件中无字或乱码的页，超时或未识别出新文字时保留当前索引。稀疏低置信度页会缩小重试。高置信度仍可能出错。识别结果以原始 PDF 为基础生成。表格和公式的精确结构需要额外结果文件或解析服务。
+无桌面的可信 Agent 可执行 `warpbeam --home LIB parser-config docling --base-url http://127.0.0.1:5001`。使用 Windows 凭据管理器中的 `WarpBeam/MinerU` 时，安装 pywin32 后选择 `parser-config mineru --windows-credential`。也可让本地密码管理器直接将密钥通过私有管道交给 `parser-config mineru --key-stdin`。不要把密钥放进对话、命令参数、日志或仓库。直接保存的凭据以明文保存在私有库的 `services.json`，请限制目录访问权限。
 
-   ~~~sh
-   pdftoppm -v
-   tesseract --version
-   tesseract --list-langs
-   ~~~
+## 先查缓存
 
-4. 复杂版面可从服务配置选择 Docling Serve、MinerU 或 Mistral OCR。Docling 默认使用本机回环服务。多页 Markdown 需要从首行开始以每页独立的 HTML 注释标记页号，例如 `<!-- page:1 -->`。缺少标记的多页 Docling 结果被拒绝，以免整篇误绑到第一页。
-5. 使用 MinerU 时，在 [API 管理页](https://mineru.net/apiManage/docs)申请 Token。保留默认地址 https://mineru.net，选主语言和 vlm 或 pipeline 模式，填写密钥。密钥在本机服务配置文件中保存，请保护该目录。切换地址或服务后需重填。关闭旧版自动上传，保存本身不会外发。远程服务需要 HTTPS，回环地址也可使用 HTTP。
-6. 点击「保存并验证样例」，核对地址及费用提示。确认后只发送内置的 WarpBeam 7319 单页样例。需返回预期数字后才能选择文件。认证失败、配额不足、超时请分别检查令牌权限、服务余额和网络。服务通过样例只说明该配置能解析样例。会话重启或更换配置后需重验。
-7. 回到 PDF 的「解析与复核」，选择服务并确认这一份完整原件。提交时使用通用文件名。MinerU 的 V4 流程包含签名存储地址的上传和结果下载。服务可能收费，文件的保存与处理由服务方决定。确认前可取消。已发送的数据无法通过取消预览撤回。处理期间工作台请求可能等待。
-8. 逐页核对文本差异及覆盖变化。服务提取、OCR 和本地结果均按整份替换，可能遗漏旧页。确认应用后更新检索、资产和关联候选。旧引文仍按原件版本、页、段落位置与文字摘要解析，变化的段落无法定位时需人工复核。向量索引需重新同步。每份文档只保留一个历史快照，原件更新或撤回后清除。历史快照含文本和图像，可能增加库体积。重新打开「解析与复核」可以回退。预览仅保留当前会话最近一份。
+从 MCP `list_documents` 取出文档 ID、revision、sha256。下文的 DOC、REV、SHA 和 RESULT 均需替换成该文件的实际值。先检查本机预算与缓存，命中后直接复用。
+
+~~~sh
+warpbeam --home LIB quota status
+warpbeam --home LIB quota cached --domain papers --doc DOC --revision REV --sha256 SHA
+warpbeam --home LIB quota apply --domain papers --doc DOC --revision REV --sha256 SHA --result-sha256 RESULT
+~~~
+
+`apply` 只使用缓存，需先复核 `result_sha256` 和质量摘要。重复使用相同文件、资料域和解析配置可以命中缓存。切换配置或来源改版后重新核对。不要把未完成的请求当作缓存缺失。已取得可恢复批次的 MinerU 请求用 `quota resume`，保留来源参数和 `--max-pages`。
+
+## 需要重新解析时
+
+新库默认 MinerU 额度为零。用户同意上传具体原件及预算后，所有者才可用 `quota set --jobs JOBS --pages PAGES` 设置累计限额，再对单个文件使用 `quota prepare --domain papers --doc DOC --revision REV --sha256 SHA --max-pages PAGES --confirm-upload`。MinerU 仅允许官方目的地。Docling 或 Mistral OCR 需要在 `quota` 后、子命令前加 `--provider docling` 或 `--provider mistral_ocr`，并在 `prepare` 后显式给出与配置一致的 `--destination URL`。准备结果不会自动替换索引。
+
+## 离线处理
+
+- `quota local --domain papers --doc DOC --revision REV --sha256 SHA --result-file FILE` 预览本地 JSON 或 ZIP，输出包含原文差异，请仅在可信本机查看。也可将 `--result-file FILE` 改为 `--ocr chi_sim+eng`，需要本机 pdftoppm、Tesseract 和相应语言包。
+- 人工复核页码、数字、公式和引用后，重复同一命令并附加 `--apply-digest DIGEST`。结果变动时拒绝写入。
+- `quota inspect --domain papers --doc DOC --revision REV --sha256 SHA` 返回当前解析 ID。将 `inspect` 换成 `rollback` 并附加 `--parse-id ID` 可回退上一份投影。修改索引可能使旧引文失效，先备份，再用 `audit_report` 核对受影响结论。
 
 ## 已有解析的交换格式
 
-将当前 PDF 的 SHA-256 从「解析与复核」复制到结果清单。仅在能核实文件来源时进行绑定。匹配摘要只能检查声明的原件身份，无法证明内容正确。
+将当前 PDF 的 SHA-256 从 `list_documents` 复制到结果清单。仅在能核实文件来源时进行绑定。匹配摘要只能检查声明的原件身份，无法证明内容正确。
 
 ~~~json
 {

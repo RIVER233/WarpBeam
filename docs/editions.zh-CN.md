@@ -1,6 +1,6 @@
 # 规程换版与预印本更新
 
-打开本地 [editions.html](editions.html)，点击右上角“中文”。切换生效前、新版生效和沿用旧版的项目。选择“通知范围”，可以看到正文不变、上方标题改变的反例。页面只回放虚构记录。运行 `python3 examples/editions.py` 可复算三个视图。安装后运行 `warpbeam --pretty demo --editions` 可试用同一编号直接改版的流程。
+运行 `python3 examples/editions.py` 对比生效前、新版生效和沿用旧版的三种结果。安装后运行 `warpbeam --pretty demo --editions` 可试用同一编号直接改版的流程。
 
 ## 用自己的材料
 

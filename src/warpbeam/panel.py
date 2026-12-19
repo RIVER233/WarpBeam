@@ -93,7 +93,7 @@ class Panel:
         self.root, self.home, self.dialog = root, home, messagebox
         self.config_paths = dict(config_paths or {})
         self.reviewed = None
-        root.title("WarpBeam · Agent 权限与审批")
+        root.title("WarpBeam · 配置与权限")
         root.minsize(900, 640)
         root.configure(bg=PALETTE["canvas"])
 
@@ -125,7 +125,7 @@ class Panel:
         header.pack(fill="x")
         head_left = tk.Frame(header, bg=PALETTE["brand_bg"])
         head_left.pack(side="left", fill="x", expand=True)
-        tk.Label(head_left, text="WarpBeam  ·  Agent 权限与审批",
+        tk.Label(head_left, text="WarpBeam  ·  配置与权限",
                  bg=PALETTE["brand_bg"], fg=PALETTE["brand_fg"],
                  font=("TkDefaultFont", 15, "bold")).pack(anchor="w")
         tk.Label(head_left, text=f"知识库目录：{home}",
@@ -141,6 +141,7 @@ class Panel:
         self.book.add(grants, text="  授权与客户端连接  ")
         self.book.add(review, text="  待审批 (0)  ")
         self.review_tab = review
+        self._parser_tab()
 
         self.fields = {}
         card = ttk.Frame(grants, style="Card.TFrame", padding=12)
@@ -150,7 +151,7 @@ class Panel:
         for col, (name, label, values, default) in enumerate((
                 ("target", "客户端", clients.TARGETS, "Codex"),
                 ("agent", "Agent 名称", (), "assistant"),
-                ("domain", "知识域", (), "lab"),
+                ("domain", "知识域", (), "papers"),
                 ("role", "角色", ("reader", "manager"), "reader"),
                 ("ttl", "有效期（分钟）", (), "60"))):
             form.columnconfigure(col, weight=1)
@@ -203,6 +204,76 @@ class Panel:
         self.fields["target"].trace_add("write", lambda *_: self._on_grant_select())
         root.bind("<F5>", lambda _: self.safe(self.refresh))
         self.safe(self.refresh)
+
+    def _parser_tab(self):
+        import tkinter as tk
+        from tkinter import ttk
+        from . import services_config as services
+
+        tab = ttk.Frame(self.book, padding=20)
+        self.book.add(tab, text="  文档解析  ")
+        tab.columnconfigure(1, weight=1)
+        ttk.Label(tab, text="PDF 解析服务", font=("TkDefaultFont", 13, "bold")).grid(
+            row=0, column=0, columnspan=2, sticky="w", pady=(0, 12))
+        self.parser_fields = {}
+        for row, (field, title) in enumerate((
+                ("provider", "解析器"), ("base_url", "服务地址"), ("mode", "模式或模型"),
+                ("language", "文档语言"), ("api_key", "替换密钥")), 1):
+            ttk.Label(tab, text=title).grid(row=row, column=0, sticky="w", padx=(0, 20), pady=6)
+            var = self.parser_fields[field] = tk.StringVar(tab)
+            if field == "provider":
+                widget = ttk.Combobox(tab, textvariable=var, state="readonly",
+                                      values=services.PARSER_PROVIDERS)
+                widget.bind("<<ComboboxSelected>>", self._switch_parser)
+            else:
+                widget = ttk.Entry(tab, textvariable=var, show="*" if field == "api_key" else "",
+                                   exportselection=False)
+            widget.grid(row=row, column=1, sticky="ew")
+        self.parser_status = tk.StringVar(tab)
+        ttk.Label(tab, textvariable=self.parser_status, style="Muted.TLabel").grid(
+            row=6, column=1, sticky="w", pady=6)
+        ttk.Label(tab, text="切换服务或地址会清除原密钥。留空可保留同一地址的密钥。"
+                  "保存不会上传文件或提高额度。", wraplength=720).grid(
+            row=7, column=1, sticky="w", pady=6)
+        bar = ttk.Frame(tab)
+        bar.grid(row=8, column=1, sticky="w", pady=12)
+        self.button(bar, "保存配置", self.save_parser, style="Primary.TButton")
+        self.button(bar, "重新加载", self.load_parser)
+        self.button(bar, "清除密钥", lambda: self.save_parser(clear=True), style="Danger.TButton")
+        self.load_parser()
+
+    def _switch_parser(self, event=None):
+        from .services_config import PARSER_DEFAULTS
+        fields = self.parser_fields
+        for k, value in PARSER_DEFAULTS[fields["provider"].get()].items():
+            fields[k].set(value)
+        fields["api_key"].set("")
+        self.parser_status.set("尚未保存")
+
+    def load_parser(self):
+        from .services_config import public_config
+        parser = public_config(self.home)["parser"]
+        for field, var in self.parser_fields.items():
+            var.set(parser.get(field, "") if field != "api_key" else "")
+        configured = parser["has_api_key"] or parser.get("credential") == "windows"
+        self.parser_status.set("已配置凭据" if configured else "未配置密钥")
+
+    def save_parser(self, clear=False):
+        from . import services_config as services
+        patch = {k: v.get().strip() for k, v in self.parser_fields.items()}
+        self.parser_fields["api_key"].set("")
+        if clear:
+            if not self.dialog.askokcancel("清除密钥", "确认清除当前解析服务的凭据？", parent=self.root):
+                return
+            patch = {"clear_api_key": True}
+        elif patch["provider"] != "builtin":
+            try:
+                services.destination(patch)
+            except ValueError:
+                raise SourceError("invalid_parser_url") from None
+        services.save_parser_config(self.home, patch)
+        self.load_parser()
+        self.parser_status.set("已保存 · " + self.parser_status.get())
 
     def set_banner(self, text, level="info"):
         colors = {

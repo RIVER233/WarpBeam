@@ -1,6 +1,13 @@
 # Changelog
 
-## MCP preview · main
+## Agent workflows · 0.2.0rc1+s2.mcp1
+
+- Retired the library, lab, project and review browser interfaces, their demo pages and browser tests. The remaining setup panel configures agents, grants and document parsers. See the [migration guide](docs/library.md).
+- Graph-enabled MCP profiles can now expand searches, audit citations and compare pinned editions. Submission and review of findings use separate opt-in permissions.
+- Owner commands support parser configuration, offline imports, OCR, rollback and legacy suggestion review. The removed workbench model registry is no longer used. Existing local settings are preserved.
+- The following entries are historical. Commands and demonstration assets mentioned there may have been retired.
+
+## First MCP preview
 
 - Start a verified stdio profile with `agent setup`. Use separate grants for readers, inbox imports and library maintenance.
 - Request graph data with `evidence_paths` and `canvas: true`. Preview quoted relations without publishing them.
@@ -73,7 +80,7 @@ Earlier entries describe development milestones. They do not imply published tag
 First integrated `0.1.0` release candidate ready for public release review (P0–P5 audited offline; P6 publication remains a separate maintainer decision).
 
 ### Highlights
-- **Unified bilingual homepage & cross-linked offline demos:** Reorganized [README.md](README.md) and [README.zh-CN.md](README.zh-CN.md) around three audiences (general users & researchers, KB developers & researchers, and database & systems engineers). Cross-linked [docs/showcase.html](docs/showcase.html) (HTTP RFC 9110 + BERT `arXiv:1810.04805` v1→v2), [docs/editions.html](docs/editions.html) (9-claim procedure matrix), and [docs/playground.html](docs/playground.html) (27-state withdrawal/restore replay) with refreshed screenshots and zero-network CSP.
+- **Unified bilingual homepage & cross-linked offline demos:** Reorganized [README.md](README.md) and [README.zh-CN.md](README.zh-CN.md) around three audiences (general users & researchers, KB developers & researchers, and database & systems engineers). Cross-linked docs/showcase.html (retired) (HTTP RFC 9110 + BERT `arXiv:1810.04805` v1→v2), docs/editions.html (retired) (9-claim procedure matrix), and docs/playground.html (retired) (27-state withdrawal/restore replay) with refreshed screenshots and zero-network CSP.
 - **Version-aware evidence engine & edition triage:** Zero-dependency Python standard library + SQLite FTS5 core (`wb1:` revision-bound citations, fail-closed `409 stale` without replacement text leakage, durable tombstones, `edition pin/select/compare/review/history` across `revision`/`updates`/`supersedes`/`partial` relations, effective date windows, and clause-level triage).
 - **Typed Python SDK & frozen transports:** Stable zero-dependency [`warpbeam.sdk`](docs/sdk.md) (`WarpBeam`, `ScopedReader`, `tool_specs()`, typed exceptions) alongside frozen `agent/1` CLI, single-user loopback HTTP, and MCP stdio (`2025-11-25`) plus opt-in `discovery/1` MCP tools and local owner lab.
 - **Database engineering & independent benchmark:** Verified 10k/100k SQLite performance (`19,392 docs/s` ingest, `1.57 ms` scoped search P50, `2.04 ms` 64-citation audit P50) and crash-injection recovery ([docs/systems.md](docs/systems.md)), plus a disjoint 69-case public benchmark comparing against Git per-file, LightRAG `1.5.7` KV persistence, content-hash, similarity auto-rebind, and three core ablations ([docs/benchmark.md](docs/benchmark.md)).
@@ -85,7 +92,7 @@ First integrated `0.1.0` release candidate ready for public release review (P0�
   `WarpBeam`, `ScopedReader`, `StaleEvidenceError`, `UnauthorizedError`,
   `ConflictError`, `ValidationError`) plus `ScopedReader.tool_specs()` for agent
   frameworks. See [SDK guide](docs/sdk.md) and [quickstart](examples/sdk_quickstart.py).
-- Added a bilingual real-corpus offline showcase ([docs/showcase.html](docs/showcase.html),
+- Added a bilingual real-corpus offline showcase (docs/showcase.html (retired),
   `python3 examples/public_editions.py --check-page`) featuring HTTP RFC 9110
   (`supersedes` RFC 7231, `partial` RFC 7230, `updates` RFC 3864) and BERT
   (`arXiv:1810.04805` v1 → v2).
@@ -100,7 +107,7 @@ First integrated `0.1.0` release candidate ready for public release review (P0�
 - Pin a report before revision, select a project edition and compare
   individual clauses with scoped readers. Preserve explicit review history.
 - Offer compare_edition via opt-in discovery MCP. Default agent/1 is unchanged.
-- Try demo --editions or the [bilingual adoption replay](docs/editions.html).
+- Try demo --editions or the bilingual adoption replay (retired).
 
 ## [0.1.0rc13] - 2026-12-15
 
@@ -115,7 +122,7 @@ First integrated `0.1.0` release candidate ready for public release review (P0�
 
 - Check joint citations with audit-report and opt-in MCP audit_report.
   Return affected claim IDs and item positions in one reader snapshot.
-- Try demo --report, open the bilingual [offline replay](docs/playground.html)
+- Try demo --report, open the bilingual offline replay (retired)
   or recompute all 27 synthetic cases with python examples/impact.py --check-page.
 - The default agent/1 tools and schemas are unchanged.
 
@@ -158,7 +165,7 @@ First integrated `0.1.0` release candidate ready for public release review (P0�
   Reversals invalidate old prediction pins. Check vetoes under both wordings.
 - Import individual TXT or optional text-layer PDF papers through owner preflight,
   with title and DOI checks, original bytes and page-specific evidence.
-  Existing rc4 projects remain readable. [Owner guide (中文)](docs/project.zh-CN.md).
+  Existing rc4 projects remain readable. Owner guide (中文) (retired).
 - Distinguish narrowly anchored English revision statements from unexplained
   same-source numeric differences in the local comparison API.
 
@@ -167,7 +174,7 @@ First integrated `0.1.0` release candidate ready for public release review (P0�
 - Added a persistent, local owner workflow with `warpbeam lab --project DIR`.
   Preview and approve two text excerpts, review their meanings, register a
   falsifiable prediction and add independent measurements after registration.
-  See the [project guide (中文)](docs/project.zh-CN.md).
+  See the project guide (中文) (retired).
 - Added reviewed evidence links, managed intake, bounded rule evaluation,
   separate definition and result anchors, source challenges and live replay
   of conflicting tests. Use `warpbeam lab --demo` for a disposable example.

@@ -51,6 +51,20 @@ class Lifecycle(unittest.TestCase):
         self.assertEqual(data["mcp_servers"],{first["server"]:rotated["stdio"]})
         self.assertEqual(parse_usage.inventory(self.home,"mineru")["page_limit"],19)
 
+    def test_review_capability_cannot_be_added_by_reusing_binding(self):
+        with patch.object(clients, "probe", return_value=dict(
+                ok=True, tools=["read","resolve","search","evidence_paths","list_documents",
+                                "library_findings","library_review",*maintenance.TOOLS], server_version="test")):
+            args = ("setup", "curator")
+            first = self.agent(*args)
+            with self.assertRaisesRegex(SourceError, "setup_scope_changed"):
+                self.agent(*args, "--role", "reviewer")
+            second = self.agent(*args, "--role", "reviewer", "--rotate")
+            self.assertNotEqual(first["profile"], second["profile"])
+            self.assertTrue(self.agent(*args, "--role", "reviewer")["reused"])
+            with self.assertRaises(SourceError):
+                clients.load(self.home, first["profile"])
+
     def test_import_only_and_idempotent_receipt(self):
         profile = self.agent("setup","editor","--role","imports")
         key = profile["profile"]

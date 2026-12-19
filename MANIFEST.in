@@ -2,17 +2,14 @@ include scripts/check.sh
 include README.zh-CN.md CONTRIBUTING.md SECURITY.md SUPPORT.md CHANGELOG.md THIRD_PARTY_NOTICES.md
 recursive-include tests *.py *.json
 recursive-include examples *.json *.txt
-recursive-include docs *.md *.tape *.html *.png *.gif
+recursive-include docs *.md *.html
 recursive-include examples/objects *
 include scripts/verify_desktop.py scripts/verify_dist.py scripts/verify_upgrade.py scripts/verify_mcp.py
 include .gitattributes
 include scripts/check.py ci.lock ci-pdf.lock
 
-include scripts/verify_playground.cjs scripts/verify_lab.cjs scripts/verify_project.cjs
 include examples/editions.py examples/public_editions.py examples/sdk_quickstart.py examples/local_rerank.py examples/impact.py examples/check_report.py
 include scripts/systems.py
 include docs/benchmarks/rc12.json docs/benchmarks/rc13.json
-include scripts/verify_library.cjs
-include scripts/verify_editions.cjs scripts/verify_showcase.cjs
 include examples/bge_local.py
 include skills/warpbeam-canvas/SKILL.md

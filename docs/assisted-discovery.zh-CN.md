@@ -19,10 +19,10 @@ warpbeam --home ./try-discovery access grant finder --domain lab --doc FX-7 --do
 
 ```sh
 warpbeam --home ./try-discovery access grant assistant --domain lab --doc FX-7 --doc FX-8 --suggest
-warpbeam lab --review ./try-discovery
+echo '{"action":"list","page":0}' | warpbeam --home ./try-discovery review-suggestion
 ```
 
-打开终端打印的完整本机地址。点「刷新队列」，选择候选，查对高亮的完整段落和最新反证线索。分别核对研究对象、条件、单位和样本独立性。用另一署名填写理由，选有效、错误或存疑。有效发现还需填写跨组一致的发现编号。签名由本机所有者管理，无法证明真实身份。每项只记录一次判断，历史结论不能自动进入图或预测。需要进一步建模时在[研究项目](project.zh-CN.md)独立核对定义和假设。
+本机所有者可通过同一命令的标准输入发送 `{"action":"inspect","id":"ID"}` 复核原段。决定用 `decide`，附带 id、snapshot、reviewer、decision、note、seconds，有用时另附 finding。这个历史建议队列与 [MCP 关系审批](library.zh-CN.md) 分开。
 
 默认授权一小时，创建时可指定 `--ttl`，最多 86400 秒。可用 `access list` 查 id，用 `access revoke ID` 撤销。到期或撤权后不能继续提交、打开原文或保存判断。已显示的内容无法远程收回。请在有效期内完成复核。改版、撤回、恢复相同字节均需重新提案。查看到决定之间可见快照变化时须重新查看。每份授权最多 50 个候选，完全相同的重试返还同一编号。建议、引文和判断在库内明文保留，请使用受控设备。
 
@@ -59,7 +59,7 @@ warpbeam --home ./try-discovery review-report ASSISTED_ID --baseline RETRIEVAL_I
 
 1. net_gain 为去重后有效发现数之差，同时报告 added 和 lost。没有候选、复核不全、提交或复核快照不一致时拒绝配对，保留单组报告。
 2. wrong_link_rate 为误关联数除以已明确裁定的 link 和 counter 数。存疑、未审和单篇主张不入分母。另报 uncertain_links 和 pending。
-3. seconds_per_finding 为全部已复核候选的页面查看秒数除以去重有效发现数，包含错误和存疑的时间。无分母返回 null。仅测本次打开至提交的前台时间，向上取整到秒，未含之前打开的时间和线下阅读。
+3. seconds_per_finding 为全部复核用时除以去重的有效发现数。
 
 报告是历史统计，不证明原文当前有效。它不包含提案正文、作者或复核理由。仍应对发现编号脱敏。页面显示提议者，独立盲评需另行遮蔽组别。统计不能验证读者独立性、相同预算或研究新颖性。
 

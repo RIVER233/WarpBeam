@@ -38,12 +38,6 @@ def states(home):
 if __name__ == "__main__":
     with TemporaryDirectory() as tmp:
         data = states(Path(tmp))
-    encoded = json.dumps(data, ensure_ascii=False, separators=(",",":")).replace("<", "\\u003c")
-    file = ROOT/"docs/editions.html"
-    before, value = file.read_text(encoding="utf8").split("const fixture = ")
-    stored, after = value.split(";\n",1)
-    if sys.argv[1:] == ["--refresh"]:
-        file.write_text(before + "const fixture = " + encoded + ";\n" + after, encoding="utf8")
-    elif encoded != stored:
-        raise SystemExit("Replay is stale")
-    print("Verified 3 edition views and 9 claim dependencies in an isolated home.")
+    assert len(data["claims"]) == 9
+    assert [v["window"] for v in data["views"]] == ["active", "upcoming", "pinned"]
+    print(json.dumps(data, ensure_ascii=False))

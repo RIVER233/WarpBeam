@@ -1,4 +1,4 @@
-"""Regression cases for the local S1 workbench and the scoped paper tools."""
+"""Regression cases for the owner operations and the scoped paper tools."""
 import importlib.util
 import json
 from pathlib import Path
@@ -157,15 +157,14 @@ class Stability(unittest.TestCase):
         self.assertTrue(save(api_key="fresh")["has_api_key"])
         self.assertFalse(save(clear_api_key=True)["has_api_key"])
 
-    def test_provider_key_does_not_follow_endpoint_changes(self):
-        provider = dict(id="model", base_url="https://one.invalid", api_key="dummy")
-        services_config.upsert_provider(self.home, provider)
-        other = dict(id="model", base_url="https://two.invalid", api_key="")
-        with patch.object(services_config, "_http_json", side_effect=AssertionError("network")):
-            with self.assertRaisesRegex(SourceError, "api_key_required"):
-                services_config.fetch_provider_models(self.home, other)
-        result = services_config.upsert_provider(self.home, other)
-        self.assertFalse(result["providers"][0]["has_api_key"])
+    def test_legacy_provider_data_preserved_but_never_exposed(self):
+        path = self.home / "services.json"
+        old = {"providers": {"former": {"api_key": "temporary-test-value"}}}
+        path.write_text(json.dumps(old), encoding="utf8")
+        result = services_config.save_parser_config(self.home, {"provider": "docling"})
+        self.assertNotIn("providers", result)
+        self.assertNotIn("temporary-test-value", str(self.lib.state()))
+        self.assertEqual(json.loads(path.read_text(encoding="utf8"))["providers"], old["providers"])
 
     def test_counts_without_range(self):
         with self.lib.store.connect() as db:

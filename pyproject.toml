@@ -30,4 +30,4 @@ where = ["src"]
 version = {attr = "warpbeam.__version__"}
 
 [tool.setuptools.package-data]
-warpbeam = ["fixture.json", "py.typed", "library.html", "library.css", "library.js", "lab.html", "lab.css", "lab.js", "project.html", "project.js", "review.html", "review.js"]
+warpbeam = ["fixture.json", "py.typed"]

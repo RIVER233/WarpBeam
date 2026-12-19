@@ -38,11 +38,21 @@ warpbeam --home "$HOME/warpbeam-data" agent setup codex --role reader --codex-co
 
 **接入 DSH** 时，沿用同一个 `--home`，单独执行 `agent setup dsh --role reader`。用返回的 ID 执行 `agent dsh-patch PROFILE`，在 DSH 应用补丁后实际查一次。若只允许看一篇论文，请改用 `agent connect dsh --domain papers --doc DOC_ID --graph`，避免授予整个资料域的权限。
 
+## 从候选关系到可复查的引文
+
+1. 让只读 Agent 用 `expand_search`、`investigate_evidence` 找原段，再用 `resolve` 核对。
+2. 给需要提交发现的 Agent 单独执行 `agent setup analyst --suggest`。它可通过 `propose_finding` 提交带原句的候选关系。
+3. 仅为可信复核方执行 `agent setup curator --role reviewer`。该角色不能导入、备份或恢复资料。先用 `library_findings` 查待审项，核实两端原文，明确确认编号与决定后再调用 `library_review`。旧授权不会自动获得审批权。
+4. 让读者重新画图。资料改版后，用 `audit_evidence` 检查引文，`audit_report` 找出受影响的结论，`compare_edition` 对比已固定的版次。
+
+[完整工作流](docs/library.zh-CN.md)包含工具参数和旧版迁移说明。
+
 ## 按客户端分配权限
 
 | 部署角色 | 可用能力 |
 | --- | --- |
 | `reader`（默认） | 检索、阅读、追溯资料域内的证据，包含以后加入的资料 |
+| `reviewer` | 阅读全域并复核其他 Agent 的关系提案 |
 | `imports` | 额外允许扫描指定目录、暂存改动、发布已复核的资料 |
 | `library` | 还可检查完整性、降低解析额度、管理**覆盖所有资料域的整库快照** |
 
@@ -54,4 +64,4 @@ warpbeam --home "$HOME/warpbeam-data" agent setup codex --role reader --codex-co
 
 **权限边界**　能执行所有者命令或直接访问数据库的进程可以绕过 MCP 授权。不可信客户端需要操作系统级隔离。请勿将密钥、资料和快照提交到 Git。
 
-[论文工具](docs/mcp-paper-schema.md) · [对话内画图](docs/canvas.zh-CN.md) · [可选的本地工作台](docs/library.zh-CN.md) · [Python SDK](docs/sdk.zh-CN.md) · [支持范围](SUPPORT.md) · [变更记录](CHANGELOG.md)
+[论文工具](docs/mcp-paper-schema.md) · [对话内画图](docs/canvas.zh-CN.md) · [配置与权限入口](docs/desktop.md) · [Python SDK](docs/sdk.zh-CN.md) · [支持范围](SUPPORT.md) · [变更记录](CHANGELOG.md)

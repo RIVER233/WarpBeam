@@ -117,10 +117,11 @@ class CanvasTest(unittest.TestCase):
         with self.assertRaises(UnauthorizedError):
             self.wb.reader(g["token"]).evidence_paths("spectral", canvas=True)
 
-    def test_packaged_demo_uses_titles_and_no_homonym(self):
-        from warpbeam.library import Library, seed
+    def test_rfc_fixture_uses_titles_and_no_homonym(self):
+        from warpbeam.library import Library
+        from rfc_fixture import seed
         with TemporaryDirectory() as tmp:
-            seed(Library(self.home, "lab", Path(tmp), self.home, True))
+            seed(Library(self.home, "lab", Path(tmp), self.home))
         data = self.reader().evidence_paths("Authorization Grant", canvas=True)
         self.assertEqual(len(data["routes"]), 2)
         self.assertIn("RFC6749-oauth2.txt", data["titles"].values())

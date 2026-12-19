@@ -24,11 +24,17 @@ python3 -m venv "$HOME/.warpbeam-env"
 "$HOME/.warpbeam-env/bin/warpbeam" --home "$HOME/.warpbeam" gui
 ```
 
+## 文档解析
+
+在同一 `--home` 下打开 `gui`，选择「文档解析」。支持内置解析、MinerU、Docling Serve 和 Mistral OCR。切换服务后核对地址与模式，按需填写密钥并保存。已有密钥不会回填到输入框。更换地址或服务会清除旧密钥，保存不会上传文件。详见[文件确认与额度](document-quality.md)。
+
+图谱、管理和复核使用 [Agent 配置](library.zh-CN.md)。面板里的 manager 是传统的单次写入申请角色，与 `agent setup --role library` 的整库管理能力不同。
+
 ## 连接和验收
 
 1. 空库没有可搜索的内容。要使用虚构数据，在首次打开面板前，把最后一条命令的
    `gui` 换成 `demo` 在空目录初始化，然后执行原命令。保留虚拟环境和库的位置。
-2. 每个客户端单独授权。选择客户端、Agent 名称和知识域。演示用 `lab`，
+2. 每个客户端单独授权。选择客户端、Agent 名称和知识域。默认使用 `papers`，演示时改用 `lab`，
    文档 ID 填 `EF-204`。多个 ID 用英文逗号分隔。留空覆盖该域现在和将来的全部文档。
 3. 默认 reader 只读 60 分钟，可设 1–1440 分钟。面板签发的 manager
    可提交新增、替换和撤回申请，所有写入都需人工审批。点击「签发并生成配置」并确认范围。

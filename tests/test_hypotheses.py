@@ -1,16 +1,13 @@
-"""Owner journal, projection replay and authenticated loopback stream."""
+"""Owner journal, projection replay."""
 from dataclasses import replace
-from http.client import HTTPConnection
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from threading import Thread
 import unittest
 
 from warpbeam import discovery, graph, intake_queue, lab_demo as demo, publication
 from warpbeam.contracts import SourceError
 from warpbeam.hypotheses import Journal
-from warpbeam.lab import Server
 
 TEST = dict(result="inconclusive", note="repeat", reviewer="analyst")
 REVIEW = dict(decision="accepted", note="ok", reviewer="curator")
@@ -153,37 +150,3 @@ class Hypotheses(unittest.TestCase):
         for n in (False, -1, 2**65):
             with self.assertRaisesRegex(SourceError, "invalid_version"):
                 self.j.window(n)
-
-    def test_stream_requires_capability_and_tracks_external_writes(self):
-        with Server(self.j) as server:
-            thread = Thread(target=server.serve_forever, daemon=True)
-            thread.start()
-            def post(path, headers, data=None):
-                conn = HTTPConnection(server.host, timeout=5)
-                self.addCleanup(conn.close)
-                conn.request("POST", path, json.dumps(data), headers)
-                return conn.getresponse()
-            try:
-                headers = {"Content-Type": "application/json", "Origin": "http://" + server.host}
-                self.assertEqual(post("/stream", headers).status, 403)
-                headers["Authorization"] = "Bearer " + server.secret
-                self.assertEqual(post("/stream", dict(headers, Origin="null")).status, 403)
-                stream = post("/stream", headers)
-                self.assertEqual(stream.status, 200)
-                def snapshot():
-                    while line := stream.readline():
-                        if line.strip():
-                            return json.loads(line)
-                    self.fail("stream closed")
-                self.assertEqual(snapshot()["seq"], 0)
-                self.register()
-                self.assertEqual(snapshot()["seq"], 1)
-                self.assertEqual(post("/append", headers, dict(action="review", expected=1, data=REVIEW)).status, 200)
-                self.assertEqual(snapshot()["versions"][0]["review"], "accepted")
-                self.withdraw("method")
-                self.assertEqual(snapshot()["versions"][0]["dependency"], "needs_review")
-                self.assertNotEqual(post("/append", headers, dict(action="sample", expected=2)).status, 200)
-                stream.close()
-            finally:
-                server.shutdown()
-                thread.join(timeout=3)

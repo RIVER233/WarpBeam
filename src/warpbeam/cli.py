@@ -50,23 +50,12 @@ def parser():
     from . import vault
     vault.configure(commands)
     intake.add_commands(commands)
-    library = commands.add_parser("library", help="open a local owner library and evidence graph")
-    library.add_argument("--demo", action="store_true", help="disposable four-document library")
-    library.add_argument("--bge-dir", type=Path, help="local pinned English ONNX model directory")
-    library.add_argument("--folder", type=Path, help="trusted import folder for rescan")
-    library.add_argument("--domain", default="library")
     enable = commands.add_parser("enable-graph", help="opt a reader grant into evidence paths")
     enable.add_argument("id")
-    lab = commands.add_parser("lab", help="local owner hypothesis workbench")
-    lab.add_argument("--review", type=Path, metavar="DIR", help="review discovery candidates in a library")
+    commands.add_parser("review-suggestion", help="owner discovery queue: list, inspect or decide via JSON stdin")
     report = commands.add_parser("review-report", help="export de-identified discovery decisions for one grant")
     report.add_argument("grant_id")
     report.add_argument("--baseline", help="compare against a separate, matched retrieval grant")
-    lab.add_argument("--demo", action="store_true", help="use only a disposable sensor example")
-    lab.add_argument("--project", type=Path, metavar="DIR",
-                     help="create or reopen a dedicated local research project in your browser")
-    for option in ("domain", "rule", "book"):
-        lab.add_argument("--" + option)
     permissions = commands.add_parser("access", help="owner grant and review controls")
     controls = permissions.add_subparsers(dest="action", required=True)
     grant = controls.add_parser("grant", help="issue one secret for a named agent and domain")
@@ -126,11 +115,11 @@ def parser():
     read.add_argument("--limit", type=int, default=5)
     commands.add_parser("describe", help="describe the read interface")
     commands.add_parser("explore", help="probe unsupported graph traversal")
-    commands.add_parser("gui", help="manage local agent permissions in a desktop window")
+    commands.add_parser("gui", help="configure parsers, clients and permissions")
     mcp = commands.add_parser("mcp", help="run an MCP tools server on stdio")
     mcp.add_argument("--discovery", action="store_true", help="offer discovery/1 to reader grants")
     mcp.add_argument("--graph", action="store_true", help="offer evidence_paths to an opted-in reader")
-    mcp.add_argument("--profile", help="local grant ID created in the desktop panel")
+    mcp.add_argument("--profile", help="local grant ID from agent setup or gui")
     serve = commands.add_parser("serve", help="serve JSON on IPv4 loopback only")
     serve.add_argument("--port", type=int, default=8765)
     return cli
@@ -145,13 +134,12 @@ def run(args):
     if args.command == "vault":
         from . import vault
         return vault.dispatch(home,args), 0
+    if args.command == "parser-config":
+        from . import parse_usage
+        return parse_usage.configure_parser(home, args), 0
     if args.command == "quota":
         from . import parse_usage
         return parse_usage.dispatch(home, args), 0
-    if args.command == "library":
-        from .library import launch
-        launch(home, args)
-        return None, 0
     if args.command == "enable-graph":
         from .graph_view import enable
         enable(home, args.id)
@@ -176,7 +164,7 @@ def run(args):
     if args.command == "doctor":
         result = doctor(home)
         return result, 0 if result["ok"] else 3
-    if args.command in ("audit-evidence", "audit-report", "edition"):
+    if args.command in ("audit-evidence", "audit-report", "edition", "review-suggestion"):
         from . import audit, report as reports
         check = reports.check if args.command == "audit-report" else audit.check
         from .service import MAX_FRAME, decode
@@ -187,6 +175,14 @@ def run(args):
             request = decode(raw)
         except (ValueError, RecursionError):
             raise SourceError("invalid_arguments") from None
+        if args.command == "review-suggestion":
+            from .suggestions import review
+            if not isinstance(request, dict):
+                raise SourceError("invalid_arguments")
+            try:
+                return review(home, request), 0
+            except (KeyError, TypeError, sqlite3.ProgrammingError):
+                raise SourceError("invalid_arguments") from None
         if args.command == "edition":
             from . import editions
             result = editions.run(home, args.action, request, os.environ.get("WARPBEAM_TOKEN"))
@@ -215,10 +211,6 @@ def run(args):
         params = {k: getattr(args, k) for k in fields if getattr(args, k) is not None}
         body, _, code = Service(home, args.trace).call(args.command, params)
         return body, code
-    if args.command == "lab":
-        from .lab import launch
-        launch(args)
-        return None, 0
     if args.command == "gui":
         from .panel import launch
         launch(home.resolve())

@@ -15,7 +15,7 @@ Before opening a pull request, keep these core invariants in mind:
 ## Local verification
 
 A good first contribution is a minimal counterexample. Try
-`python3 examples/impact.py --check-page` and describe a source change that
+`python3 examples/impact.py` and describe a source change that
 should affect a different set of claims. For a bug report use only synthetic
 examples and follow the [security policy](SECURITY.md) for private reports.
 

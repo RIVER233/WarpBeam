@@ -1,6 +1,6 @@
 # Limitations
 
-See [current MCP scope](../SUPPORT.md) and [optional owner tools](library.md). Scope labels are heuristic. A path can suggest a question, never establish causal or scientific truth.
+See [current MCP scope](../SUPPORT.md) and [library management](library.md). Scope labels are heuristic. A path can suggest a question, never establish causal or scientific truth.
 
 ## Historical 0.1 scope
 
