@@ -1,6 +1,6 @@
 # How WarpBeam keeps citations consistent
 
-[Source contract](source.md) · [Access](access.md) · [Recovery tests](../tests/integration/test_systems.py) · [Run the benchmark](../scripts/systems.py)
+[简体中文](systems.zh-CN.md) · [Source contract](source.md) · [Access](access.md) · [Recovery tests](../tests/integration/test_systems.py) · [Runner](../scripts/reproduce.py) · [Raw samples](benchmarks/mcp1.json)
 
 Consider a team that revises a procedure from quarterly to monthly checks.
 An imported revision must replace the search results, retire the old quote
@@ -42,7 +42,7 @@ identical text still invalidates the former reference. The caller keeps
 the report dependency mapping. A check computes impact on demand within
 one read transaction. It does not update every dependent report at write time.
 
-## Why rc13 changes the access path
+## Why a physical hint can speed up a logical read
 
 The previous insert removed any matching old FTS rows even for a brand
 new document. The document ID column in FTS5 is unindexed. Scanning the
@@ -50,7 +50,7 @@ growing projection for each new key caused quadratic work during initial
 load. The writer already holds the lock and has looked up the head by
 primary key. With no previous head it can skip that delete.
 
-For replacements and restricted lexical searches, the new range gives a
+For replacements and restricted lexical searches, the range gives a
 short list of rows to check. Verify domain, document and revision, then
 recompute the ordered chunk identifier digest before using the range to
 delete or rank. A missing, partial or mismatched range falls back to the
@@ -85,91 +85,64 @@ USE TEMP B-TREE FOR ORDER BY
 
 ## Reproduce the measurements
 
-From a trusted checkout with Python 3.11–3.13 and SQLite FTS5, run
+Use a trusted checkout with Python 3.11–3.13 and SQLite FTS5. No network, parser account or existing library is required. The commands below use temporary homes. The first checks the public examples. The second runs a quick 1,000-document trial. The last reproduces the full workload. Redirect stdout to keep the JSON separate from progress on stderr.
 
 ```sh
-python3 -B scripts/systems.py --sizes 1000 10000 100000 > candidate.json
+python -B examples/evidence.py --check
+python -B scripts/reproduce.py
+python -B scripts/reproduce.py --full > results.json
 ```
 
-The default run uses 1,000 documents. For comparison, use the same script
-against a separate rc12 environment or a verified rc12 wheel.
+The [recorded run](benchmarks/mcp1.json) used `0.2.0rc1+s2.mcp1`, [runtime baseline 377a42a](https://github.com/RIVER233/WarpBeam-MCP/tree/377a42a4516b07c8910b9563a50a1822ff210ba4/src/warpbeam), on Ubuntu under WSL, Linux temporary storage, Core i7-14700F, CPython 3.12.3 and SQLite 3.45.1. The writer reported `journal_mode=delete`, `synchronous=2` and 4,096-byte pages. Use the checkout containing the runner and JSON together. The runtime stayed unchanged.
+
+Compare `version` and `source_sha256` first. The [runner](../scripts/reproduce.py) hashes normalized Python sources under `src/warpbeam` in path order. Check `passed` and compare `read_sha256` at each size. That digest covers one full search response for each grant width, including rank, text, reference and snapshot. All three runs agreed per size. `explain` contains the SQL and full plan. `runs` and `races` hold individual samples. Expect timer values, plans and thread schedules to vary.
+
+## When the visible corpus grows
+
+Each cell is the median of three independent per-run statistics, without pooling samples. All latencies are milliseconds. Only the scoped search column reports p50 / p95 / p99. The other latencies are p50.
+
+| Documents | Load docs/s | DB bytes | Search 128 | Domain | Replace | Audit 64 | 64 affected claims |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 15,955.6 | 987,136 | 1.7416 / 2.2156 / 2.9264 | 3.6538 | 3.3035 | 2.5290 | 1.0381 |
+| 10,000 | 13,432.6 | 9,379,840 | 1.8541 / 2.0204 / 2.6605 | 40.3497 | 3.9397 | 2.3990 | 0.9053 |
+| 100,000 | 15,468.2 | 94,171,136 | 1.8238 / 2.2567 / 3.2047 | 400.8553 | 2.6301 | 2.2451 | 0.9877 |
+
+The strongest signal is the cost of a wider grant. Between 1,000 and 100,000 documents the full-domain median rose from 3.65 to 400.86 ms while the 128-document median stayed under 2 ms. Check scoped-copy work and snapshot hashing before tuning the final match. These measurements do not isolate either cost. Size grants for the data a reader needs. Benchmark domain readers separately.
+
+### What the timer includes
+
+- **Load.** [Workload source](../scripts/systems.py) creates one fictional paragraph per document, 250 events per transaction through `apply_locked`. One load per size includes construction, hashing, extraction, indexing and commit. It excludes reading files. File size is measured before grants and updates.
+- **Search.** Use `Service.agent_call` and a unique ID near the end of the corpus. Each timed call checks the expected reference. Each round samples 100 searches with 128 permitted documents, 10 with eight and five across the whole domain. The 128 refers to accessible documents, with one hit per query.
+- **Update and review.** Eleven replacements read pre-staged files and commit individually. Each audit checks 1, 8, 32 or 64 distinct references under the 128 grant. The report check fixes two references and 64 claims, varying direct dependents of a stale reference from 1 to 8, 32 and 64. Ten samples per condition.
+- **Sampling.** One warm-up per timed operation after load, then nearest-rank percentiles. Timings include connection setup and in-call checks. Tail estimates have only 100 observations per round. The page cache is uncontrolled. This single-host test excludes MCP startup, parsing services, long PDFs and inference. It provides no estimate of relevance or discovery quality.
+
+## Concurrent reads and recovery
+
+Each of three rounds races 25 updates against one reader and 25 against four readers on independent connections in a 128-document library. A barrier starts each race. Every read checks old, proposed and control references in one audit. Exactly one of the changing references must be stale and the control must remain current.
+
+**Observed** across 375 racing reads, 374 saw the old state and one saw the new state. All 150 additional post-commit checks saw the new state. Scheduling strongly favored the old state. This covers the observed interleavings only.
+
+Run the [six systems tests](../tests/integration/test_systems.py) and [three vault tests](../tests/test_vault.py) separately on Linux to inspect failures. The runner includes both groups and records successful test names.
 
 ```sh
-PYTHONPATH="$RC12_WHEEL" python3 -B scripts/systems.py --installed --sizes 1000 10000 > baseline.json
+PYTHONPATH=src python -B -m unittest discover -s tests/integration -p test_systems.py -v
+PYTHONPATH=src python -B -m unittest discover -s tests -p test_vault.py -v
 ```
 
-Check the recorded version and compare `read_sha256` at each shared size.
-It covers a representative full response in each scope including snapshot,
-score, reference and text. Every timed search also checks its expected
-reference. The [rc12 samples](benchmarks/rc12.json) and
-[rc13 samples](benchmarks/rc13.json) were collected locally under Linux
-on WSL, Core i7-14700F, CPython 3.12.3, SQLite 3.45.1, default journaling.
-Shared sizes matched. Each corpus has one short fictional procedure per
-document. Queries use unique identifiers near the end of the corpus.
-
-| Documents | Version | Load docs/s | Database bytes | Search 128 p50 / p95 / p99 ms | Domain p50 ms | Replace p50 ms |
-| ---: | --- | ---: | ---: | --- | ---: | ---: |
-| 1,000 | rc12 | 6,444 | 954,368 | 1.86 / 2.17 / 2.64 | 3.15 | 2.44 |
-| 1,000 | rc13 | 17,290 | 987,136 | 1.68 / 2.71 / 3.02 | 3.24 | 2.33 |
-| 10,000 | rc12 | 804 | 9,043,968 | 12.16 / 16.93 / 19.82 | 35.85 | 4.97 |
-| 10,000 | rc13 | 19,392 | 9,379,840 | 1.57 / 2.39 / 2.54 | 33.50 | 2.59 |
-| 100,000 | rc13 | 17,406 | 94,171,136 | 1.85 / 4.46 / 5.40 | 407.15 | 3.14 |
-
-The 1,000-document tail latency and domain median increased in this run.
-The 10,000-document file grew by about 3.7%. The previous version was
-only measured through 10,000 because of its initial load cost.
-
-| Documents | Version | Search 8 | Audit 1 | Audit 8 | Audit 32 | Audit 64 | Recheck 64 affected claims |
-| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1,000 | rc12 | 1.63 | 1.16 | 2.51 | 7.09 | 13.05 | 1.29 |
-| 1,000 | rc13 | 0.78 | 0.70 | 0.85 | 1.38 | 2.08 | 0.86 |
-| 10,000 | rc12 | 14.58 | 7.41 | 23.76 | 79.18 | 151.55 | 8.48 |
-| 10,000 | rc13 | 0.75 | 0.66 | 0.84 | 1.30 | 2.04 | 0.86 |
-| 100,000 | rc13 | 0.76 | 0.81 | 1.01 | 1.54 | 2.28 | 1.01 |
-
-All entries in the second table are median milliseconds. Search 8 and
-Search 128 name document allowlist sizes. Audits check distinct citations
-within the 128 grant. Claim tests hold two references and 64 statements
-fixed, varying the affected subset across 1, 8, 32 and 64. They test direct
-dependencies only. The raw samples include every case.
-
-- Loading uses the internal writer with 250 events per transaction,
-  including event construction, hashing, extraction, indexing and commit.
-  It excludes external file reads and process startup. Replacement uses
-  the single-document ingest API with on-disk input and a separate commit.
-- Each operation gets one warm-up. Timed samples include connection setup
-  and correctness checks. Nearest-rank percentiles use 100 search samples
-  at width 128. Other medians use five domain searches, eleven replacements
-  or ten samples per condition. One load per size. No cold-cache guarantee.
-- These are single-machine observations. Different hardware, long PDFs,
-  frequent terms and shared workloads can change the results substantially.
-  The benchmark measures storage and retrieval mechanics. Discovery quality
-  requires an independent labeled workload.
-
-## Concurrency and failure probes
-
-The script also runs 25 updates with one reader and 25 with four readers,
-using independent connections and a barrier before each update. Each read
-checks old, proposed and unaffected references together. Exactly one of
-the first two must be stale. The control must remain current. On rc13,
-124 reads observed the before state and one the after state. All 50
-post-commit checks observed the new revision. This schedule validates
-observed outcomes only. It cannot cover every thread interleaving.
-
-Run the focused recovery suite on Linux with
-
-```sh
-PYTHONPATH=src python3 -B -m unittest discover -s tests/integration -p test_systems.py -v
-```
-
-| Fault or race | Expected observable result |
+| Injection | Observed after reopening or retry |
 | --- | --- |
-| Two managers update the same base revision | One winner and one conflict. The winning text resolves. |
-| Worker exits after clearing FTS or after indexing before commit | Reopen into the old state. The extra dirty rows are absent. |
-| Worker exits after commit before acknowledgement | New state survives. An identical retry is a duplicate. |
-| Page limit forces SQLite FULL during replacement | Old index and head survive. A fresh retry can commit. |
-| Missing or incorrect physical hints | Same scoped ranking and references. Unrelated passages survive replacement. |
+| `os._exit(81)` after clearing FTS, or `82` after staging the replacement and extra dirty pages before commit | Revision 1 remained searchable by `quarterly`. The prior reference resolved. No `monthly` or spill hits. |
+| `os._exit(83)` after commit before acknowledgement | Only `monthly` matched the rule. The earlier reference was stale. Replaying revision 2 returned `duplicate` and revision 1 was rejected. |
+| Cap `max_page_count` at the current size, then grow the document | `SQLITE_FULL` rolled back the write. The old index and head survived. A fresh revision 2 write succeeded. |
+| Two managers race on `expected_revision=1` | One 200, one 409. The indexed text belonged to the winner. |
+| Missing, partial or wrong ranges, reused rowids | Scoped ranks and references matched the scan. A damaged hint could not erase a neighbor. |
+| Alter a snapshot, restore over an existing home, or restore into a fresh home | Digest mismatch left no destination. Overwrite was refused. A fresh restore revoked grants and left the original grant intact. The test parser secret was absent from the exported settings. |
+| Rename, rescan, edit, rescan and delete the source | The move preserved identity. The edit reused a pending item until approval. The missing file left revision 2 in place. |
 
-The recovery checks include database integrity and FTS integrity commands.
-These tests terminate a worker process and impose a database page budget.
-They do not simulate a power failure, damaged media or a full host filesystem.
+The exit and page-budget tests check `PRAGMA integrity_check`, the FTS5 `integrity-check` command, search results and the old citation. A worker exit and a database page limit leave power loss, storage hardware faults and actual filesystem exhaustion untested.
+
+## Public material and comparison boundaries
+
+[Case results](benchmarks/evidence.json) come from [public edition excerpts](../examples/public_editions.py), [reviewed OAuth links](../tests/rfc_fixture.py) and a [simulated withdrawal](../src/warpbeam/report_demo.py). The [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html) example compares eight old passages. Four changed, POST moved verbatim, the request line was outside the registered scope and two registry passages had no match in the selected excerpts. An unmatched excerpt leaves the question open. Section numbers can also trigger the numeric flag.
+
+[rc12](benchmarks/rc12.json) and [rc13](benchmarks/rc13.json) are historical single-run samples. The [0.1 evaluation](benchmark.md) used a separate harness. None enter this table.

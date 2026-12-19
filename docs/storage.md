@@ -1,6 +1,6 @@
-# Storage contract · 0.2.0a7
+# Storage contract
 
-[中文](storage.zh-CN.md) · [Protocol](../src/warpbeam/storage.py) · [Conformance tests](../tests/test_storage_contract.py)
+[Query plans and recovery](systems.md) · [中文](storage.zh-CN.md) · [Protocol](../src/warpbeam/storage.py) · [Conformance tests](../tests/test_storage_contract.py)
 
 SQLite is the only production backend. The protocol covers owner operations on source revisions. The SDK writes bytes and withdrawals through this boundary. Readers still require grants. The service, graph, review and vector projection use SQLite transactions directly. There is no generic DSN or remote switch.
 

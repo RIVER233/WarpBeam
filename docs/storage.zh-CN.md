@@ -1,6 +1,6 @@
-# 存储接口与适配验收 · 0.2.0a7
+# 存储接口与适配验收
 
-[English](storage.md) · [接口](../src/warpbeam/storage.py) · [共用测试](../tests/test_storage_contract.py)
+[查询计划与故障恢复](systems.zh-CN.md) · [English](storage.md) · [接口](../src/warpbeam/storage.py) · [共用测试](../tests/test_storage_contract.py)
 
 当前生产实现仅有 SQLite。SourceBackend 定义所有者的资料版本操作。SDK 的写入与撤回已经经过该接口。授权读取、图、复核和向量投影仍有 SQLite 专用事务，暂不支持通过连接串切换数据库。
 

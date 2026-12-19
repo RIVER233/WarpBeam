@@ -9,7 +9,8 @@ include .gitattributes
 include scripts/check.py ci.lock ci-pdf.lock
 
 include examples/editions.py examples/public_editions.py examples/sdk_quickstart.py examples/local_rerank.py examples/impact.py examples/check_report.py
-include scripts/systems.py
+include scripts/systems.py scripts/reproduce.py examples/evidence.py
+include docs/benchmarks/mcp1.json docs/benchmarks/evidence.json
 include docs/benchmarks/rc12.json docs/benchmarks/rc13.json
 include examples/bge_local.py
 include skills/warpbeam-canvas/SKILL.md

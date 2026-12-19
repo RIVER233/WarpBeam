@@ -1,5 +1,7 @@
 # Historical benchmark · 0.1.0
 
+> For the MCP preview see [reproducible database experiments](systems.md) and [public cases](benchmarks/evidence.json). The historical comparisons below have a different workload and measurement boundary.
+
 This report uses selected excerpts and owner-supplied edition metadata. The 69 decisions include 27 observations of nine RAG sentences across three states. Some labels are derived from exact text differences. The scope check covers two unauthorized calls. Ablations include simulated changes to review policy. The latency units differ by implementation (batch comparison, path history or single key). The historical 1.32 ms SDK run used rc15. The 0.1.0 repeat measured 1.08 ms. The separate evaluation harness is not bundled here. These figures do not evaluate 0.2 graph discovery.
 
 To test edition tracking, revision binding and permission isolation outside development fixtures, `0.1.0` (introduced in `0.1.0rc15`) was evaluated on a fresh, disjoint set of **13 public documents** across **4 document families** (none used during `rc1–rc14` development):

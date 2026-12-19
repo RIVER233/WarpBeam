@@ -1,21 +1,26 @@
 # WarpBeam in diagrams
 
-## Product direction and implementation boundary
+[Storage contract](storage.md) · [Query plan and recovery](systems.md) · [数据库实验](systems.zh-CN.md)
 
-Researchers should be able to trace a prediction through its assumptions to the documents that motivated it. The local journal implements this workflow experimentally. [Report checks](reports.md) can also use a caller-supplied mapping independently. The request and transaction diagrams below describe the existing core.
+## What persists across conversations
 
 ```mermaid
 flowchart LR
-    A[Files and records] --> B[Private staging and owner review]
-    B --> C[Revisioned evidence]
-    C --> D[Scoped links and claims]
-    D --> E[Hypothesis and test plan]
-    R[Versioned rules] --> E
-    E --> F[Independent observations]
-    F --> B
+    F[Source files] --> P[Stage and review]
+    P --> D[(SQLite heads and FTS5)]
+    D --> S[Scoped evidence reads]
+    S --> A[Agent in your client]
+    A -->|Propose quoted links| R[Review]
+    R --> G[Reviewed links]
+    G --> S
+    A -->|Claim dependencies| C[Report audit]
+    D --> C
+    C --> A
 ```
 
-The trusted source interface currently publishes directly. The [local graph experiment (中文)](graph-v1.zh-CN.md) adds reviewed links and two-hop reads. [User ETL (中文)](import-quality.zh-CN.md) includes an [owner CLI prototype (中文)](import-owner.zh-CN.md) for preflight, review and guarded publication. [Decision 008 (中文)](decisions/008-discovery.md) separates observations, researcher-supplied assumptions and predictions. External tools supply tests and candidate interpretations. A hypothesis cannot serve as its own evidence.
+The client owns the conversation, graph rendering and report. WarpBeam checks access, resolves revision-bound references and returns structured evidence. An [audit](reports.md) receives the direct dependencies to check. An [edition comparison](editions.md) uses a pinned report and an explicit replacement scope. Reviewed links require visible endpoints. Matching a quote alone cannot validate an inference.
+
+The trusted source interface can publish directly. For user files, see [staging and review](library.md). For an executable example, [follow OAuth citations through a backup and restore](../examples/evidence.py).
 
 ## How a request reaches evidence
 

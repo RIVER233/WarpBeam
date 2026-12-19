@@ -1,67 +1,80 @@
 # WarpBeam MCP
 
-[English](README.md) · [文档索引](docs/index.md) · [安全边界](SECURITY.md) · [Apache-2.0](LICENSE)
+[English](README.md) · [安装与授权](docs/setup.zh-CN.md) · [数据库实验](docs/systems.zh-CN.md) · [文档](docs/index.md) · [Apache-2.0](LICENSE) · [![自动测试](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml)
 
-[![自动测试](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml)
+**先锚定证据，再编织联系。**
 
-**让多个 Agent 共享本地资料库，每条引用都能回到对应版本的原文。** WarpBeam 用 SQLite 保存资料、版本和证据，通过同一个 MCP 服务按授权开放工具。对话、画图和撰写报告由你正在用的客户端完成。
+论文出了新版。上个月写的报告，**哪些结论需要重新核对？**
 
-> “画出这几篇论文的关系，待核实的边用虚线。展开中间那个节点，再把第二条边对应的原文给我看。”
+WarpBeam 是给 AI Agent 用的本地证据数据库。它用 SQLite 保存资料和版本信息，把引用固定到具体版本的原文段落。多个客户端通过同一个 MCP 服务，按各自权限查证、追踪关系、复核报告。你继续在熟悉的对话框里工作。
 
-Agent 调用 `evidence_paths`，传入 `canvas: true`，用返回的节点和连线在对话里画图，再用 `resolve` 追溯引用。新论文还没有已审关系时，Agent 可以用 `preview_relations` 核对候选关系的逐字引文。**引文匹配不代表推断成立。** 原文改版后，旧引用会提示失效，避免悄悄换成新版内容。
+## 从一个改动看起
 
-## 直接让 Agent 部署
+假设你的报告引用了 BERT 摘要里的 GLUE 分数。把 [v1](https://arxiv.org/abs/1810.04805v1) 换成 [v2](https://arxiv.org/abs/1810.04805v2)，用仓库里的五句摘要重放，得到这份复核清单。
 
-> 请从 https://github.com/RIVER233/WarpBeam-MCP 安装 WarpBeam，使用独立的 Python 环境，在仓库外建私有资料库。先为当前客户端配置只读权限，列出可用工具，用 list_documents 验证连接。不要上传资料或启用付费解析。
+| 原引用 | 逐句对照 | 复核顺序 |
+| --- | --- | --- |
+| 第 5 句，实验结果 | GLUE 从 **80.4%** 变为 **80.5%**，触发数字变动标记 | 优先查新版原句 |
+| 第 2、3 句，训练和微调 | 措辞有变 | 优先复核 |
+| 第 1、4 句 | 逐字相同 | 核对新锚点 |
 
-负责部署的 Agent 需要可信的本地命令执行权限。只能调用 MCP 的客户端，首次接入需要由可信宿主完成。
+旧引用不会自动指向新版。Agent 提供结论与引用的对应表，WarpBeam 找出受影响的结论。是否改写报告由你决定。
 
-## 本地试用
-
-准备 Git 和带 SQLite FTS5 的 Python 3.11–3.13，先激活独立虚拟环境。下面从 `main` 安装预览版。`[pdf]` 用于读取 PDF 文字层，纯文本可改用 `python -m pip install .`，无需第三方运行时依赖。
+**离线重放**　准备带 SQLite FTS5 的 Python 3.11–3.13。克隆后直接运行，无需安装依赖、模型或密钥。
 
 ```sh
 git clone https://github.com/RIVER233/WarpBeam-MCP.git
 cd WarpBeam-MCP
-python -m pip install ".[pdf]"
-warpbeam agent guide
-warpbeam --home "$HOME/warpbeam-data" agent setup trial --role reader
+python -B examples/evidence.py
 ```
 
-部署时会实际启动 MCP 探测连接，返回 `profile`、`tools` 和 `stdio`。把 `stdio.command` 与 `stdio.args` 注册到客户端，重新加载后调用 `list_documents`。新库列表为空是正常结果。请保留该虚拟环境。
+[查看实际输出](docs/benchmarks/evidence.json) · [检查样例代码](examples/evidence.py) · 加 `--check` 可逐项比对保存的结果。样例使用临时库、公开摘录和预先声明的版次关系与范围。
 
-**接入 Codex** 时，可用下方命令替换上面的最后一行。它会写入指定的配置文件，请先核对你的 Codex 配置路径。
+## 发现遗漏的联系，追踪依据的变化
+
+> “从 Authorization Grant 出发画两跳关系。展开 Access Token，为什么两条边对持有证明的说法不同？把各自的原句给我看。”
+
+```mermaid
+flowchart LR
+    A["Authorization Grant"] -->|"RFC 6749"| B["Access Token"]
+    B -->|"RFC 6750 · Bearer 无需证明"| C["Proof-of-Possession"]
+    B -->|"RFC 9700 · DPoP 使用证明"| C
+```
+
+两条路径对应不同条件。可以从 [OAuth 2.0](https://www.rfc-editor.org/rfc/rfc6749.html) 分别查到 [Bearer](https://www.rfc-editor.org/rfc/rfc6750.html) 和 [DPoP](https://www.rfc-editor.org/rfc/rfc9700.html) 的依据。样例预置已复核的关系，[HTTP 语法里的 token](https://www.rfc-editor.org/rfc/rfc9110.html) 没有因同名而连进来。
+
+- **切换读者**　每次调用都启动新的 stdio MCP 进程。`evidence_paths` 返回两条路径，读者无权看 RFC 6750 时只返回一条。Agent 用 `canvas: true` 获取节点和边，在对话里画图，用 `resolve` 逐条核对引文。
+- **换机器**　把快照恢复到新目录，继承的有效授权为 **0**。重新授权后，`audit_evidence` 核对的 **3 条原引用全部有效**。
+- **撤回后重新发布**　另一个模拟案例中，3 条引用支撑 4 项结论。撤回南广场记录后，南广场和两地对比这 2 项待复核。即使重新发布相同字节，仍需重新引用新版。直接恢复原快照会保留版本身份。
+
+[图谱调用约定](docs/canvas.zh-CN.md) · [标准换版与部分替代](docs/editions.zh-CN.md) · [报告依赖](docs/reports.md)
+
+## 什么时候值得部署
+
+偶尔读几份固定资料，直接交给 Agent 就够了。经常更新文档、跨客户端复用成果，或需要回答“当时依据哪一版”时，持久的共享库才显出价值。
+
+> 请从 https://github.com/RIVER233/WarpBeam-MCP 安装到独立 Python 环境，在仓库外建私有库。先给当前客户端只读权限，列出工具并调用 list_documents 验证。不要上传资料或启用付费解析。
+
+让有本地命令权限的可信 Agent 完成首次部署。默认读者能查看整个资料域及以后新增的文档，单篇分享请用文档白名单。新库 MinerU 额度默认为零，相同资料域、文件内容和解析配置可复用缓存。能直接读库或执行所有者命令的进程可绕过 MCP 授权。
+
+[Codex、DSH 与首次入库](docs/setup.zh-CN.md) · [安装、配置与权限入口](docs/desktop.md) · [备份与日常管理](docs/library.zh-CN.md) · [解析缓存与额度](docs/document-quality.md) · [安全边界](SECURITY.md)
+
+## 数据库开发者可以验证什么
+
+一次 `BEGIN IMMEDIATE` 事务更新版本头、FTS5 段落和索引摘要。引用绑定逻辑身份与内容摘要，物理 rowid 范围只用于加速。授权范围影响 BM25 的统计语料，也直接影响延迟。
+
+| 0.2.0rc1+s2.mcp1 · 合成短文档数 | 批量写入，条/秒 | 可读 128 篇，检索 p50 | 全域检索 p50 | 核验 64 条引用 p50 |
+| ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 15,956 | 1.74 ms | 3.65 ms | 2.53 ms |
+| 10,000 | 13,433 | 1.85 ms | 40.35 ms | 2.40 ms |
+| 100,000 | 15,468 | 1.82 ms | 400.86 ms | 2.25 ms |
+
+三轮独立建库，表中取各轮指标的中位数。检索使用唯一编号，计时覆盖进程内服务调用。全域查询要为全部可见文本计算快照并构建临时检索库。长 PDF、OCR、MCP 进程启动和模型推理均未计入。
+
+**故障实测**　写进程在提交前退出，重开仍查到旧版。提交后、应答前退出，新版可查，重复提交返回 `duplicate`。375 次并发读取中未观察到新旧混合，150 次提交后检查均读到新版。
 
 ```sh
-warpbeam --home "$HOME/warpbeam-data" agent setup codex --role reader --codex-config "$HOME/.codex/config.toml"
+python -B scripts/reproduce.py --full > results.json
 ```
 
-**接入 DSH** 时，沿用同一个 `--home`，单独执行 `agent setup dsh --role reader`。用返回的 ID 执行 `agent dsh-patch PROFILE`，在 DSH 应用补丁后实际查一次。若只允许看一篇论文，请改用 `agent connect dsh --domain papers --doc DOC_ID --graph`，避免授予整个资料域的权限。
-
-## 从候选关系到可复查的引文
-
-1. 让只读 Agent 用 `expand_search`、`investigate_evidence` 找原段，再用 `resolve` 核对。
-2. 给需要提交发现的 Agent 单独执行 `agent setup analyst --suggest`。它可通过 `propose_finding` 提交带原句的候选关系。
-3. 仅为可信复核方执行 `agent setup curator --role reviewer`。该角色不能导入、备份或恢复资料。先用 `library_findings` 查待审项，核实两端原文，明确确认编号与决定后再调用 `library_review`。旧授权不会自动获得审批权。
-4. 让读者重新画图。资料改版后，用 `audit_evidence` 检查引文，`audit_report` 找出受影响的结论，`compare_edition` 对比已固定的版次。
-
-[完整工作流](docs/library.zh-CN.md)包含工具参数和旧版迁移说明。
-
-## 按客户端分配权限
-
-| 部署角色 | 可用能力 |
-| --- | --- |
-| `reader`（默认） | 检索、阅读、追溯资料域内的证据，包含以后加入的资料 |
-| `reviewer` | 阅读全域并复核其他 Agent 的关系提案 |
-| `imports` | 额外允许扫描指定目录、暂存改动、发布已复核的资料 |
-| `library` | 还可检查完整性、降低解析额度、管理**覆盖所有资料域的整库快照** |
-
-首次入库可给另一个可信客户端执行 `agent setup intake --role imports`。把一份文本放入返回的 `folder`，让它扫描、暂存并展示变更。确认具体方案后再调用 `library_publish`，随后切回只读客户端检索。
-
-- **授权**　默认资料域为 `papers`，授权默认一小时有效。相同参数重复部署复用有效授权，`--rotate` 用于换发，`agent disconnect PROFILE` 用于撤销。只有显式启用 `--role library --delegate-readers` 的管理端才能通过 MCP 转授单篇只读权限，接收方不能再转授。
-- **解析**　首次部署新库时 MinerU 任务和页数上限均为零。申请付费解析前，先用 `quota status` 检查额度并核对已有成果。详见 [PDF、OCR 与外部解析](docs/document-quality.md)。
-- **迁移**　沿用同一个 `--home`，执行 `agent health`、`vault backup NEW_DIRECTORY` 和 `vault verify BACKUP`。用 `warpbeam --home NEW_HOME agent setup trial --restore BACKUP` 恢复到新位置。快照与原库同样敏感。
-
-**权限边界**　能执行所有者命令或直接访问数据库的进程可以绕过 MCP 授权。不可信客户端需要操作系统级隔离。请勿将密钥、资料和快照提交到 Git。
-
-[论文工具](docs/mcp-paper-schema.md) · [对话内画图](docs/canvas.zh-CN.md) · [配置与权限入口](docs/desktop.md) · [Python SDK](docs/sdk.zh-CN.md) · [支持范围](SUPPORT.md) · [变更记录](CHANGELOG.md)
+[查询计划、分位数与 9 项测试](docs/systems.zh-CN.md) · [逐次计时](docs/benchmarks/mcp1.json) · [架构](docs/architecture.md) · [Python SDK](docs/sdk.zh-CN.md) · [混合检索](docs/projection.zh-CN.md) · [已知限制](docs/limitations.md) · [参与开发](CONTRIBUTING.md)

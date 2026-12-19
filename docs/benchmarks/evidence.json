@@ -1,0 +1,131 @@
+{
+  "abstract_glue": [
+    "80.4%",
+    "80.5%"
+  ],
+  "editions": {
+    "rfc9110": [
+      {
+        "id": "rfc7231-content-type",
+        "change": "changed",
+        "priority": "first",
+        "numbers_changed": false
+      },
+      {
+        "id": "rfc7231-get",
+        "change": "changed",
+        "priority": "first",
+        "numbers_changed": true
+      },
+      {
+        "id": "rfc7231-head",
+        "change": "changed",
+        "priority": "first",
+        "numbers_changed": true
+      },
+      {
+        "id": "rfc7231-post",
+        "change": "moved",
+        "priority": "verify",
+        "numbers_changed": false
+      },
+      {
+        "id": "rfc7230-request-line",
+        "change": "none",
+        "priority": "ok",
+        "numbers_changed": false
+      },
+      {
+        "id": "rfc7230-head-length",
+        "change": "changed",
+        "priority": "first",
+        "numbers_changed": true
+      },
+      {
+        "id": "rfc3864-permanent",
+        "change": "unmatched",
+        "priority": "first",
+        "numbers_changed": false
+      },
+      {
+        "id": "rfc3864-provisional",
+        "change": "unmatched",
+        "priority": "first",
+        "numbers_changed": false
+      }
+    ],
+    "bert": [
+      {
+        "id": "bert-s0",
+        "change": "identical",
+        "priority": "verify",
+        "numbers_changed": false
+      },
+      {
+        "id": "bert-s1",
+        "change": "changed",
+        "priority": "first",
+        "numbers_changed": false
+      },
+      {
+        "id": "bert-s2",
+        "change": "changed",
+        "priority": "first",
+        "numbers_changed": false
+      },
+      {
+        "id": "bert-s3",
+        "change": "identical",
+        "priority": "verify",
+        "numbers_changed": false
+      },
+      {
+        "id": "bert-s4",
+        "change": "changed",
+        "priority": "first",
+        "numbers_changed": true
+      }
+    ]
+  },
+  "oauth": {
+    "full_routes": 2,
+    "routes_without_rfc6750": 1,
+    "expanded": "Access Token",
+    "checked_sources": 3,
+    "restored": 3,
+    "inherited_active_grants": 0
+  },
+  "synthetic": {
+    "references": 3,
+    "claims": 4,
+    "steps": [
+      {
+        "event": "cited",
+        "review": [],
+        "current": 4
+      },
+      {
+        "event": "withdraw_south",
+        "review": [
+          "south",
+          "both"
+        ],
+        "current": 2
+      },
+      {
+        "event": "restore_same_bytes",
+        "review": [
+          "south",
+          "both"
+        ],
+        "current": 2
+      },
+      {
+        "event": "cite_new_revision",
+        "review": [],
+        "current": 4
+      }
+    ],
+    "revoked": true
+  }
+}

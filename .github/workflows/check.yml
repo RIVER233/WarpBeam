@@ -41,6 +41,10 @@ jobs:
                 ./.venv/bin/python -B examples/impact.py
                 ./.venv/bin/python -B examples/editions.py
                 ./.venv/bin/python -B examples/public_editions.py
+                ./.venv/bin/python -B examples/evidence.py --check
+                if [ ${{ matrix.python }} = 3.12 ]; then
+                  ./.venv/bin/python -B scripts/reproduce.py > /dev/null
+                fi
                 PYTHONPATH=src ./.venv/bin/python -B examples/sdk_quickstart.py
                 ./.venv/bin/python scripts/verify_dist.py
               fi

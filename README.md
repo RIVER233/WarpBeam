@@ -1,67 +1,80 @@
 # WarpBeam MCP
 
-[简体中文](README.zh-CN.md) · [Guides](docs/index.md) · [Security](SECURITY.md) · [Apache-2.0](LICENSE)
+[简体中文](README.zh-CN.md) · [Setup](docs/setup.md) · [Database experiments](docs/systems.md) · [Guides](docs/index.md) · [Apache-2.0](LICENSE) · [![CI](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml)
 
-[![CI](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml)
+**Anchor evidence first. Weave links second.**
 
-**Give your agents a shared local library and citations you can check.** WarpBeam stores sources, revisions and evidence in SQLite. One MCP server exposes tools according to each agent’s grant. Your chat client handles the conversation, diagrams and reports.
+A paper you cited just changed. **Which claims in last month’s report need another look?**
 
-> “Show how these papers connect. Mark unreviewed links with dashed lines. Expand the middle node, then show the exact passage behind the second link.”
+WarpBeam is a local-first, version-aware evidence database for AI agents. It stores sources and revision metadata in SQLite and binds each citation to a passage in a specific revision. Multiple clients use one MCP server to trace links and check reports, each with its own permissions. You keep working in the chat you already use.
 
-The agent can query `evidence_paths` with `canvas: true`, draw the returned nodes and links in chat, and call `resolve` on a citation. With no reviewed links, `preview_relations` checks proposed quotes against the source. A matching quote verifies the text, **not the inference**. A superseded citation fails instead of silently pointing at the new text.
+## Start with one changed number
 
-## Ask a trusted agent to install it
+Suppose your report cites the GLUE score in the BERT abstract. Replay the five sentences from [v1](https://arxiv.org/abs/1810.04805v1) against [v2](https://arxiv.org/abs/1810.04805v2). Here’s the review list.
 
-> Install https://github.com/RIVER233/WarpBeam-MCP in a dedicated Python environment. Create a private library outside the checkout. Start with a read-only profile for this client. Show the tools and verify the connection with list_documents. Leave uploads and paid parsing disabled.
+| Original citation | What changed | Review |
+| --- | --- | --- |
+| Sentence 5, results | GLUE went from **80.4%** to **80.5%**. The numeric flag fires. | Check the new figures first |
+| Sentences 2 and 3, training and fine-tuning | Wording changed | High priority |
+| Sentences 1 and 4 | Exact text match | Verify the new anchors |
 
-The installing agent needs local command access. A client limited to MCP tools needs a trusted launcher to set up the connection first.
+Old citations never silently switch to the latest text. Your agent supplies the mapping from claims to citations. WarpBeam identifies affected claims. You decide whether the conclusions still hold.
 
-## Try it locally
-
-Use Git and Python 3.11–3.13 with SQLite FTS5 in an activated virtual environment. This installs the preview from `main`. Add `[pdf]` for local PDF text extraction. The text core has no third-party runtime dependencies.
+**Replay offline** with Python 3.11–3.13 and SQLite FTS5. The checkout has everything you need. No package install, model or API key required.
 
 ```sh
 git clone https://github.com/RIVER233/WarpBeam-MCP.git
 cd WarpBeam-MCP
-python -m pip install ".[pdf]"
-warpbeam agent guide
-warpbeam --home "$HOME/warpbeam-data" agent setup trial --role reader
+python -B examples/evidence.py
 ```
 
-Setup starts a test MCP session and returns `profile`, `tools` and `stdio`. Register `stdio.command` and `stdio.args` in the client. Reload it and ask for `list_documents`. A new library is empty. Keep the virtual environment in place.
+[Inspect the output](docs/benchmarks/evidence.json) · [Read the example](examples/evidence.py) · Add `--check` to compare your results with the published JSON. The replay uses temporary libraries, public excerpts and explicitly registered edition relationships and scope.
 
-**For Codex**, use this setup command **instead of** the trial command to register the server in the specified config. Check your actual config path first.
+## Discover what you missed. Know when it changes.
+
+> “Draw two hops from Authorization Grant. Expand Access Token. Why do the two links disagree about proof of possession? Show me the passage behind each one.”
+
+```mermaid
+flowchart LR
+    A["Authorization Grant"] -->|"RFC 6749"| B["Access Token"]
+    B -->|"RFC 6750 · Bearer requires no proof"| C["Proof-of-Possession"]
+    B -->|"RFC 9700 · DPoP uses proof"| C
+```
+
+The conditions differ. Follow [OAuth 2.0](https://www.rfc-editor.org/rfc/rfc6749.html) to the passages about [Bearer](https://www.rfc-editor.org/rfc/rfc6750.html) and [DPoP](https://www.rfc-editor.org/rfc/rfc9700.html). The example seeds reviewed links. The unrelated [HTTP syntax token](https://www.rfc-editor.org/rfc/rfc9110.html) stays out of the graph.
+
+- **Switch readers.** Each call starts a fresh stdio MCP process. `evidence_paths` returns two routes. A reader without RFC 6750 sees one. The agent requests nodes and links with `canvas: true`, draws them in chat and checks each quote with `resolve`.
+- **Move the library.** Restoring a snapshot into a new directory carries over **zero active grants**. With a fresh grant, `audit_evidence` confirms **all three original citations** are current.
+- **Withdraw and republish.** In a separate simulation, three citations support four claims. Withdrawing the south plaza observation flags two claims, the southern result and the comparison. Republishing identical bytes still requires citing the new revision. Restoring the original snapshot preserves revision identity.
+
+[Graph calls](docs/canvas.zh-CN.md) · [Partial replacements in standards](docs/editions.md) · [Report dependencies](docs/reports.md)
+
+## When to deploy
+
+For a handful of static documents, attaching them to a chat may be enough. A persistent shared library earns its keep when sources change, several agents reuse the same work, or someone asks which edition supported a decision.
+
+> Install https://github.com/RIVER233/WarpBeam-MCP in a dedicated Python environment. Create a private library outside the checkout. Give this client read-only access, list its tools and verify the connection with list_documents. Leave uploads and paid parsing disabled.
+
+First setup requires a trusted agent with local command access. A default reader can see the whole domain, including future documents. Use a document allowlist for narrower access. New libraries default to zero MinerU quota. Matching domain, file content and parser configuration can reuse cached results. Owner shell or direct database access can bypass MCP grants.
+
+[Codex, DSH and first import](docs/setup.md) · [Settings and permissions](docs/desktop.md) · [Backups and administration](docs/library.md) · [Parser cache and quota](docs/document-quality.md) · [Security](SECURITY.md)
+
+## For database developers
+
+One `BEGIN IMMEDIATE` transaction updates the head, FTS5 passages and index digest. Citations bind logical identity and content hashes. Physical rowid ranges are acceleration hints. The grant determines the corpus for BM25 statistics, which directly affects latency.
+
+| 0.2.0rc1+s2.mcp1 · synthetic short documents | Batch load, docs/s | Search 128 allowed, p50 | Search entire domain, p50 | Audit 64 citations, p50 |
+| ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 15,956 | 1.74 ms | 3.65 ms | 2.53 ms |
+| 10,000 | 13,433 | 1.85 ms | 40.35 ms | 2.40 ms |
+| 100,000 | 15,468 | 1.82 ms | 400.86 ms | 2.25 ms |
+
+Each cell is the median of three fresh runs. Searches use unique IDs through the in-process service. Domain-wide queries hash the visible snapshot and build a temporary search corpus across the whole domain. Timings exclude long PDFs, OCR, MCP startup and model calls.
+
+**Fault results.** Exiting before commit left the old revision searchable on reopen. Exiting after commit but before acknowledgement preserved the new revision. An identical retry returned `duplicate`. We observed no mixed snapshots in 375 racing reads. All 150 post-commit checks saw the new revision.
 
 ```sh
-warpbeam --home "$HOME/warpbeam-data" agent setup codex --role reader --codex-config "$HOME/.codex/config.toml"
+python -B scripts/reproduce.py --full > results.json
 ```
 
-**For DSH**, give it a separate profile. Run `agent setup dsh --role reader` with the same home, then `agent dsh-patch PROFILE` using its returned ID. Apply the patch in DSH and test a real query. For just one document use `agent connect dsh --domain papers --doc DOC_ID --graph` **instead of** domain-wide setup.
-
-## From a proposed link to a checked citation
-
-1. Ask a reader to use `expand_search` and `investigate_evidence` to locate passages. Use `resolve` to see the original text.
-2. To submit quoted findings, create a separate profile with `agent setup analyst --suggest`. Its `propose_finding` calls queue a draft.
-3. Only a trusted reviewer should get `agent setup curator --role reviewer`. This role has no import, backup or restoration tools. Inspect `library_findings`, check both sources and confirm the ID and decision before calling `library_review`. Old profiles gain no approval rights.
-4. Ask the reader to redraw the graph. After revisions, use `audit_evidence` for citations, `audit_report` for affected claims and `compare_edition` for a pinned edition.
-
-See the [MCP workflow](docs/library.md) for concrete arguments and migration from the retired browser commands.
-
-## Choose what each client can do
-
-| Setup role | Access |
-| --- | --- |
-| `reader` (default) | Search, read and trace evidence in the domain, including future documents. |
-| `reviewer` | Read the domain and decide another agent’s proposed findings. |
-| `imports` | Also scan an inbox, stage changes and publish reviewed documents. |
-| `library` | Also check integrity, lower parsing limits and manage **whole-library** snapshots across domains. |
-
-For a first import, set up a separate trusted client with `agent setup intake --role imports`. Place a text file in the returned `folder`. Ask that client to scan, stage and show the proposed changes. Approve the specific plan before `library_publish`. Then search from the reader.
-
-- **Access** — The default domain is `papers`. Profiles last one hour by default. Repeat identical setup to reuse an active profile. Use `--rotate` to replace it. `agent disconnect PROFILE` revokes it. Only explicitly enabled `--role library --delegate-readers` profiles can delegate one-document readers through MCP.
-- **Parsing** — New setup defaults to zero MinerU jobs and pages. Check `quota status` and existing results before any paid request. [PDF and OCR options](docs/document-quality.md) include external services.
-- **Recovery** — Run `agent health`, `vault backup NEW_DIRECTORY` and `vault verify BACKUP` with the same `--home`. Restore to a new location with `warpbeam --home NEW_HOME agent setup trial --restore BACKUP`. Protect snapshots like the original library.
-
-**Trust boundary** — Anyone with owner shell access or direct access to the database can bypass MCP grants. Isolate untrusted clients at the OS level. Keep secrets, documents and snapshots out of Git.
-
-[Paper tools](docs/mcp-paper-schema.md) · [In-chat graphs](docs/canvas.zh-CN.md) · [Setup and permissions](docs/desktop.md) · [Python SDK](docs/sdk.md) · [Support](SUPPORT.md) · [Changes](CHANGELOG.md)
+[Query plan, percentiles and nine tests](docs/systems.md) · [Raw timings](docs/benchmarks/mcp1.json) · [Architecture](docs/architecture.md) · [Python SDK](docs/sdk.md) · [Hybrid retrieval](docs/projection.md) · [Known limits](docs/limitations.md) · [Contribute](CONTRIBUTING.md)
