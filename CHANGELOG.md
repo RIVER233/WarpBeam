@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0rc2 · 2026-12-21
+
+- Revisit a delivered claim with a pinned vault, portable knowledge record and optional graph review versions. Identify changed evidence and affected dependent claims.
+- Opt into a publication journal for a managed domain. Export a snapshot-relative delta and replay a chosen position into a fresh, paused library. See [scope and retention](docs/guides/history.md).
+- Use scoped evidence notebooks across sessions, check derived resources, and query authorized passages and blocks through MCP. Recheck external leads against local originals.
+- **Upgrade from RC1** — Browser workbenches have retired. Use the [agent workflow](docs/guides/library.md) and the setup panel. Back up the private library and client configuration before changing versions. Validate a separate copy and issue fresh grants after restore. [Installation and recovery](docs/setup.md) · [安装与恢复](docs/setup.zh-CN.md).
+
 ## Agent workflows · 0.2.0rc1+s2.mcp1
 
 - Retired the library, lab, project and review browser interfaces, their demo pages and browser tests. The remaining setup panel configures agents, grants and document parsers. See the [migration guide](docs/guides/library.md).
