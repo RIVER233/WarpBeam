@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 294" width="1120" height="294" role="img" aria-labelledby="title">
+  <title id="title">规范换版影响限值判断，实测记录和异议仍可复核</title>
+  <rect width="1120" height="294" rx="16" fill="#f1f7f6"/>
+  <g stroke-width="3" fill="none">
+    <path d="M335 82H486M792 82H861" stroke="#bb6321" stroke-dasharray="8 5"/>
+    <path d="M335 212H486M792 212H861M367 212C410 212 398 82 457 82" stroke="#168575"/>
+  </g>
+  <path d="M475 75l13 7-13 7M850 75l13 7-13 7" fill="#bb6321"/>
+  <path d="M475 205l13 7-13 7M850 205l13 7-13 7" fill="#168575"/>
+  <g font-family="Arial, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+    <rect x="32" y="31" width="304" height="102" rx="12" fill="white" stroke="#bed3d1"/>
+    <text x="52" y="65" font-weight="bold" font-size="18" letter-spacing="1" fill="#944714">规范换版</text>
+    <text x="52" y="104" font-size="26" fill="#102f38">上限  5 ms → 3 ms</text>
+    <rect x="32" y="161" width="304" height="102" rx="12" fill="white" stroke="#bed3d1"/>
+    <text x="52" y="195" font-weight="bold" font-size="18" letter-spacing="1" fill="#09695f">实验记录</text>
+    <text x="52" y="234" font-size="26" fill="#102f38">实测  4 ms</text>
+    <rect x="490" y="31" width="304" height="102" rx="12" fill="white" stroke="#bed3d1"/>
+    <text x="510" y="65" font-weight="bold" font-size="18" letter-spacing="1" fill="#944714">原判断</text>
+    <text x="510" y="104" font-size="26" fill="#102f38">满足延迟要求</text>
+    <rect x="490" y="161" width="304" height="102" rx="12" fill="white" stroke="#bed3d1"/>
+    <text x="510" y="195" font-weight="bold" font-size="18" letter-spacing="1" fill="#09695f">异议</text>
+    <text x="510" y="234" font-size="26" fill="#102f38">只做了一次试验</text>
+    <rect x="865" y="50" width="226" height="64" rx="32" fill="#ffe5c3"/>
+    <rect x="865" y="180" width="226" height="64" rx="32" fill="#c6efe5"/>
+    <g text-anchor="middle" font-size="21" font-weight="bold">
+      <text x="978" y="90" fill="#873c0d">需要复核</text>
+      <text x="978" y="220" fill="#065950">依据仍有效</text>
+    </g>
+  </g>
+</svg>

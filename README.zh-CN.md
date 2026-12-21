@@ -1,8 +1,8 @@
-# ![WarpBeam MCP](docs/images/warpbeam.svg)
+![WarpBeam MCP](docs/images/warpbeam.svg)
 
 [English](README.md) · [安装与授权](docs/setup.zh-CN.md) · [常见问题](docs/faq.zh-CN.md) · [所有指南](docs/README.md) · [Apache-2.0](LICENSE) · [![自动测试](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml)
 
-## 让下一位接手的人，知道当初为什么这样判断
+# 让下一位接手的人，知道当初为什么这样判断
 
 一篇论文改了数据，一项标准换了版本，或者另一组实验得出了不同的结果。几个月后，换了模型、换了同事，你还能找到当初那句话的依据吗？
 
@@ -16,18 +16,7 @@
 
 工程师测得延迟 **4 ms**，低于规范的 **5 ms** 上限。审阅者留下异议，实验只做了一次。后来，规范将上限改为 **3 ms**。
 
-```mermaid
-flowchart LR
-    S["规范 v1 · 上限 5 ms"] -.->|换版| N["规范 v2 · 上限 3 ms"]
-    S --> C["原判断 · 满足要求"]
-    T["实验原文 · 实测 4 ms"] --> C
-    T --> O["异议 · 只有一次实验"]
-    C --> R["需要复核"]
-    classDef changed fill:#fff0d9,stroke:#c37625,color:#723f13
-    classDef stable fill:#dcf7ee,stroke:#198975,color:#074c45
-    class S,R changed
-    class T,O stable
-```
+![规范换版影响限值判断，实测记录和异议仍可复核](docs/images/review.zh-CN.svg)
 
 **新会话拿到一份具体的复核清单。** 旧上限和依赖它的判断需要复核。实测记录仍能逐字回读，异议也保留自己的依据。是否适用新规范、是否重做实验，留给研究者和 Agent 判断。
 

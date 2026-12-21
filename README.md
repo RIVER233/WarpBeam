@@ -1,8 +1,8 @@
-# ![WarpBeam MCP](docs/images/warpbeam.svg)
+![WarpBeam MCP](docs/images/warpbeam.svg)
 
 [简体中文](README.zh-CN.md) · [Setup](docs/setup.md) · [FAQ](docs/faq.md) · [Guides](docs/README.md) · [Apache-2.0](LICENSE) · [![CI](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml)
 
-## Give the next researcher a way to check your work
+# Give the next researcher a way to check your work
 
 A paper is corrected. A standard changes. Another lab disagrees. Six months and two models later, can someone still find the passage that led to your decision?
 
@@ -16,18 +16,7 @@ Run it as a lightweight knowledge base or add citations, permissions, version tr
 
 An engineer records **4 ms** of latency against a **5 ms** limit. A reviewer points out that the test ran only once. The next edition of the standard lowers the limit to **3 ms**.
 
-```mermaid
-flowchart LR
-    S["Spec v1 · 5 ms limit"] -.->|revised| N["Spec v2 · 3 ms limit"]
-    S --> C["Claim · Within the limit"]
-    T["Trial · 4 ms observed"] --> C
-    T --> O["Objection · Only one trial"]
-    C --> R["Needs review"]
-    classDef changed fill:#fff0d9,stroke:#c37625,color:#723f13
-    classDef stable fill:#dcf7ee,stroke:#198975,color:#074c45
-    class S,R changed
-    class T,O stable
-```
+![A changed limit affects the conclusion while the observation and objection retain their evidence](docs/images/review.svg)
 
 **A new session gets a focused review list.** The old limit and the conclusion that relies on it need checking. The measurement still resolves to its original passage. The objection retains its own evidence. The researcher and agent decide whether the new standard applies and whether to run the test again.
 
