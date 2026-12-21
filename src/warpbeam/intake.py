@@ -104,10 +104,14 @@ def _pdf_header_title(data, title, header):
     return any(title == " ".join(lines[:n]) for n in range(1, min(len(lines), 4) + 1))
 
 
+def projection_digest(passages):
+    return sha("".join(p.chunk_id for p in passages).encode())
+
+
 def assess(media, data, meta, kind, report, passages=None):
     if passages is None:
         passages = extract(media, data)
-    report["projection"] = sha("".join(p.chunk_id for p in passages).encode())
+    report["projection"] = projection_digest(passages)
     report["passages"] = len(passages)
     header = "\n".join(p.text for p in passages if p.page in (None, 1))[:1200]
     header = re.split(r"(?im)^\s*(?:abstract|摘要|references|参考文献)\b", header)[0]

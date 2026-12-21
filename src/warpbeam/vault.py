@@ -1,5 +1,5 @@
 """Owner-only, offline transfer of trusted library snapshots."""
-from contextlib import ExitStack, closing
+from contextlib import ExitStack, closing, contextmanager
 import hashlib
 import json
 import os
@@ -45,6 +45,9 @@ def check(path, *, snapshot=False):
             if intake.sha(payload) != json.loads(raw)["sha256"]:
                 raise SourceError("digest_mismatch")
             count += 1
+        if "source_streams" in tables:
+            from .source_history import verify_journal
+            verify_journal(db)
         if "memory_records" in tables:
             from .memory import verify_history
             verify_history(db)
@@ -134,17 +137,24 @@ def transfer(home, action, folder):
     if action == "verify":
         return verify(folder)
     source,target = (home,folder) if action=="backup" else (folder,home)
+    with destination(source, target) as out:
+        if action=="backup":
+            snapshot(source,out)
+            result=verify(out)
+        else:
+            result=verify(source,out)
+    return result
+
+
+@contextmanager
+def destination(source, target):
     if target.is_symlink() or target.exists() or target.resolve().is_relative_to(source.resolve()):
         raise SourceError("new_destination_required")
     target.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         out=Path(tmp)/"stage"
         out.mkdir(mode=0o700)
-        if action=="backup":
-            snapshot(source,out)
-            result=verify(out)
-        else:
-            result=verify(source,out)
+        yield out
         for path in out.iterdir():
             path.chmod(0o600)
             with path.open("rb+") as f:
@@ -152,7 +162,6 @@ def transfer(home, action, folder):
         if target.exists() or target.is_symlink():
             raise SourceError("new_destination_required")
         out.rename(target)
-    return result
 
 
 def sync(home, domain, folder, stage):

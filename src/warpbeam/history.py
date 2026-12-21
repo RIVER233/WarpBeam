@@ -2,7 +2,7 @@
 import hashlib
 from pathlib import Path
 
-from . import assets, graph, vault
+from . import assets, graph, source_history, vault
 from .contracts import SourceError, identity
 from .contracts.evidence import Reference
 from .service import MAX_FRAME
@@ -55,6 +55,23 @@ def delivery(snapshot, asset, *, note=None, home=None, pin=None):
 def configure(commands):
     cli = commands.add_parser("history", help="owner-only delivery review and managed source recovery")
     actions = cli.add_subparsers(dest="action", required=True)
+    enable = actions.add_parser("enable", help="retain managed revisions including PDF and withdrawn bytes")
+    enable.add_argument("--domain", required=True)
+    log = actions.add_parser("log", help="inspect up to 50 publication receipts after a position")
+    log.add_argument("--domain", required=True)
+    log.add_argument("--after", type=int, default=0)
+    forget = actions.add_parser("forget", help="stop retention and remove this local journal")
+    forget.add_argument("--domain", required=True)
+    forget.add_argument("--stream", required=True)
+    export = actions.add_parser("export", help="write changes since a trusted vault snapshot")
+    export.add_argument("--domain", required=True)
+    export.add_argument("snapshot", type=Path)
+    export.add_argument("folder", type=Path)
+    replay = actions.add_parser("replay", help="recover managed sources alone into a new, paused library")
+    replay.add_argument("snapshot", type=Path)
+    replay.add_argument("folder", type=Path)
+    replay.add_argument("--sha256", required=True)
+    replay.add_argument("--until", type=int)
     for action in ("pin", "review"):
         cmd = actions.add_parser(action)
         cmd.add_argument("snapshot", type=Path)
@@ -65,6 +82,16 @@ def configure(commands):
 
 
 def dispatch(home, args):
+    if args.action == "enable":
+        return source_history.enable(home, args.domain)
+    if args.action == "log":
+        return source_history.log(home, args.domain, args.after)
+    if args.action == "forget":
+        return source_history.forget(home, args.domain, args.stream)
+    if args.action == "export":
+        return source_history.export(home, args.domain, args.snapshot, args.folder)
+    if args.action == "replay":
+        return source_history.replay(args.snapshot, args.folder, home, args.sha256, until=args.until)
     with args.asset.open("rb") as stream:
         asset = assets.loads(stream.read(MAX_FRAME + 1))
     if args.action == "pin":
