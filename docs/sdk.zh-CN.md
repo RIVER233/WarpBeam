@@ -1,5 +1,7 @@
 # Python SDK · `warpbeam.sdk`
 
+[Evidence notebooks · 跨会话记忆](agent-memory.md) · [Python example](../examples/agent_memory.py)
+
 [文档混合检索与向量缓存](projection.zh-CN.md)
 
 `warpbeam` 提供零第三方依赖、带类型标注的 Python SDK，与 CLI、回环 HTTP 和 MCP stdio 共用同一 SQLite 证据内核与权限校验逻辑。
@@ -7,7 +9,7 @@
 ## 权限边界
 
 - **`WarpBeam(home)`**：**所有者句柄**，用于导入修订、撤回、签发/撤销授权以及登记项目选版。不要把所有者句柄或数据库目录交给不可信 Agent。
-- **`ScopedReader`**（`wb.reader(token)`）：**最小权限只读句柄**，绑定单个 Bearer 授权。强制执行域与文档白名单隔离、不回显令牌、遇到过期/撤回/越权时抛出结构化异常且不泄漏新正文。
+- **`ScopedReader`**（`wb.reader(token)`）：**默认只读的受限句柄**，绑定单个 Bearer 授权。强制执行域与文档白名单隔离、不回显令牌、遇到过期/撤回/越权时抛出结构化异常且不泄漏新正文。
 
 ## 快速上手
 

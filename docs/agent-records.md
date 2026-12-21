@@ -1,5 +1,7 @@
 # Local bindings and portable evidence · 原位资料与便携证据
 
+[Evidence notebooks · 跨会话记忆](agent-memory.md) · [Python example](../examples/agent_memory.py)
+
 [Batch retrieval](projection.md#batch-retrieval-over-mcp) · [批量检索](projection.zh-CN.md) · [Agent setup](setup.md)
 
 ## Bind a selected file

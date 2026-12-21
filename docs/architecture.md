@@ -16,9 +16,12 @@ flowchart LR
     A -->|Claim dependencies| C[Report audit]
     D --> C
     C --> A
+    F -->|Explicit local bindings| S
+    A -->|Save sealed record| M[(Scoped notebook)]
+    M -->|Read and recheck inputs| S
 ```
 
-The client owns the conversation, graph rendering and report. WarpBeam checks access, resolves revision-bound references and returns structured evidence. An [audit](reports.md) receives the direct dependencies to check. An [edition comparison](editions.md) uses a pinned report and an explicit replacement scope. Reviewed links require visible endpoints. Matching a quote alone cannot validate an inference.
+The client owns the conversation, graph rendering and report. WarpBeam checks access, resolves revision-bound references and returns structured evidence. An [audit](reports.md) receives the direct dependencies to check. An [edition comparison](editions.md) uses a pinned report and an explicit replacement scope. Reviewed links require visible endpoints and visibility of every attached input. Matching a quote alone cannot validate an inference.
 
 The trusted source interface can publish directly. For user files, see [staging and review](library.md). For an executable example, [follow OAuth citations through a backup and restore](../examples/evidence.py).
 
@@ -97,3 +100,10 @@ Withdrawal always requires approval. Follow a request through the
 [grant and approval diagram](decisions/006-access.md) and the
 [operator guide](access.md). The deployment must keep the owner shell
 and database outside the agent's control.
+
+
+## Shared evidence, independent decisions
+
+The SDK and MCP share the same retrieval engines and asset audit. In-place texts are reopened into an ephemeral view. The host can reuse passage vectors within that MCP session. Neither vectors nor a saved claim can resolve a missing original. The owner may separately authorize a [notebook](agent-memory.md) to persist portable records in the library. Each revision names its predecessor. Vault verification checks record digests and continuity. Restore revokes grants and clears local file bindings.
+
+Saving a record does not submit a proposal. A usefulness assessment does not publish a link. A reviewer can accept an independently submitted finding after its evidence is checked. An accepted edge pins the supplied record, so revising a notebook cannot rewrite an earlier decision. External search engines own their indexes. An explicit [source map](../examples/external_hits.py) binds their result IDs to authorized evidence in one snapshot.

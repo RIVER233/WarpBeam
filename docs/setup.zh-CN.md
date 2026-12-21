@@ -1,5 +1,7 @@
 # 安装、授权与首次入库
 
+[Evidence notebooks · 跨会话记忆](agent-memory.md) · [Python example](../examples/agent_memory.py)
+
 [返回首页](../README.zh-CN.md) · [English](setup.md)
 
 ## 直接让 Agent 部署

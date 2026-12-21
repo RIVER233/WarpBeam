@@ -1,5 +1,7 @@
 # Install, grant access and import a document
 
+[Evidence notebooks · 跨会话记忆](agent-memory.md) · [Python example](../examples/agent_memory.py)
+
 [Overview](../README.md) · [简体中文](setup.zh-CN.md)
 
 ## Ask a trusted agent to install it

@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [中文首页](../README.zh-CN.md) · [Replay the examples](../examples/evidence.py) · [案例输出](benchmarks/evidence.json)
 
-- **Agent records** · [Local bindings and portable evidence](agent-records.md) · [Batch retrieval](projection.md#batch-retrieval-over-mcp) · [批量检索](projection.zh-CN.md)
+- **Agent records** · [Evidence notebooks · 跨会话记忆](agent-memory.md) · [Local bindings and portable evidence](agent-records.md) · [Batch retrieval](projection.md#batch-retrieval-over-mcp) · [批量检索](projection.zh-CN.md)
 - **Start here** · [MCP setup](setup.md) · [Agent 部署](setup.zh-CN.md) · [对话图谱](canvas.zh-CN.md) · [Paper tools](mcp-paper-schema.md) · [PDF 解析](document-quality.md)
 - **Library management** · [Local library](library.md) · [对话式库管理](library.zh-CN.md) · [Install a wheel](reports.md)
 - **Workflows** · [Track an edition](editions.md) · [版次复核](editions.zh-CN.md) · [受管批量导入](import-owner.zh-CN.md) · [研究记录接口](hypotheses.zh-CN.md) · [配置与授权](desktop.md)

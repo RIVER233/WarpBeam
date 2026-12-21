@@ -1,5 +1,7 @@
 # Python SDK · `warpbeam.sdk`
 
+[Evidence notebooks · 跨会话记忆](agent-memory.md) · [Python example](../examples/agent_memory.py)
+
 [Hybrid retrieval and vector storage](projection.md)
 
 The `warpbeam` package exposes a typed, zero-dependency Python SDK backed by the same SQLite evidence core and permission checks as the CLI, loopback HTTP server and MCP stdio transport.
@@ -7,7 +9,7 @@ The `warpbeam` package exposes a typed, zero-dependency Python SDK backed by the
 ## Design boundary
 
 - **`WarpBeam(home)`** is the **trusted owner handle** for ingesting revisions, recording withdrawals, issuing/revoking grants and pinning edition selections. Keep it outside untrusted agent code.
-- **`ScopedReader`** (`wb.reader(token)`) is the **least-privilege read-only handle** bound to one bearer grant. It enforces domain and document allowlists, hides unauthorized BM25 statistics, never leaks tokens in `repr()` and raises typed fail-closed errors.
+- **`ScopedReader`** (`wb.reader(token)`) is the **scoped handle with read access by default** bound to one bearer grant. It enforces domain and document allowlists, hides unauthorized BM25 statistics, never leaks tokens in `repr()` and raises typed fail-closed errors.
 
 ## Quickstart
 
