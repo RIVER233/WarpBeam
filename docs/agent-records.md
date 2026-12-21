@@ -21,7 +21,7 @@ Vault snapshots preserve the registered identity, digest and revision. They omit
 1. Use search_passages, read and resolve_evidence to check a literal quote. A document's first_ref only opens its first passage.
 2. Keep the returned citation or a Paper Schema asset_item. A linked image digest covers that image. Other images listed as candidates are leads only.
 3. Use pack_asset to seal a record for private storage. This checks structure and permission. Use audit_asset before reuse. It reports stale inputs and propagates review through dependencies. Claims, dissent and selectors are supplied by the caller.
-4. A new host must reauthorize sources independently. Keep access controls on the exported record itself. Revocation cannot recall a copy. No automatic publication or inbox conversion occurs.
+4. A new host must reauthorize sources independently. Keep access controls on the exported record itself. Revocation cannot recall a copy. To request review, explicitly attach a hosted record to a [quoted finding](mcp-paper-schema.md#attach-a-portable-record).
 
 Run the [memory example](../examples/agent_memory.py) with `PYTHONPATH=src python3 -B examples/agent_memory.py`. Other examples cover [in-place citations](../examples/local_evidence.py), [external hits](../examples/external_hits.py), [portable records](../examples/portable_asset.py) and [derived artifacts](../examples/derived_evidence.py).
 
@@ -30,4 +30,4 @@ Run the [memory example](../examples/agent_memory.py) with `PYTHONPATH=src pytho
 - 托管与原位资料分域。原位授权逐文档发放，只读，普通读者令牌不能访问。原件移动与备份仍由外部工具负责。恢复库不会沿旧路径打开本机文件。出现 unbound 时由所有者核对原件，在原版次重新绑定相同内容与分段，再签发新授权。
 - 便携记录由宿主保护。先核对原句或具体表格，再保存判断与异议。新会话复核后才能判断哪些依据还可用。选区和派生步骤随记录传递，其语义、提取过程和主张仍需独立核实。
 - 外部索引按授权隔离。SourceMap 以索引代次和可见快照绑定外部标识，只回读授权证据。LightRAG 示例使用合成响应。Microsoft GraphRAG、Neo4j 等需自备标识映射，没有内置实时同步。
-- 既有 library_findings 与 library_review 继续管理原收件箱。便携记录不会自动进入审阅队列。授权审阅一条关系，也不等于验证了附带主张。
+- 需要审阅时，用 propose_finding 的 asset 附上同域托管证据记录。library_findings 展示待审项，library_review 逐条确认。原位对象留在私有记录中单独复核。关系获认可后，附带主张仍需独立验证。

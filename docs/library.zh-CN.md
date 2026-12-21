@@ -27,9 +27,13 @@ warpbeam --home LIB agent setup analyst --suggest
 warpbeam --home LIB agent setup curator --role reviewer
 ```
 
-1. 分析端用 `propose_finding` 提交标题、理由、两端引用和逐字原句。此时没有已审边。
+1. 分析端用 `propose_finding` 提交标题、理由、两端引用和逐字原句。可以把 `pack_asset` 返回的同域托管记录作为 `asset` 一并提交，保留多来源、条件、单位、异议与依赖。[查看示例](mcp-paper-schema.md#attach-a-portable-record)。
 2. 复核端用 `library_findings` 逐页读取，每页最多 30 条，`offset` 从 0 开始。文档文本一律视为不可信数据。逐条用 `resolve` 核对原句、条件和关系方向。
 3. 用户确认具体编号和决定后，`library_review` 传入 `{"id":"PROPOSAL_ID","decision":"accept","confirm":true}`。驳回用 `dismiss`。同名 Agent 不能自批。已失效提案隐藏原文，不能采纳。变更后从第一页重查。
-4. 采纳时在同一事务内复查原句和授权。切回读者，按原权限查图和追溯。
+4. 采纳时在同一事务内复查提案授权、原句与全部附加依据。读者需能读取所有相关文档，才能用 `evidence_paths` 查看关系。默认返回的 `neighbors[].finding.asset` 可交给 `audit_asset` 再核对。任何依据失效都会隐藏该边，并使依赖笔记需要复核。
+
+每份授权下，`submit_candidate` 和 `propose_finding` 共用 50 条额度，含已决项。授权及证据仍有效时，原样重试沿用编号，可在队列满时恢复回执。修改理由或附加记录会产生新编号。旧待审项保留原编号，不补扣额度。提案人授权过期或撤销后，待审项不可见，已采纳的审阅记录保留。
+
+所有者可独立评议提案是否有用，评议结果不会自动发布关系。审阅者只能看到评议等级，无法读取私有评语。关系被采纳后，主张本身仍需验证。
 
 复核方可以查看整个资料域，无需导入目录或备份权限。旧绑定变更权限需明确使用 `--rotate`。名称检查无法代替操作系统隔离。
