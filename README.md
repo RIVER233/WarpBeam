@@ -31,6 +31,7 @@ An engineer records **4 ms** of latency against a **5 ms** limit. A reviewer poi
 | **Keep disagreement visible** | [Portable records](examples/portable_asset.py) carry multiple sources, conditions, units, objections and dependencies. Share a sealed record and check it again under the receiving host's permissions. |
 | **Review a proposed relationship** | [Quoted findings](docs/guides/library.md) share a queue with discovery candidates. A usefulness rating and a publication decision are separate. An independent reviewer confirms one finding at a time. Readers need access to every input. |
 | **Track change** | [Report audits](docs/guides/reports.md), [edition comparisons](docs/guides/editions.md) and reverse graph queries identify affected work. [Backup and restore](docs/guides/library.md) preserve revision identity and require fresh grants. |
+| **Revisit a delivery** | [Pin evidence and review versions](docs/guides/history.md), compare them with today’s sources and replay managed publications into an isolated library. |
 
 ## Where it fits
 

@@ -29,6 +29,7 @@ Choose a task · 按任务查找
 | Explore and review · 探索与审阅 | [对话图谱](guides/canvas.zh-CN.md) · [Agent 辅助发现](guides/assisted-discovery.zh-CN.md) · [Quoted findings](guides/library.md#submit-once-and-review-independently) |
 | Exchange knowledge · 交换知识 | [Notebook revisions](guides/agent-memory.md) · [Portable records](../examples/portable_asset.py) · [External indexes](../examples/external_hits.py) |
 | Recheck work · 复核成果 | [Report dependencies](guides/reports.md) · [Edition changes](guides/editions.md) · [文献与标准换版](guides/editions.zh-CN.md) |
+| Inspect history · 历史复核 | [Delivery pins and source recovery · 交付依据与来源回放](guides/history.md) · [Synthetic example](../examples/history.py) |
 
 ## Reference
 
