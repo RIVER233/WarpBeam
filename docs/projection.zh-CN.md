@@ -1,4 +1,4 @@
-# 混合检索和 SQLite 向量缓存 · 0.2.0a7
+# 混合检索和 SQLite 向量缓存
 
 [完整接口与示例](projection.md) · [SDK](sdk.zh-CN.md) · [资料库](library.zh-CN.md)
 
@@ -15,7 +15,7 @@
 - `reader.related_documents(ref, provider)` 以当前授权原段找其他文档。
   `bridge` 给出可供核对的独立线索，起点可能来自同一篇的其他段落。
   无桥接的结果只作阅读建议。任何结果都不能自动入图或替代批准。
-- 每个域只保留一个向量空间。原文版本、内容摘要、分段摘要、模型、
+- 每篇文档只保留一个文档向量空间。原文版本、内容摘要、分段摘要、模型、
   维数和预处理契约一起决定能否复用。模型、提示、截断、分词器和池化
   变化都要更换模型标识。向量按原文同级保护，备份时停机复制整个库。
 - 编码过程不占数据库写锁。提交前重新核对版本和缓存，有竞争变化时
@@ -75,3 +75,25 @@ for row in rows:
 可选的可信本地 `reranker.encode(pairs, role="pairs")` 接收问题与正文对，每对返回一个有限的相关性分数。`flexible=True` 须传入该重排器，允许同篇占两个位置。总位置数和总字符上限保留，original_chars 只用于汇总原预算。弹性分配按分数和来源重复惩罚选择，共同名称仅展示。默认不持久化重排结果。
 
 `reader.assess(claim, refs, verifier)` 使用一至三条当前引用。可信回调接收原段与主张对，按矛盾、支持、中立顺序返回概率。单向概率至少 0.8 时才提案，信号冲突或证据偏弱时拒答。所有提案须回到原文复核。
+
+## MCP 批量检索和原位增量索引
+
+宿主注入 WARPBEAM_TOKEN 后，运行 `warpbeam --home ./study mcp --retrieval --discovery`。已有读者命令需显式添加 --retrieval 来启用批量 BM25。普通 search 的实验向量模式与这里的编码器分开。通过 tools/list 确认本会话能力。
+
+| 工具 | 参数示例 | 如何使用 |
+| --- | --- | --- |
+| search_documents | `{"queries":["latency","threshold"],"mode":"bm25"}` | 每题返回文档和 first_ref。语义模式有 dense、rrf 和 linear |
+| search_passages | `{"queries":["latency"],"limit":3}` | 每篇返回一个候选段落 ref。默认 bm25，可选 passage、linear、protected、coverage |
+| search_blocks | `{"queries":["latency"],"limit":5}` | 融合词法与向量命中，降低重复片段名次。一篇可以选出多段 |
+| vector_status | `{"index":"passages"}` | 只读检查 missing、reused、vector_bytes、编码器、存储位置、同步上限和 gaps |
+| sync_vectors | `{"index":"passages","budget":16}` | 同步缺失的段落向量。文档索引用 documents，证据块复用 passages |
+
+每批 1 至 16 题，每题 1 至 10 条，默认 5 条。按顺序读取 results[i][mode]，检查 gaps，再用 read 和 resolve_evidence 核实原句。排名不代表审阅或事实判断。
+
+宿主加 `--bge-dir ./model` 使用固定摘要的本地英文 BGE，需另备模型和可选依赖。原文和查询均留在本机。模型缺失时仍可用 BM25。每批扫描授权材料，批内相同查询只编码一次。若返回 vectors_incomplete，查询尚未编码，可检查索引或改用词法模式。
+
+只有宿主明确加上 `--sync-budget 128` 等正数上限，才开放同步。预算按单次编码的文档或唯一段数计算，超额返回 vector_budget，不调用模型。conflict 表示需要重新检查来源和索引。Agent 不能通过参数指定文件路径、凭据、模型或服务地址。
+
+- 托管资料同步只替换当前授权内的 SQLite 向量。更换模型会影响共享这些文档的读者，需协调重建。向量按原文保护。
+- 原位文本只在本次 MCP 进程的内存中保留向量。语义模式需要正数同步上限。每次使用重新读取，只对当前可用的文本排名，编码后复核版本。文件离线、撤回或被替换时查看 gaps。新进程需重建。视频等大型原件仍按独立核验预算访问。
+- [跨会话示例](../examples/agent_memory.py)由同一受信宿主私下保存一份便携记录。新会话用独立授权先复核，再按关键词找判断。换版后返回受影响的主张和仍可用的依据。记录文件有自己的权限边界，撤销读者令牌无法收回已交付的副本。

@@ -49,6 +49,18 @@ flowchart LR
 
 [图谱调用约定](docs/canvas.zh-CN.md) · [标准换版与部分替代](docs/editions.zh-CN.md) · [报告依赖](docs/reports.md)
 
+## 如何接入已有工作
+
+| 手边已有的工具或资料 | WarpBeam 可以承担的工作 |
+| --- | --- |
+| 日常对话中的 Agent | [分别授权读者、审阅者和维护者](docs/setup.zh-CN.md)。客户端调用 MCP 核对原文，直接[在对话中画出证据关系](docs/canvas.zh-CN.md) |
+| 现有目录、媒体库和版本管理软件 | 在支持的 POSIX 主机上[原位登记选中的文本与大型原件](docs/agent-records.md)。保留原有文件组织方式，读取时核验 |
+| 文献和结构化解析结果 | 结合[文档质量检查](docs/document-quality.md)、解析额度及获准的服务，通过 Paper Schema 回查表格、图片和原文段落 |
+| 搜索引擎和外部知识图谱 | [从外部命中标识回查证据](examples/external_hits.py)。示例使用 LightRAG 形状的离线响应，其他系统需提供对应映射 |
+| 跨会话的研究判断 | [保存多来源、条件、异议和依赖](examples/agent_memory.py)，换版或[更换宿主](examples/portable_asset.py)后按当前授权复核 |
+
+[可选检索工具](docs/projection.zh-CN.md)支持批量检索文档和段落。BM25 无需模型。宿主可以加上本地 BGE 向量、倒数排名融合和证据块去重，明确授予同步预算后才允许更新。引文核验回答原文说过什么，审阅记录谁认可哪种解释，主张能否成立仍需人和 Agent 结合证据判断。
+
 ## 什么时候值得部署
 
 偶尔读几份固定资料，直接交给 Agent 就够了。经常更新文档、跨客户端复用成果，或需要回答“当时依据哪一版”时，持久的共享库才显出价值。

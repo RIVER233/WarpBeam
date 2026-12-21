@@ -49,6 +49,18 @@ The conditions differ. Follow [OAuth 2.0](https://www.rfc-editor.org/rfc/rfc6749
 
 [Graph calls](docs/canvas.zh-CN.md) · [Partial replacements in standards](docs/editions.md) · [Report dependencies](docs/reports.md)
 
+## What can you connect?
+
+| Starting point | How to use WarpBeam |
+| --- | --- |
+| An agent in your existing chat | [Set up a reader, reviewer or maintainer](docs/setup.md). Use the MCP tools to inspect references and [draw an evidence graph](docs/canvas.zh-CN.md) in the client. |
+| Files already managed elsewhere | [Bind selected local text or large originals](docs/agent-records.md) on a supported POSIX host. Keep the files in place and verify them on demand. |
+| A collection of papers | Use [document quality checks](docs/document-quality.md), parser quotas and an authorized extraction service. Inspect tables, figures and source passages through Paper Schema. |
+| A search or graph index | [Map external hit IDs](examples/external_hits.py) to exact evidence under the current reader grant. The offline example uses a LightRAG-shaped response. Other stores supply their own mapping. |
+| A claim that outlives a conversation | [Save a record](examples/agent_memory.py) with multiple sources, conditions, objections and dependencies. Recheck it after a revision or [on another host](examples/portable_asset.py). |
+
+The [optional retrieval tools](docs/projection.md#batch-retrieval-over-mcp) batch questions over documents and passages. BM25 needs no model. A host can add local BGE vectors, reciprocal rank fusion and evidence block selection. Only an explicit sync budget enables updates. An exact quote establishes what a source says. Review records an interpretation. The agent and its users decide what the evidence supports.
+
 ## When to deploy
 
 For a handful of static documents, attaching them to a chat may be enough. A persistent shared library earns its keep when sources change, several agents reuse the same work, or someone asks which edition supported a decision.

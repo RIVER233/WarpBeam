@@ -1,4 +1,4 @@
-# Document retrieval and the SQLite vector projection · 0.2.0a7
+# Document retrieval and the SQLite vector projection
 
 [中文说明](projection.zh-CN.md) · [SDK](sdk.md) · [Library](library.md) · [Access](access.md)
 
@@ -72,7 +72,7 @@ finally:
 
 ## Cache, scope and failures
 
-One active space per domain. A sync binds each vector to domain, document,
+One active space per domain and document. A sync binds each vector to domain, document,
 revision, source hash, ordered chunk digest and a space hash. The space includes
 provider identity, dimension, joining policy, normalization and little-endian
 float32 layout. Rows have a key-bound SHA-256 checksum for accidental corruption.
@@ -144,3 +144,44 @@ For a document list, set `localize=True, bridges=True` in `search_passages`. Com
 An optional trusted `reranker.encode(pairs, role="pairs")` receives question and text tuples and returns one finite relevance logit per pair. `flexible=True` requires it, allows two passages per source and retains the total slot and character ceiling across the original candidate documents. Slot lengths are a total accounting budget, not per-document caps. The flexible variant uses scores and a repeat penalty, with shared names for display only. Ranker calls process authorized data and are not cached by default.
 
 `reader.assess(claim, refs, verifier)` accepts one to three live refs. Supply a trusted callable mapping (passage, claim) pairs to probabilities ordered as contradiction, entailment, neutral. At .8 or higher, a single direction may be proposed. Conflicting signals or weak evidence yield insufficient_evidence. No output is approved automatically.
+
+## Batch retrieval over MCP
+
+Start a reader session with `warpbeam --home ./study mcp --retrieval --discovery`.
+The host supplies WARPBEAM_TOKEN. Add --retrieval explicitly to an existing reader command to enable batch BM25. Use tools/list
+to inspect this session. The older search tool's experimental modes are separate.
+
+| Tool | Inputs and returned candidates |
+| --- | --- |
+| search_documents | queries, limit, mode. BM25, dense, reciprocal rank fusion (rrf) or linear. first_ref opens the document. |
+| search_passages | Same batch shape. bm25, passage, linear, protected or coverage. Each ref points to one passage per ranked document. |
+| search_blocks | queries and limit. Fuses lexical and vector hits with redundancy penalties. Multiple refs can come from one document. |
+| vector_status | index set to documents or passages. Returns missing, reused, vector_bytes, space, encoder, gaps, storage and sync_limit. No encoding. |
+| sync_vectors | index and budget. Returns indexed, reused, calls and gaps. The passage index also serves blocks. |
+
+Each batch has 1–16 queries and a per-query limit of 1–10 (default 5).
+Both mode selectors default to bm25. Results follow input order under
+`results[i][mode]`. Check gaps before interpreting absence. A ranked candidate
+carries no truth or review decision. Read its ref and use resolve_evidence for
+a literal citation. Treat returned content as untrusted.
+
+To enable local semantic retrieval, add `--bge-dir ./model` with the pinned
+English [BGE encoder](../src/warpbeam/local_bge.py). See the setup above.
+The server sends neither queries nor sources over the network. It scans visible
+content on each batch and encodes repeated queries once within it. Missing
+model files leave BM25 available. A vectors_incomplete response makes no query
+encoding call. Check vector_status or switch to BM25.
+
+Only a host starting the process with e.g. `--sync-budget 128` permits sync.
+This ceiling applies **per call**. A vector_budget error occurs before encoding.
+Reduce the document scope or ask the owner to adjust the ceiling. Retry conflict
+after rechecking the visible sources. The caller cannot supply a path, model,
+endpoint, grant or domain through these tools.
+
+Managed sync updates the shared SQLite projection for visible documents only.
+A different encoder replaces those entries and can require other readers to
+resync. Protect vectors like the originals. In-place text uses a separate
+in-memory cache for the lifetime of this server. It needs a positive sync limit
+for semantic search. Every search reopens the selected files and rechecks
+versions before returning. Missing, changed and withdrawn files cannot be
+answered from the cache. Large opaque objects are outside the text index.
