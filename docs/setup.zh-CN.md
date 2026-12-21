@@ -1,6 +1,6 @@
 # 安装、授权与首次入库
 
-[常见问题](faq.zh-CN.md) · [跨会话记忆](agent-memory.md) · [Python 示例](../examples/agent_memory.py)
+[常见问题](faq.zh-CN.md) · [跨会话记忆](guides/agent-memory.md) · [Python 示例](../examples/agent_memory.py)
 
 [返回首页](../README.zh-CN.md) · [English](setup.md)
 
@@ -53,7 +53,7 @@ warpbeam --home "$HOME/warpbeam-data" agent setup trial --role reader
 
 部署时会实际启动 MCP 探测连接，返回 `profile`、`tools` 和 `stdio`。把 `stdio.command` 与 `stdio.args` 注册到客户端，重新加载后调用 `list_documents`。新库列表为空是正常结果。请保留该虚拟环境。
 
-已有资料库只授权两篇文档时，用下面的 connect **替换**上面的 setup。将文档编号和 PROFILE 分别替换成实际值。检查时沿用相同的库目录。若要跨会话保存判断，见[笔记本权限与参数](agent-memory.md)。
+已有资料库只授权两篇文档时，用下面的 connect **替换**上面的 setup。将文档编号和 PROFILE 分别替换成实际值。检查时沿用相同的库目录。若要跨会话保存判断，见[笔记本权限与参数](guides/agent-memory.md)。
 
 ```sh
 warpbeam --home "$HOME/warpbeam-data" agent connect analyst --domain papers --doc DOC_A --doc DOC_B --graph
@@ -75,7 +75,7 @@ warpbeam --home "$HOME/warpbeam-data" agent setup codex --role reader --codex-co
 3. 仅为可信复核方执行 `agent setup curator --role reviewer`。该角色不能导入、备份或恢复资料。先用 `library_findings` 查待审项，核实两端原文，明确确认编号与决定后再调用 `library_review`。旧授权不会自动获得审批权。
 4. 让读者重新画图。资料改版后，用 `audit_evidence` 检查引文，`audit_report` 找出受影响的结论，`compare_edition` 对比已固定的版次。
 
-[完整工作流](library.zh-CN.md)包含工具参数和旧版迁移说明。
+[完整工作流](guides/library.zh-CN.md)包含工具参数和旧版迁移说明。
 
 ## 按客户端分配权限
 
@@ -89,9 +89,9 @@ warpbeam --home "$HOME/warpbeam-data" agent setup codex --role reader --codex-co
 首次入库可给另一个可信客户端执行 `agent setup intake --role imports`。把一份文本放入返回的 `folder`，让它扫描、暂存并展示变更。确认具体方案后再调用 `library_publish`，随后切回只读客户端检索。
 
 - **授权**　默认资料域为 `papers`，授权默认一小时有效。相同参数重复部署复用有效授权，`--rotate` 用于换发，`agent disconnect PROFILE` 用于撤销。只有显式启用 `--role library --delegate-readers` 的管理端才能通过 MCP 转授单篇只读权限，接收方不能再转授。
-- **解析**　首次部署新库时 MinerU 任务和页数上限均为零。申请付费解析前，先用 `quota status` 检查额度并核对已有成果。详见 [PDF、OCR 与外部解析](document-quality.md)。
+- **解析**　首次部署新库时 MinerU 任务和页数上限均为零。申请付费解析前，先用 `quota status` 检查额度并核对已有成果。详见 [PDF、OCR 与外部解析](guides/document-quality.md)。
 - **迁移**　沿用同一个 `--home`，执行 `agent health`、`vault backup NEW_DIRECTORY` 和 `vault verify BACKUP`。用 `warpbeam --home NEW_HOME agent setup trial --restore BACKUP` 恢复到新位置。快照与原库同样敏感。
 
 **权限边界**　能执行所有者命令或直接访问数据库的进程可以绕过 MCP 授权。不可信客户端需要操作系统级隔离。请勿将密钥、资料和快照提交到 Git。
 
-[论文工具](mcp-paper-schema.md) · [对话内画图](canvas.zh-CN.md) · [配置与权限入口](desktop.md) · [Python SDK](sdk.zh-CN.md) · [支持范围](../SUPPORT.md) · [变更记录](../CHANGELOG.md)
+[论文工具](guides/library.md#paper-tools-and-permissions) · [对话内画图](guides/canvas.zh-CN.md) · [配置与权限入口](guides/desktop.md) · [Python SDK](reference/sdk.zh-CN.md) · [支持范围](../SUPPORT.md) · [变更记录](../CHANGELOG.md)

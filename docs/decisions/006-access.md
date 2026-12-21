@@ -51,4 +51,4 @@ check stale, duplicate and denied requests.
 Design references include the OWASP [authorization guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html),
 [transaction authorization guidance](https://cheatsheetseries.owasp.org/cheatsheets/Transaction_Authorization_Cheat_Sheet.html)
 and [MCP stdio credential guidance](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization).
-See the [operator guide](../access.md) for limits and deployment assumptions.
+See the [operator guide](../reference/access.md) for limits and deployment assumptions.

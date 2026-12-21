@@ -2,7 +2,7 @@
 
 ## Agent workflows Â· 0.2.0rc1+s2.mcp1
 
-- Retired the library, lab, project and review browser interfaces, their demo pages and browser tests. The remaining setup panel configures agents, grants and document parsers. See the [migration guide](docs/library.md).
+- Retired the library, lab, project and review browser interfaces, their demo pages and browser tests. The remaining setup panel configures agents, grants and document parsers. See the [migration guide](docs/guides/library.md).
 - Graph-enabled MCP profiles can now expand searches, audit citations and compare pinned editions. Submission and review of findings use separate opt-in permissions.
 - Owner commands support parser configuration, offline imports, OCR, rollback and legacy suggestion review. The removed workbench model registry is no longer used. Existing local settings are preserved.
 - The following entries are historical. Commands and demonstration assets mentioned there may have been retired.
@@ -49,7 +49,7 @@ Earlier entries describe development milestones. They do not imply published tag
 
 ## [0.2.0a4] - 2026-12-17
 
-- Added reader-scoped document search and reading leads with optional structural bridges. Compare BM25, dense cosine, RRF and normalized linear fusion using the [SDK](docs/projection.md).
+- Added reader-scoped document search and reading leads with optional structural bridges. Compare BM25, dense cosine, RRF and normalized linear fusion using the [SDK](docs/guides/projection.md).
 - Added owner-only, budgeted SQLite vector synchronization with revision-bound invalidation, checked model identities, and atomic publication after inference.
 - Reduced administrative co-citations, consolidated competing bridges per document pair and distinguished unsent items from model rejections. All suggestions remain unverified.
 - Preserved the default lexical interface. No new mandatory dependency.
@@ -71,7 +71,7 @@ Earlier entries describe development milestones. They do not imply published tag
 
 - Added the local owner library, folder previews, selective imports, comparison, edition review, two-hop evidence paths and versioned note dependencies.
 - Added opt-in SDK and MCP graph reads. Default agent/1 operations are unchanged.
-- Moved SDK review writes to the owner handle, eliminated incidental raw SDK text files and aligned tool arguments with reader methods. See [migration](docs/sdk.md).
+- Moved SDK review writes to the owner handle, eliminated incidental raw SDK text files and aligned tool arguments with reader methods. See [migration](docs/reference/sdk.md).
 - Scoped supplemental retrieval before its 2,000 passage budget. Track parent headings and selected plain-text scope changes in new pins.
 - This alpha requires explicit annotation and review. The demo uses fictional records.
 
@@ -82,8 +82,8 @@ First integrated `0.1.0` release candidate ready for public release review (P0â€
 ### Highlights
 - **Unified bilingual homepage & cross-linked offline demos:** Reorganized [README.md](README.md) and [README.zh-CN.md](README.zh-CN.md) around three audiences (general users & researchers, KB developers & researchers, and database & systems engineers). Cross-linked docs/showcase.html (retired) (HTTP RFC 9110 + BERT `arXiv:1810.04805` v1â†’v2), docs/editions.html (retired) (9-claim procedure matrix), and docs/playground.html (retired) (27-state withdrawal/restore replay) with refreshed screenshots and zero-network CSP.
 - **Version-aware evidence engine & edition triage:** Zero-dependency Python standard library + SQLite FTS5 core (`wb1:` revision-bound citations, fail-closed `409 stale` without replacement text leakage, durable tombstones, `edition pin/select/compare/review/history` across `revision`/`updates`/`supersedes`/`partial` relations, effective date windows, and clause-level triage).
-- **Typed Python SDK & frozen transports:** Stable zero-dependency [`warpbeam.sdk`](docs/sdk.md) (`WarpBeam`, `ScopedReader`, `tool_specs()`, typed exceptions) alongside frozen `agent/1` CLI, single-user loopback HTTP, and MCP stdio (`2025-11-25`) plus opt-in `discovery/1` MCP tools and local owner lab.
-- **Database engineering & independent benchmark:** Verified 10k/100k SQLite performance (`19,392 docs/s` ingest, `1.57 ms` scoped search P50, `2.04 ms` 64-citation audit P50) and crash-injection recovery ([docs/systems.md](docs/systems.md)), plus a disjoint 69-case public benchmark comparing against Git per-file, LightRAG `1.5.7` KV persistence, content-hash, similarity auto-rebind, and three core ablations ([docs/benchmark.md](docs/benchmark.md)).
+- **Typed Python SDK & frozen transports:** Stable zero-dependency [`warpbeam.sdk`](docs/reference/sdk.md) (`WarpBeam`, `ScopedReader`, `tool_specs()`, typed exceptions) alongside frozen `agent/1` CLI, single-user loopback HTTP, and MCP stdio (`2025-11-25`) plus opt-in `discovery/1` MCP tools and local owner lab.
+- **Database engineering & independent benchmark:** Verified 10k/100k SQLite performance (`19,392 docs/s` ingest, `1.57 ms` scoped search P50, `2.04 ms` 64-citation audit P50) and crash-injection recovery ([docs/systems.md](docs/reference/systems.md)), plus a disjoint 69-case public benchmark comparing against Git per-file, LightRAG `1.5.7` KV persistence, content-hash, similarity auto-rebind, and three core ablations ([docs/benchmark.md](docs/history/benchmark.md)).
 - **Offline CI coverage:** Added `examples/public_editions.py --check-page` and `examples/sdk_quickstart.py` to `.github/workflows/check.yml`.
 
 ## [0.1.0rc15] - 2026-12-15
@@ -91,7 +91,7 @@ First integrated `0.1.0` release candidate ready for public release review (P0â€
 - Added a stable, typed, zero-dependency Python SDK (`warpbeam.sdk` and top-level
   `WarpBeam`, `ScopedReader`, `StaleEvidenceError`, `UnauthorizedError`,
   `ConflictError`, `ValidationError`) plus `ScopedReader.tool_specs()` for agent
-  frameworks. See [SDK guide](docs/sdk.md) and [quickstart](examples/sdk_quickstart.py).
+  frameworks. See [SDK guide](docs/reference/sdk.md) and [quickstart](examples/sdk_quickstart.py).
 - Added a bilingual real-corpus offline showcase (docs/showcase.html (retired),
   `python3 examples/public_editions.py --check-page`) featuring HTTP RFC 9110
   (`supersedes` RFC 7231, `partial` RFC 7230, `updates` RFC 3864) and BERT
@@ -99,7 +99,7 @@ First integrated `0.1.0` release candidate ready for public release review (P0â€
 - Published an independent 69-case public evolution benchmark, competitor
   comparison (Git per-file, LightRAG `1.5.7` KV layer, content-hash, similarity
   auto-rebind, whole-repo HEAD) and systematic ablation study in
-  [docs/benchmark.md](docs/benchmark.md). Default `agent/1` contracts and `rc13`
+  [docs/benchmark.md](docs/history/benchmark.md). Default `agent/1` contracts and `rc13`
   10k-document performance remain preserved.
 
 ## [0.1.0rc14] - 2026-12-15
@@ -115,7 +115,7 @@ First integrated `0.1.0` release candidate ready for public release review (P0â€
   under the same transaction as the source and index.
 - Probe authorized document keys for scoped snapshot hashing and BM25.
   Keep the legacy scan when a range is missing or incomplete.
-- Add reproducible [systems workloads](docs/systems.md), process-exit
+- Add reproducible [systems workloads](docs/reference/systems.md), process-exit
   recovery tests and an SQLite page-limit failure probe.
 
 ## [0.1.0rc12] - 2026-12-15
@@ -185,7 +185,7 @@ First integrated `0.1.0` release candidate ready for public release review (P0â€
 ## [0.1.0rc3] - 2026-12-13
 
 - Added `warpbeam gui` for owner-managed grants, revocation, scoped MCP launch
-  profiles and proposal review. See [Windows and Linux setup](docs/desktop.md).
+  profiles and proposal review. See [Windows and Linux setup](docs/guides/desktop.md).
 - Normalized Windows directory handling for invalid manifests. Tested 60 cases
   with Python 3.12 on Windows and Linux. On Windows without symlink privileges
   the object rejection test uses a directory and a simulated symlink.
@@ -198,7 +198,7 @@ First integrated `0.1.0` release candidate ready for public release review (P0â€
   the exact evidence identity recovered by searching a copied database.
 - Added regression tests, archive content comparisons, version checks for the
   installed CLI and MCP server, and digest pins for CI tools and optional PDF tests.
-- Clarified the scope of local release evidence in the [audit](docs/release-audit.md).
+- Clarified the scope of local release evidence in the [audit](docs/history/release-audit.md).
   Runtime behavior and the RC1 agent fixture are unchanged.
 
 ## [0.1.0rc1] - 2026-12-13

@@ -1,6 +1,6 @@
 # ![WarpBeam MCP](docs/images/warpbeam.svg)
 
-[简体中文](README.zh-CN.md) · [Setup](docs/setup.md) · [FAQ](docs/faq.md) · [Guides](docs/index.md) · [Apache-2.0](LICENSE) · [![CI](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml)
+[简体中文](README.zh-CN.md) · [Setup](docs/setup.md) · [FAQ](docs/faq.md) · [Guides](docs/README.md) · [Apache-2.0](LICENSE) · [![CI](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml)
 
 ## Give the next researcher a way to check your work
 
@@ -10,7 +10,7 @@ A paper is corrected. A standard changes. Another lab disagrees. Six months and 
 
 Run it as a lightweight knowledge base or add citations, permissions, version tracking and review to the search engine, graph or file library you already use. Agents choose how to search, when to build a graph and which decisions to keep.
 
-[Install and import](docs/setup.md) · [Agent deployment guide](docs/setup.md#agent-deployment) · [Python SDK](docs/sdk.md) · [Evidence notebooks](docs/agent-memory.md)
+[Install and import](docs/setup.md) · [Agent deployment guide](docs/setup.md#agent-deployment) · [Python SDK](docs/reference/sdk.md) · [Evidence notebooks](docs/guides/agent-memory.md)
 
 ## One number changed. Which conclusions need review?
 
@@ -37,20 +37,20 @@ flowchart LR
 
 | Task | What WarpBeam provides |
 | --- | --- |
-| **Find the right evidence** | [Batch search](docs/projection.md#batch-retrieval-over-mcp) over documents, passages and evidence blocks. Start with BM25. A host can add local English BGE vectors, reciprocal rank fusion, linear scoring and duplicate reduction. Inspect index gaps and encoding cost before syncing. |
-| **Check a citation** | [Resolve evidence](docs/agent-records.md) against the authorized revision, verify literal spans and reopen surrounding text. [Paper tools](docs/mcp-paper-schema.md) expose sections, tables, figures and resource pins on demand. |
+| **Find the right evidence** | [Batch search](docs/guides/projection.md#batch-retrieval-over-mcp) over documents, passages and evidence blocks. Start with BM25. A host can add local English BGE vectors, reciprocal rank fusion, linear scoring and duplicate reduction. Inspect index gaps and encoding cost before syncing. |
+| **Check a citation** | [Resolve evidence](docs/guides/agent-records.md) against the authorized revision, verify literal spans and reopen surrounding text. [Paper tools](docs/guides/library.md#paper-tools-and-permissions) expose sections, tables, figures and resource pins on demand. |
 | **Keep disagreement visible** | [Portable records](examples/portable_asset.py) carry multiple sources, conditions, units, objections and dependencies. Share a sealed record and check it again under the receiving host's permissions. |
-| **Review a proposed relationship** | [Quoted findings](docs/library.md) share a queue with discovery candidates. A usefulness rating and a publication decision are separate. An independent reviewer confirms one finding at a time. Readers need access to every input. |
-| **Track change** | [Report audits](docs/reports.md), [edition comparisons](docs/editions.md) and reverse graph queries identify affected work. [Backup and restore](docs/library.md) preserve revision identity and require fresh grants. |
+| **Review a proposed relationship** | [Quoted findings](docs/guides/library.md) share a queue with discovery candidates. A usefulness rating and a publication decision are separate. An independent reviewer confirms one finding at a time. Readers need access to every input. |
+| **Track change** | [Report audits](docs/guides/reports.md), [edition comparisons](docs/guides/editions.md) and reverse graph queries identify affected work. [Backup and restore](docs/guides/library.md) preserve revision identity and require fresh grants. |
 
 ## Where it fits
 
 | Existing system | Integration and boundary |
 | --- | --- |
-| Codex, Antigravity, DSH or another stdio MCP host | Use [client configuration](docs/desktop.md) or the returned launch command. Grant each client its own scope. Agents can draw an [evidence graph](docs/canvas.zh-CN.md) in chat. The client supplies the model and rendering. |
-| Python applications and local automation | Use the [SDK](docs/sdk.md) for scoped readers, the CLI for owner operations and [loopback HTTP](docs/interfaces.md) for the core service. Tool coverage differs by interface. |
+| Codex, Antigravity, DSH or another stdio MCP host | Use [client configuration](docs/guides/desktop.md) or the returned launch command. Grant each client its own scope. Agents can draw an [evidence graph](docs/guides/canvas.zh-CN.md) in chat. The client supplies the model and rendering. |
+| Python applications and local automation | Use the [SDK](docs/reference/sdk.md) for scoped readers, the CLI for owner operations and [loopback HTTP](docs/reference/interfaces.md) for the core service. Tool coverage differs by interface. |
 | Private folders, media libraries and version control | [Bind selected files in place](examples/local_evidence.py) on supported POSIX systems. Text is checked on read. Large objects can be fingerprinted and checked under a separate byte budget. The original application still owns moving, editing and versioning files. |
-| Papers and multimodal pipelines | Optional local PDF text extraction, offline structured imports and [configured MinerU, Docling Serve or Mistral OCR](docs/document-quality.md). [Trace a table, image region or video segment](examples/derived_evidence.py) through supplied derivation records. A digest verifies bytes. The extraction and interpretation still need checking. |
+| Papers and multimodal pipelines | Optional local PDF text extraction, offline structured imports and [configured MinerU, Docling Serve or Mistral OCR](docs/guides/document-quality.md). [Trace a table, image region or video segment](examples/derived_evidence.py) through supplied derivation records. A digest verifies bytes. The extraction and interpretation still need checking. |
 | LightRAG, Microsoft GraphRAG, Neo4j and other indexes | [SourceMap](examples/external_hits.py) maps external IDs to scoped, revision-bound citations. The example uses a synthetic LightRAG `/query/data` response. Other stores require host-provided ID mappings. There is no built-in live synchronization. |
 
 ## Try it offline
@@ -63,10 +63,10 @@ cd WarpBeam-MCP
 python -B examples/evidence.py --check
 ```
 
-[Expected results](docs/benchmarks/evidence.json) · [Delegate setup to an agent](docs/setup.md#agent-deployment) · [Connect a client](docs/desktop.md) · [Permissions and FAQ](docs/faq.md)
+[Expected results](docs/benchmarks/evidence.json) · [Delegate setup to an agent](docs/setup.md#agent-deployment) · [Connect a client](docs/guides/desktop.md) · [Permissions and FAQ](docs/faq.md)
 
 ## What we want to preserve
 
 Models and search engines will keep changing. A researcher picking up your work should be able to follow a conclusion back to the source, see what you assumed, understand why someone disagreed and revise it in light of new evidence. That work should survive a change of session, client or model.
 
-[Architecture](docs/architecture.md) · [Database experiments and recovery](docs/systems.md) · [Security](SECURITY.md) · [Known limits](docs/limitations.md) · [Contribute](CONTRIBUTING.md)
+[Architecture](docs/reference/architecture.md) · [Database experiments and recovery](docs/reference/systems.md) · [Security](SECURITY.md) · [Known limits](docs/reference/limitations.md) · [Contribute](CONTRIBUTING.md)

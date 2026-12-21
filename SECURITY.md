@@ -10,7 +10,7 @@ WarpBeam is designed as a **single-user, local-first evidence engine** on a trus
 - **Transport limits:** Loopback HTTP binds strictly to `127.0.0.1` without TLS or multi-tenant OS isolation. Do not expose `warpbeam serve` through port forwarding, reverse proxies, container port publishing, or shared multi-user hosts.
 - **Logical withdrawal, not forensic erasure:** Withdrawing a document removes its current payload and searchable passages and records a tombstone, preventing retrieval and late resurrection. SQLite database pages, backups, and upstream object stores may still retain old bytes.
 
-See [docs/access.md](docs/access.md) and [docs/decisions/007-release-policy.md](docs/decisions/007-release-policy.md) for full details.
+See [docs/access.md](docs/reference/access.md) and [docs/decisions/007-release-policy.md](docs/decisions/007-release-policy.md) for full details.
 
 ## Parser credentials and review
 
@@ -20,7 +20,7 @@ Only trusted profiles with explicit `--role reviewer` may decide another agentâ€
 
 ## Desktop profiles
 
-The [desktop panel](docs/desktop.md) stores plaintext launch credentials inside
+The [desktop panel](docs/guides/desktop.md) stores plaintext launch credentials inside
 the private home. Protect this directory and backups with owner-only filesystem
 permissions. A client with owner shell access can run privileged commands.
 Grant IDs in snippets identify local launch profiles. They are not bearer tokens.

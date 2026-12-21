@@ -1,0 +1,59 @@
+# 解析配置、证据复核与回退
+
+[Guides · 使用指南](../README.md#guides) · [Setup](../setup.md) · [常见问题](../faq.zh-CN.md)
+
+使用 [Agent 部署](../../README.zh-CN.md) 时指定的同一个 `--home`。以下命令用 LIB 代表绝对库路径。上传与增额属于所有者操作，普通读者和管理型 MCP 都不能读取解析密钥或直接调用付费解析。
+
+## 配置与隐私
+
+运行 `warpbeam --home LIB gui`，进入「文档解析」。内置解析、MinerU、Docling Serve 和 Mistral OCR 共用一个入口。切换服务或地址后需要重新配置凭据。保存不会测试上传。
+
+无桌面的可信 Agent 可执行 `warpbeam --home LIB parser-config docling --base-url http://127.0.0.1:5001`。使用 Windows 凭据管理器中的 `WarpBeam/MinerU` 时，安装 pywin32 后选择 `parser-config mineru --windows-credential`。也可让本地密码管理器直接将密钥通过私有管道交给 `parser-config mineru --key-stdin`。不要把密钥放进对话、命令参数、日志或仓库。直接保存的凭据以明文保存在私有库的 `services.json`，请限制目录访问权限。
+
+## 先查缓存
+
+从 MCP `list_documents` 取出文档 ID、revision、sha256。下文的 DOC、REV、SHA 和 RESULT 均需替换成该文件的实际值。先检查本机预算与缓存，命中后直接复用。
+
+~~~sh
+warpbeam --home LIB quota status
+warpbeam --home LIB quota cached --domain papers --doc DOC --revision REV --sha256 SHA
+warpbeam --home LIB quota apply --domain papers --doc DOC --revision REV --sha256 SHA --result-sha256 RESULT
+~~~
+
+`apply` 只使用缓存，需先复核 `result_sha256` 和质量摘要。重复使用相同文件、资料域和解析配置可以命中缓存。切换配置或来源改版后重新核对。不要把未完成的请求当作缓存缺失。已取得可恢复批次的 MinerU 请求用 `quota resume`，保留来源参数和 `--max-pages`。
+
+## 需要重新解析时
+
+新库默认 MinerU 额度为零。用户同意上传具体原件及预算后，所有者才可用 `quota set --jobs JOBS --pages PAGES` 设置累计限额，再对单个文件使用 `quota prepare --domain papers --doc DOC --revision REV --sha256 SHA --max-pages PAGES --confirm-upload`。MinerU 仅允许官方目的地。Docling 或 Mistral OCR 需要在 `quota` 后、子命令前加 `--provider docling` 或 `--provider mistral_ocr`，并在 `prepare` 后显式给出与配置一致的 `--destination URL`。准备结果不会自动替换索引。
+
+## 离线处理
+
+- `quota local --domain papers --doc DOC --revision REV --sha256 SHA --result-file FILE` 预览本地 JSON 或 ZIP，输出包含原文差异，请仅在可信本机查看。也可将 `--result-file FILE` 改为 `--ocr chi_sim+eng`，需要本机 pdftoppm、Tesseract 和相应语言包。
+- 人工复核页码、数字、公式和引用后，重复同一命令并附加 `--apply-digest DIGEST`。结果变动时拒绝写入。
+- `quota inspect --domain papers --doc DOC --revision REV --sha256 SHA` 返回当前解析 ID。将 `inspect` 换成 `rollback` 并附加 `--parse-id ID` 可回退上一份投影。修改索引可能使旧引文失效，先备份，再用 `audit_report` 核对受影响结论。
+
+## 已有解析的交换格式
+
+将当前 PDF 的 SHA-256 从 `list_documents` 复制到结果清单。仅在能核实文件来源时进行绑定。匹配摘要只能检查声明的原件身份，无法证明内容正确。
+
+~~~json
+{
+  "schema": "paper_schema/1",
+  "source_sha256": "替换成原件的64位小写十六进制摘要",
+  "blocks": [
+    {"type":"title","page":1,"text":"# Results"},
+    {"type":"table","page":1,"text":"<table><tr><th>ID</th><th>Force</th></tr><tr><td>A</td><td>12 N</td></tr></table>"},
+    {"type":"formula","page":1,"text":"$$F = 12 N$$","bbox":[0.1,0.5,0.8,0.6]}
+  ]
+}
+~~~
+
+本版接受上述 Paper Schema 子集。块类型为 text、title、table、formula、figure。page 从 1 开始，bbox 为左上、右下相对坐标。可选 headers 为列名数组，image_key 指向顶层 assets 对象的相对路径键，值为图片的 Base64。仅使用 PNG、JPEG 和 WebP。没有唯一图像绑定时同页图片只作为候选。
+
+MinerU ZIP 需包含唯一的 *_content_list.json 旧版数组。page_idx 从 0 开始，bbox 按 0 到 1000 缩放，img_path 相对清单所在目录。支持 text、equation、table_body 和 image_caption 等字段。离线 ZIP 还需唯一的 *_origin.pdf 与原件逐字节一致，或在根目录提供如下清单。存在多种绑定时必须全部一致。在线响应使用本次上传任务绑定，同时核验任何随包原件或清单。
+
+~~~json
+{"schema":"mineru/1","source_sha256":"原件摘要"}
+~~~
+
+JSON 或 ZIP 最多 12 MiB，ZIP 展开总量最多 48 MiB，最多 2048 项，每图最多 6 MiB。拒绝重复、绝对或上级路径、符号链接、加密项、缺失图片和越界页码。只在内存读取需要的条目。复杂跨行表格保持整块。长公式保留整段，受全文上限约束。解析记录中的版本是本地工具、接口或格式版本，云端模型内部版本可能未知。

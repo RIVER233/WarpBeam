@@ -9,7 +9,7 @@ The [MCP preview](README.md) targets a single trusted workstation. Back up your 
 
 ## Limits
 
-Graph links require evidence and review. Scanned pages may need [OCR or external parsing](docs/document-quality.md). CI makes no paid parsing requests. MCP permissions do not isolate a client with owner shell access. See [security](SECURITY.md) and [known limits](docs/limitations.md).
+Graph links require evidence and review. Scanned pages may need [OCR or external parsing](docs/guides/document-quality.md). CI makes no paid parsing requests. MCP permissions do not isolate a client with owner shell access. See [security](SECURITY.md) and [known limits](docs/reference/limitations.md).
 
 ## How to report a bug
 

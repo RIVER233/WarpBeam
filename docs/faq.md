@@ -1,6 +1,6 @@
 # WarpBeam FAQ
 
-[Setup](setup.md) · [Agent deployment](setup.md#agent-deployment) · [中文问答](faq.zh-CN.md) · [All guides](index.md)
+[Setup](setup.md) · [Agent deployment](setup.md#agent-deployment) · [中文问答](faq.zh-CN.md) · [All guides](README.md)
 
 ## Getting connected
 
@@ -10,7 +10,7 @@ No. Python 3.11–3.13 with SQLite FTS5 runs the text core. BM25, version checks
 
 ### Which installation should I choose?
 
-Use the [text setup](setup.md) first. Install the PDF extra to extract embedded text. Scans need OCR or a separate structured extraction. See [parser choices and quotas](document-quality.md) before sending any files. For a disconnected machine use a prebuilt wheel and its dependencies from a trusted directory. From a checkout, open `docs/index.html` locally to generate platform-specific install commands.
+Use the [text setup](setup.md) first. Install the PDF extra to extract embedded text. Scans need OCR or a separate structured extraction. See [parser choices and quotas](guides/document-quality.md) before sending any files. For a disconnected machine use a prebuilt wheel and its dependencies from a trusted directory. From a checkout, open `docs/index.html` locally to generate platform-specific install commands.
 
 ### How do I know MCP is really working?
 
@@ -18,7 +18,7 @@ Run `warpbeam --home LIB agent check PROFILE` with the returned profile ID. Use 
 
 ### Why is a tool missing?
 
-Tools depend on both the grant and server launch. Use the tools returned by the current session. A [notebook connection](agent-memory.md) enables discovery and batch retrieval. For a token-based server add `--retrieval` for batch BM25 or `--discovery` for record tools. Graph tools require the graph grant and `--graph`. Review, imports and library administration have distinct permissions. A CLI flag cannot give a token new rights.
+Tools depend on both the grant and server launch. Use the tools returned by the current session. A [notebook connection](guides/agent-memory.md) enables discovery and batch retrieval. For a token-based server add `--retrieval` for batch BM25 or `--discovery` for record tools. Graph tools require the graph grant and `--graph`. Review, imports and library administration have distinct permissions. A CLI flag cannot give a token new rights.
 
 ### Why did a working profile stop responding?
 
@@ -28,7 +28,7 @@ Check the profile against the same library. Setup grants last one hour by defaul
 
 ### Can I leave files where they are?
 
-On supported POSIX filesystems, [bind selected paths](agent-records.md) with an owner command and issue an explicit document-scoped local grant. UTF-8 text has a 4 MiB per-file and 8 MiB per-view limit. Large originals such as video use fingerprints and a separate streaming budget. WarpBeam records supplied selectors and derivations. The host handles decoding and media version control.
+On supported POSIX filesystems, [bind selected paths](guides/agent-records.md) with an owner command and issue an explicit document-scoped local grant. UTF-8 text has a 4 MiB per-file and 8 MiB per-view limit. Large originals such as video use fingerprints and a separate streaming budget. WarpBeam records supplied selectors and derivations. The host handles decoding and media version control.
 
 ### Why is search empty, or why does a citation fail?
 
@@ -36,7 +36,7 @@ Check the library, domain, document list, publication state and any `gaps`. For 
 
 ### Does a saved record become trusted knowledge?
 
-No. Search returns pointers to saved decisions, including outdated ones. Use `read_memory` for a fresh audit. A matching quote establishes what the source says. A reviewer can approve a proposed interpretation. Whether the conclusion holds remains a separate judgment. See [review](library.md) and [notebook scope](agent-memory.md).
+No. Search returns pointers to saved decisions, including outdated ones. Use `read_memory` for a fresh audit. A matching quote establishes what the source says. A reviewer can approve a proposed interpretation. Whether the conclusion holds remains a separate judgment. See [review](guides/library.md) and [notebook scope](guides/agent-memory.md).
 
 ### Why can't another agent find my notebook?
 

@@ -64,4 +64,4 @@ source changes are reconciled lazily on queue/history inspection, proposal
 submission and successful decisions. There is no background sweeper.
 After restoring a backup, review grants and pending changes before serving.
 
-See [operator commands](../access.md) and [policy regression tests](../../tests/integration/test_policy.py).
+See [operator commands](../reference/access.md) and [policy regression tests](../../tests/integration/test_policy.py).

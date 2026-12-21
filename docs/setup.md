@@ -1,6 +1,6 @@
 # Install, grant access and import a document
 
-[FAQ](faq.md) · [Evidence notebooks](agent-memory.md) · [Python example](../examples/agent_memory.py)
+[FAQ](faq.md) · [Evidence notebooks](guides/agent-memory.md) · [Python example](../examples/agent_memory.py)
 
 [Overview](../README.md) · [简体中文](setup.zh-CN.md)
 
@@ -53,7 +53,7 @@ warpbeam --home "$HOME/warpbeam-data" agent setup trial --role reader
 
 Setup starts a test MCP session and returns `profile`, `tools` and `stdio`. Register `stdio.command` and `stdio.args` in the client. Reload it and ask for `list_documents`. A new library is empty. Keep the virtual environment in place.
 
-For an existing library restricted to two documents, **replace** setup with the connect command below. Substitute real document IDs and use the resulting profile ID for the check. Use the same library directory throughout. See [notebook permissions](agent-memory.md) for cross-session storage.
+For an existing library restricted to two documents, **replace** setup with the connect command below. Substitute real document IDs and use the resulting profile ID for the check. Use the same library directory throughout. See [notebook permissions](guides/agent-memory.md) for cross-session storage.
 
 ```sh
 warpbeam --home "$HOME/warpbeam-data" agent connect analyst --domain papers --doc DOC_A --doc DOC_B --graph
@@ -75,7 +75,7 @@ warpbeam --home "$HOME/warpbeam-data" agent setup codex --role reader --codex-co
 3. Only a trusted reviewer should get `agent setup curator --role reviewer`. This role has no import, backup or restoration tools. Inspect `library_findings`, check both sources and confirm the ID and decision before calling `library_review`. Old profiles gain no approval rights.
 4. Ask the reader to redraw the graph. After revisions, use `audit_evidence` for citations, `audit_report` for affected claims and `compare_edition` for a pinned edition.
 
-See the [MCP workflow](library.md) for concrete arguments and migration from the retired browser commands.
+See the [MCP workflow](guides/library.md) for concrete arguments and migration from the retired browser commands.
 
 ## Choose what each client can do
 
@@ -89,9 +89,9 @@ See the [MCP workflow](library.md) for concrete arguments and migration from the
 For a first import, set up a separate trusted client with `agent setup intake --role imports`. Place a text file in the returned `folder`. Ask that client to scan, stage and show the proposed changes. Approve the specific plan before `library_publish`. Then search from the reader.
 
 - **Access** — The default domain is `papers`. Profiles last one hour by default. Repeat identical setup to reuse an active profile. Use `--rotate` to replace it. `agent disconnect PROFILE` revokes it. Only explicitly enabled `--role library --delegate-readers` profiles can delegate one-document readers through MCP.
-- **Parsing** — New setup defaults to zero MinerU jobs and pages. Check `quota status` and existing results before any paid request. [PDF and OCR options](document-quality.md) include external services.
+- **Parsing** — New setup defaults to zero MinerU jobs and pages. Check `quota status` and existing results before any paid request. [PDF and OCR options](guides/document-quality.md) include external services.
 - **Recovery** — Run `agent health`, `vault backup NEW_DIRECTORY` and `vault verify BACKUP` with the same `--home`. Restore to a new location with `warpbeam --home NEW_HOME agent setup trial --restore BACKUP`. Protect snapshots like the original library.
 
 **Trust boundary** — Anyone with owner shell access or direct access to the database can bypass MCP grants. Isolate untrusted clients at the OS level. Keep secrets, documents and snapshots out of Git.
 
-[Paper tools](mcp-paper-schema.md) · [In-chat graphs](canvas.zh-CN.md) · [Setup and permissions](desktop.md) · [Python SDK](sdk.md) · [Support](../SUPPORT.md) · [Changes](../CHANGELOG.md)
+[Paper tools](guides/library.md#paper-tools-and-permissions) · [In-chat graphs](guides/canvas.zh-CN.md) · [Setup and permissions](guides/desktop.md) · [Python SDK](reference/sdk.md) · [Support](../SUPPORT.md) · [Changes](../CHANGELOG.md)
