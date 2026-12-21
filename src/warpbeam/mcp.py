@@ -5,7 +5,7 @@ import sys
 
 from . import candidates, graph_tools, paper_tools, passage_index, audit, editions, pursuit, report, suggestions
 from .contracts import SourceError
-from . import assets, findings, maintenance, retrieval_tools
+from . import assets, findings, maintenance, memory, retrieval_tools
 
 from . import __version__
 from .service import MAX_FRAME, OPERATIONS, decode, tools
@@ -68,6 +68,11 @@ class Session:
             if self.retrieval and info.get("read_only"):
                 try:
                     result["tools"].extend(self.retrieval.catalog())
+                except (SourceError, sqlite3.Error, OSError):
+                    return error(-32001, "Access unavailable", request_id)
+            if self.discovery:
+                try:
+                    result["tools"].extend(memory.catalog(self.service.store.home, self.token))
                 except (SourceError, sqlite3.Error, OSError):
                     return error(-32001, "Access unavailable", request_id)
             if info.get("in_place"):
@@ -161,11 +166,13 @@ class Session:
                     body, code = {"error": str(exc)}, 2
                 except (OSError, sqlite3.Error, ValueError):
                     body, code = {"error": "storage_error"}, 3
-            elif ((self.discovery and name in (suggestions.CHECK, suggestions.SUBMIT, audit.RESOLVE, assets.PACK, assets.AUDIT))
+            elif ((self.discovery and name in (suggestions.CHECK, suggestions.SUBMIT, audit.RESOLVE, assets.PACK, assets.AUDIT, *memory.NAMES))
                   or ((self.graph or self.discovery) and name in
                       (pursuit.TOOL, audit.TOOL, report.TOOL, editions.TOOL))):
                 try:
-                    if name in (assets.PACK, assets.AUDIT):
+                    if name in memory.NAMES:
+                        body = memory.run(self.service.store.home, self.token, name, args)
+                    elif name in (assets.PACK, assets.AUDIT):
                         body = assets.run(self.service.store.home, self.token, name, args)
                     elif name == audit.RESOLVE:
                         body = audit.resolve(self.service.store.home, self.token, args)

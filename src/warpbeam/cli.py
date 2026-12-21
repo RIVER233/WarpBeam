@@ -73,6 +73,8 @@ def parser():
     grant = controls.add_parser("grant", help="issue one secret for a named agent and domain")
     grant.add_argument("agent")
     grant.add_argument("--domain", required=True)
+    from .memory import options
+    options(grant)
     grant.add_argument("--in-place", action="store_true", help="read selected local bindings, requires --doc")
     grant.add_argument("--object-mib", type=int, help="per-audit streaming budget for local originals (default 256)")
     grant.add_argument("--doc", action="append", help="restrict to this document ID (repeatable)")
@@ -181,7 +183,8 @@ def run(args):
     if args.command == "access":
         if args.action == "grant":
             return access.grant(home, args.agent, args.domain, args.role, args.direct, args.ttl, args.doc, suggest=args.suggest,
-                                in_place=args.in_place, object_mib=args.object_mib), 0
+                                in_place=args.in_place, object_mib=args.object_mib,
+                                memory=args.memory, memory_write=args.memory_write), 0
         if args.action == "list":
             return access.listings(home), 0
         if args.action in ("history", "pending", "audit"):

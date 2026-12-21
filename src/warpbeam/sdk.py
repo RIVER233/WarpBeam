@@ -164,6 +164,25 @@ class ScopedReader:
             _raise_source_error(exc)
             raise  # unreachable
 
+    def _memory(self, action, **args):
+        from . import memory
+        try:
+            return memory.run(self._home, self._token, action, args)
+        except SourceError as exc:
+            _raise_source_error(exc)
+
+    def search_memory(self, query: str, *, after: str | None = None) -> dict[str, Any]:
+        return self._memory("search_memory", query=query, **({} if after is None else {"after": after}))
+
+    def read_memory(self, id: str, *, revision: int | None = None) -> dict[str, Any]:
+        return self._memory("read_memory", id=id, **({} if revision is None else {"revision": revision}))
+
+    def save_memory(self, asset: dict[str, Any]) -> dict[str, Any]:
+        return self._memory("save_memory", asset=asset)
+
+    def withdraw_memory(self, *, id: str, revision: int, sha256: str) -> dict[str, Any]:
+        return self._memory("withdraw_memory", id=id, revision=revision, sha256=sha256)
+
     def pack_asset(self, draft: dict[str, Any]) -> dict[str, Any]:
         """Seal supplied knowledge for private storage. Check scope only."""
         try:
@@ -486,6 +505,8 @@ class WarpBeam:
         suggest: bool = False,
         in_place: bool = False,
         object_mib: int | None = None,
+        memory: str | None = None,
+        memory_write: bool = False,
     ) -> dict[str, Any]:
         try:
             return access.grant(
@@ -499,6 +520,8 @@ class WarpBeam:
                 suggest=suggest,
                 in_place=in_place,
                 object_mib=object_mib,
+                memory=memory,
+                memory_write=memory_write,
             )
         except SourceError as exc:
             _raise_source_error(exc)

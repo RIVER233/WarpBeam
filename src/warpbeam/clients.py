@@ -40,12 +40,13 @@ def default_config_path(target):
     raise SourceError("invalid_target")
 
 
-def issue(home, agent, domain, role, direct, ttl, documents, *, suggest=False):
+def issue(home, agent, domain, role, direct, ttl, documents, *, suggest=False, memory=None, memory_write=False):
     directory = home / "profiles"
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     if directory.is_symlink():
         raise SourceError("invalid_profile")
-    grant = access.grant(home, agent, domain, role, direct, ttl, documents, suggest=suggest)
+    grant = access.grant(home, agent, domain, role, direct, ttl, documents, suggest=suggest,
+                         memory=memory, memory_write=memory_write)
     return save_profile(home,grant)
 
 

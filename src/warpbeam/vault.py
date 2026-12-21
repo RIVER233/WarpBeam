@@ -45,6 +45,9 @@ def check(path, *, snapshot=False):
             if intake.sha(payload) != json.loads(raw)["sha256"]:
                 raise SourceError("digest_mismatch")
             count += 1
+        if "memory_records" in tables:
+            from .memory import verify_history
+            verify_history(db)
         if "external_parse_cache" in tables:
             for sha, blob in db.execute("SELECT digest,result FROM external_parse_cache"):
                 if sha and (not blob or intake.sha(blob) != sha):

@@ -53,6 +53,7 @@ _OBJECT["properties"]["derived"] = _DERIVED
 _CONTENT = {"id": _ID, "items": _array({"oneOf": [_CITATION, _OBJECT]}), "claims": _array(_CLAIM)}
 _SEALED = {**_CONTENT, **_LINK, "schema": {"enum": ["knowledge/1", "knowledge/2"]},
            "previous": {"oneOf": [_HASH, {"type": "null"}]}}
+SEALED_SCHEMA = _record(_SEALED)
 HOSTED_SCHEMA = _record(dict(_SEALED, items=_array(_CITATION)))
 SCHEMAS = (
     dict(name=PACK, description="Build a portable knowledge record. For knowledge/2 use get_resource.asset_item or add "
@@ -65,7 +66,7 @@ SCHEMAS = (
     dict(name=AUDIT, description="Check a knowledge/1 or knowledge/2 record against this reader's sources. Returns issues, "
          "current indexes and transitive review IDs. May stream full local objects up to object_mib. "
          "Derivations, selectors and claims are unverified. No network or writes.",
-         inputSchema=_record(_SEALED),
+         inputSchema=SEALED_SCHEMA,
          annotations=audit.SCHEMA["annotations"]),
 )
 
@@ -306,20 +307,25 @@ def _resource_pin(source, value):
 
 
 def run(home, token, action, args):
-    from .graph import _Snapshot
-
     _require(action in (PACK, AUDIT))
     asset = _pack(args) if action == PACK else json.loads(_bytes(args))
-    order = _validate(asset) if action == AUDIT else None
     with SourceStore(home, readonly=True).connect() as db:
         db.execute("BEGIN")
         grant = access.authorize(db, token, allow_files=True)
-        pins, docs = _scope(grant, asset["items"])
         if action == PACK:
+            _scope(grant, asset["items"])
             return asset
-        scoped = dict(grant, documents=docs) if grant.get("in_place") else grant
-        with inplace.check_objects(db, grant, pins) as objects, access.read_view(db, scoped) as (view, _):
-            return _check(_Snapshot(view), grant["domain"], asset, order, objects)
+        return audit_locked(db, grant, asset)
+
+
+def audit_locked(db, grant, asset):
+    from .graph import _Snapshot
+
+    order = _validate(asset)
+    pins, docs = _scope(grant, asset["items"])
+    scoped = dict(grant, documents=docs) if grant.get("in_place") else grant
+    with inplace.check_objects(db, grant, pins) as objects, access.read_view(db, scoped) as (view, _):
+        return _check(_Snapshot(view), grant["domain"], asset, order, objects)
 
 
 def check_hosted(source, grant, asset):

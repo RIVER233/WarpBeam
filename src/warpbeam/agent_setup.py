@@ -1,5 +1,5 @@
 """Local owner commands for harnesses with command execution. No bearer in stdout."""
-from . import access, clients, graph_view, maintenance
+from . import access, clients, graph_view, maintenance, memory
 from .contracts import SourceError
 from .store import SourceStore
 
@@ -9,6 +9,7 @@ def configure(commands):
     actions = root.add_subparsers(dest="action", required=True)
     actions.add_parser("guide", help="discover owner workflows without opening a library")
     new = actions.add_parser("connect", help="issue and test a local MCP profile")
+    memory.options(new)
     new.add_argument("name")
     new.add_argument("--domain", required=True)
     new.add_argument("--doc", action="append")
@@ -49,11 +50,16 @@ def inspect_reader(home, key):
         name, expires = db.execute("SELECT agent,expires FROM grants WHERE id=?", (key,)).fetchone()
         graph = bool(db.execute("SELECT 1 FROM sqlite_master WHERE name='graph_access'").fetchone()
                      and db.execute("SELECT 1 FROM graph_access WHERE grant_id=?", (key,)).fetchone())
+        notebook = memory.policy(db, key)
     command = clients.command(home, key)
+    if notebook:
+        command.extend(["--discovery", "--retrieval"])
     if graph:
         command.append("--graph")
     test = clients.probe(home, key, command_override=command)
     required = {"search","resolve","read"}
+    if notebook:
+        required.update(memory.NAMES if notebook[1] else memory.NAMES[:2])
     if graph:
         required.update(("evidence_paths","list_documents"))
     if maintenance.intake_policy(home,key).is_file():
@@ -129,7 +135,9 @@ def dispatch(home, args):
     if ((args.review_findings and (args.doc or args.suggest or not args.graph))
             or (args.suggest and not args.graph)):
         raise SourceError("invalid_grant")
-    key = clients.issue(home,args.name,args.domain,"reader",[],args.ttl,args.doc,suggest=args.suggest)
+    key = clients.issue(home, args.name, args.domain, "reader", [], args.ttl, args.doc,
+                        suggest=args.suggest, memory=getattr(args, "memory", None),
+                        memory_write=getattr(args, "memory_write", False))
     try:
         if args.manage_library:
             if args.doc:

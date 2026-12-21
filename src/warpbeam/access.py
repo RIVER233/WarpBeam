@@ -96,7 +96,7 @@ def sha(data):
 
 
 def grant(home, agent, domain, role="reader", direct=(), ttl=3600, documents=None, *,
-          suggest=False, in_place=False, object_mib=None):
+          suggest=False, in_place=False, object_mib=None, memory=None, memory_write=False):
     identity(agent)
     identity(domain)
     if ((suggest and role != "reader") or role not in ("reader", "manager") or not 1 <= ttl <= 86400
@@ -110,8 +110,17 @@ def grant(home, agent, domain, role="reader", direct=(), ttl=3600, documents=Non
         raise SourceError("invalid_grant")
     if object_mib is not None and (not in_place or type(object_mib) is not int or not 0 <= object_mib < 2**43):
         raise SourceError("invalid_grant")
+    if (type(memory_write) is not bool or (memory_write and memory is None)
+            or (memory is not None and role != "reader")):
+        raise SourceError("invalid_grant")
     with owner(home) as db:
-        return issue_locked(db,agent,domain,role,direct,int(time.time())+ttl,documents,suggest,in_place=in_place,object_mib=object_mib)
+        result = issue_locked(db, agent, domain, role, direct, int(time.time()) + ttl, documents,
+                              suggest, in_place=in_place, object_mib=object_mib)
+        if memory is not None:
+            from .memory import enable
+            enable(db, result["id"], identity(memory), memory_write)
+            result.update(memory=memory, memory_write=memory_write)
+        return result
 
 
 def issue_locked(db,agent,domain,role,direct,expires,documents,suggest,*,in_place=False,object_mib=None):
@@ -160,6 +169,11 @@ def listings(home):
         suggest = set()
         if db.execute("SELECT 1 FROM sqlite_master WHERE name='suggestion_access'").fetchone():
             suggest = {key for key, in db.execute("SELECT grant_id FROM suggestion_access")}
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='memory_access'").fetchone():
+            notebooks = {k: (n, bool(w)) for k, n, w in db.execute("SELECT grant_id,notebook,writable FROM memory_access")}
+            for item in grants:
+                if item["id"] in notebooks:
+                    item["memory"], item["memory_write"] = notebooks[item["id"]]
         for item in grants:
             if item["id"] in suggest:
                 item["suggest"] = True
