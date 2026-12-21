@@ -31,6 +31,39 @@ def encode(data):
 
 
 class Blocks(unittest.TestCase):
+    def test_mineru_v2(self):
+        source = b"fixture"
+        sha = hashlib.sha256(source).hexdigest()
+        def parse(pages, **extra):
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w") as z:
+                z.writestr("paper_origin.pdf", source)
+                z.writestr("paper_content_list_v2.json", json.dumps(pages))
+                for name, data in extra.items():
+                    z.writestr(name, data)
+            return parse_results.load(buf.getvalue(), sha, 2)
+
+        spans = [dict(type="text", content="Dose "), dict(type="equation_inline", content="x")]
+        table = dict(type="table", bbox=[100, 200, 500, 600],
+                     content=dict(table_caption=spans, html="<td>10</td>", image_source=dict(path="a.png")))
+        pages = [[], [dict(type="paragraph", content=dict(paragraph_content=spans)), table]]
+        extra = {"a.png": b"\x89PNG\r\n\x1a\nfixture"}
+        result = parse(pages, **extra)
+        self.assertEqual(result["version"], "mineru-content-list/2")
+        text, block = result["blocks"]
+        self.assertEqual(text["text"], "Dose x")
+        self.assertEqual(block, dict(type="table", page=2, text="Dose x\n<td>10</td>",
+                                     image_key="a.png", bbox=[.1, .2, .5, .6]))
+        with self.assertRaisesRegex(SourceError, "invalid_page"):
+            parse(pages[1:], **extra)
+        with self.assertRaisesRegex(SourceError, "missing_asset"):
+            parse(pages)
+        with self.assertRaisesRegex(SourceError, "invalid_asset_path"):
+            table["content"]["image_source"]["path"] = "../a.png"
+            parse(pages, **extra)
+        legacy = json.dumps([dict(type="text", page_idx=0, text="legacy")])
+        self.assertEqual(parse(pages, **{"paper_content_list.json": legacy})["blocks"][0]["text"], "legacy")
+
     def test_signed_upload_has_no_form_header(self):
         import urllib.request
         req = urllib.request.Request("https://example.org/signed", method="PUT", data=b"pdf")

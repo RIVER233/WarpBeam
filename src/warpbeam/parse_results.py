@@ -66,7 +66,47 @@ def _same_pages(source, returned):
         return False
 
 
-def _archive(z, sha, online, source):
+def _spans(value):
+    if not isinstance(value, list) or not all(
+            isinstance(s, dict) and isinstance(s.get("content"), str) for s in value):
+        raise SourceError("unsupported_schema")
+    return "".join(s["content"] for s in value)
+
+
+def _v2(pages, count):
+    if len(pages) != count or not all(isinstance(page, list) for page in pages):
+        raise SourceError("invalid_page")
+    for page, items in enumerate(pages):
+        for item in items:
+            kind, content = item["type"], item["content"]
+            if (not isinstance(content, dict) or type(item.get("page_idx", page)) is not int
+                    or item.get("page_idx", page) != page):
+                raise SourceError("unsupported_schema")
+            if kind in ("image", "chart", "table"):
+                caption = _spans(content.get(kind + "_caption", []))
+                footnote = _spans(content.get(kind + "_footnote", []))
+                body = content.get("html" if kind == "table" else "content", "")
+                text = "\n".join(filter(None, (caption, body, footnote)))
+                kind = "table" if kind == "table" else "image"
+            elif kind in ("list", "index"):
+                text = "\n".join(_spans(row["item_content"]) for row in content["list_items"])
+                kind = "text"
+            elif kind == "equation_interline":
+                text, kind = content["math_content"], "equation"
+            elif kind in ("paragraph", "title", "code", "algorithm", "page_header", "page_footer",
+                          "page_number", "page_aside_text", "page_footnote"):
+                text = _spans(content[kind + "_content"])
+                if kind in ("algorithm", "code"):
+                    text = "\n".join(filter(None, (_spans(content.get(kind + "_caption", [])),
+                                                    text, _spans(content.get(kind + "_footnote", [])))))
+                kind = "title" if kind == "title" else "text"
+            else:
+                raise SourceError("unsupported_schema")
+            yield dict(type=kind, page_idx=page, text=text, text_level=kind == "title",
+                       bbox=item.get("bbox"), img_path=content.get("image_source", {}).get("path", ""))
+
+
+def _archive(z, sha, online, source, count):
     names = set()
     if len(z.infolist()) > 2048 or sum(i.file_size for i in z.infolist()) > EXPANDED:
         raise SourceError("result_too_large")
@@ -78,6 +118,9 @@ def _archive(z, sha, online, source):
             raise SourceError("invalid_asset_path")
         names.add(key)
     files = [n for n in names if n.endswith("_content_list.json")]
+    v2 = not files
+    if v2:
+        files = [n for n in names if n.endswith("_content_list_v2.json")]
     if len(files) != 1:
         raise SourceError("unsupported_schema")
     directory = PurePosixPath(files[0]).parent
@@ -101,7 +144,7 @@ def _archive(z, sha, online, source):
     raw = _loads(z.read(files[0]))
     if not isinstance(raw, list):
         raise SourceError("unsupported_schema")
-    for item in raw:
+    for item in (_v2(raw, count) if v2 else raw):
         idx = item["page_idx"]
         if type(idx) != int:
             raise SourceError("invalid_page")
@@ -141,7 +184,7 @@ def _archive(z, sha, online, source):
             bbox = [v / 1000 for v in bbox]
         blocks.append(dict(type=kind, page=idx+1, image_key=key, bbox=bbox,
                            text=text or (f"{kind} (p.{idx+1})" if key else "")))
-    return dict(blocks=blocks, media=media, version="mineru-content-list/1")
+    return dict(blocks=blocks, media=media, version="mineru-content-list/2" if v2 else "mineru-content-list/1")
 
 
 def validate(parsed, count):
@@ -179,7 +222,7 @@ def load(data, sha, count, *, online=False, source=None):
             raise SourceError("parser_zip_failed")
         if data.startswith(b"PK"):
             with zipfile.ZipFile(io.BytesIO(data)) as z:
-                result = _archive(z, sha, online, source)
+                result = _archive(z, sha, online, source, count)
         else:
             result = paper(_loads(data), sha)
         return validate(result, count)

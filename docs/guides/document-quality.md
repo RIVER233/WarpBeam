@@ -50,10 +50,16 @@ warpbeam --home LIB quota apply --domain papers --doc DOC --revision REV --sha25
 
 本版接受上述 Paper Schema 子集。块类型为 text、title、table、formula、figure。page 从 1 开始，bbox 为左上、右下相对坐标。可选 headers 为列名数组，image_key 指向顶层 assets 对象的相对路径键，值为图片的 Base64。仅使用 PNG、JPEG 和 WebP。没有唯一图像绑定时同页图片只作为候选。
 
-MinerU ZIP 需包含唯一的 *_content_list.json 旧版数组。page_idx 从 0 开始，bbox 按 0 到 1000 缩放，img_path 相对清单所在目录。支持 text、equation、table_body 和 image_caption 等字段。离线 ZIP 还需唯一的 *_origin.pdf 与原件逐字节一致，或在根目录提供如下清单。存在多种绑定时必须全部一致。在线响应使用本次上传任务绑定，同时核验任何随包原件或清单。
+MinerU ZIP 支持唯一的 `*_content_list_v2.json` 分页数组。外层须与原件页数一致，空页保留空数组。支持段落、标题、行间公式、代码、列表、图片、图表和表格。链接只取文字，图片只读包内相对路径。图注和脚注按原顺序保留。遇到未知块或缺图会报告错误，不猜测页码。V2 的归一化坐标表示页面区域，不能直接当作图片像素。
+
+同时提供两版时沿用唯一的 `*_content_list.json` 旧版数组，保持既有段落引用。page_idx 从 0 开始，bbox 按 0 到 1000 缩放，img_path 相对清单所在目录。支持 text、equation、table_body 和 image_caption 等字段。离线 ZIP 还需唯一的 *_origin.pdf 与原件逐字节一致，或在根目录提供如下清单。存在多种绑定时必须全部一致。在线响应使用本次上传任务绑定，同时核验任何随包原件或清单。
 
 ~~~json
 {"schema":"mineru/1","source_sha256":"原件摘要"}
 ~~~
 
 JSON 或 ZIP 最多 12 MiB，ZIP 展开总量最多 48 MiB，最多 2048 项，每图最多 6 MiB。拒绝重复、绝对或上级路径、符号链接、加密项、缺失图片和越界页码。只在内存读取需要的条目。复杂跨行表格保持整块。长公式保留整段，受全文上限约束。解析记录中的版本是本地工具、接口或格式版本，云端模型内部版本可能未知。
+
+### MinerU 本地输出的边界
+
+实测 MinerU 4.4.6 的 mineru-kit 本地 Flash 和 Basic 默认 ZIP 带有 structured_content.json。该文件不能直接改名为 Content List V2。生产端可用同次运行的 middle_json.json 经官方 render_content_list_v2 导出分页清单，保留媒体相对路径和原件绑定。WarpBeam 读取导出的 ZIP，无需安装模型。原件摘要只核对来源身份，不证明选框、提取内容或主张正确。
