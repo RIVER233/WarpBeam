@@ -1,28 +1,64 @@
 # 安装、授权与首次入库
 
-[Evidence notebooks · 跨会话记忆](agent-memory.md) · [Python example](../examples/agent_memory.py)
+[常见问题](faq.zh-CN.md) · [跨会话记忆](agent-memory.md) · [Python 示例](../examples/agent_memory.py)
 
 [返回首页](../README.zh-CN.md) · [English](setup.md)
 
-## 直接让 Agent 部署
+## Agent 部署
 
 > 请从 https://github.com/RIVER233/WarpBeam-MCP 安装 WarpBeam，使用独立的 Python 环境，在仓库外建私有资料库。先为当前客户端配置只读权限，列出可用工具，用 list_documents 验证连接。不要上传资料或启用付费解析。
 
 负责部署的 Agent 需要可信的本地命令执行权限。只能调用 MCP 的客户端，首次接入需要由可信宿主完成。
 
-## 本地试用
+**部署 Agent 的完成条件**
 
-准备 Git 和带 SQLite FTS5 的 Python 3.11–3.13，先激活独立虚拟环境。下面从 `main` 安装预览版。`[pdf]` 用于读取 PDF 文字层，纯文本可改用 `python -m pip install .`，无需第三方运行时依赖。
+1. 确认可用的 Python、客户端和私有库目录。先检查现有安装，保留已有配置和资料。已安装时先运行 `warpbeam agent guide` 获取 JSON 操作清单。
+2. 选用最小授权。下面的试用命令只适合新库或允许查看整个 papers 域的读者。分享指定文档请使用下方受限配置。不要自动上传、付费、发布、开通笔记写入或修改客户端设置。
+3. 运行 `doctor`，检查 `ok` 为 true。部署后使用实际返回的配置编号执行 `agent check`，再从目标客户端调用工具。若只能探测本地服务，交接时注明客户端尚未验证。
+4. 报告版本、授权范围、到期时间、工具与验证结果。配置只在本机交付。对外隐藏凭据、路径与资料内容。
+
+## 选择安装方式
+
+以下命令从公开 main 安装文本预览版。准备 Git 和带 SQLite FTS5 的 Python 3.11–3.13。需要固定环境时在安装前检出已核对的提交。可在本地打开 `docs/index.html` 生成不同平台的安装命令。
+
+**Linux、macOS 或 WSL**
 
 ```sh
 git clone https://github.com/RIVER233/WarpBeam-MCP.git
 cd WarpBeam-MCP
-python -m pip install ".[pdf]"
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+```
+
+**Windows PowerShell**
+
+```powershell
+git clone https://github.com/RIVER233/WarpBeam-MCP.git
+Set-Location WarpBeam-MCP
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install .
+```
+
+本地 PDF 文字层用 `python -m pip install ".[pdf]"`。断网环境请在含可信 wheel 和全部依赖的目录执行 `python -m pip install --no-index --pre --find-links . warpbeam`。在源码目录可用 `python -B examples/agent_memory.py` 验证临时库，正常结果含 `needs_review`，因为例子主动修改了一份规范。
+
+## 创建并检查私有库
+
+```sh
 warpbeam agent guide
+warpbeam --home "$HOME/warpbeam-data" doctor
 warpbeam --home "$HOME/warpbeam-data" agent setup trial --role reader
 ```
 
 部署时会实际启动 MCP 探测连接，返回 `profile`、`tools` 和 `stdio`。把 `stdio.command` 与 `stdio.args` 注册到客户端，重新加载后调用 `list_documents`。新库列表为空是正常结果。请保留该虚拟环境。
+
+已有资料库只授权两篇文档时，用下面的 connect **替换**上面的 setup。将文档编号和 PROFILE 分别替换成实际值。检查时沿用相同的库目录。若要跨会话保存判断，见[笔记本权限与参数](agent-memory.md)。
+
+```sh
+warpbeam --home "$HOME/warpbeam-data" agent connect analyst --domain papers --doc DOC_A --doc DOC_B --graph
+warpbeam --home "$HOME/warpbeam-data" agent check PROFILE
+```
 
 **接入 Codex** 时，可用下方命令替换上面的最后一行。它会写入指定的配置文件，请先核对你的 Codex 配置路径。
 

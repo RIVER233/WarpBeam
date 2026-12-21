@@ -3,6 +3,7 @@ include README.zh-CN.md CONTRIBUTING.md SECURITY.md SUPPORT.md CHANGELOG.md THIR
 recursive-include tests *.py *.json
 recursive-include examples *.json *.txt
 recursive-include docs *.md *.html
+include docs/images/warpbeam.svg
 recursive-include examples/objects *
 include scripts/verify_desktop.py scripts/verify_dist.py scripts/verify_upgrade.py scripts/verify_mcp.py
 include .gitattributes

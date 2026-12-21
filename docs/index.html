@@ -75,6 +75,8 @@ footer{padding:28px 0 42px;color:var(--muted);font-size:13.5px}
   <div class="wrap nav">
     <div class="brand"><b>WarpBeam MCP</b><span class="ver">preview</span></div>
     <nav class="nav-links" aria-label="Primary">
+      <a id="setup-guide" href="https://github.com/RIVER233/WarpBeam-MCP/blob/main/docs/setup.md" data-en="Setup" data-zh="部署指南">Setup</a>
+      <a id="faq-guide" href="https://github.com/RIVER233/WarpBeam-MCP/blob/main/docs/faq.md" data-en="FAQ" data-zh="常见问题">FAQ</a>
       <a href="#install" data-en="Install" data-zh="交互安装">Install</a>
       <a href="https://github.com/RIVER233/WarpBeam-MCP" data-en="GitHub" data-zh="GitHub 仓库">GitHub</a>
       <button id="lang" type="button" class="lang-btn">中文</button>
@@ -172,6 +174,10 @@ function syncUI() {
   document.querySelectorAll("[data-en]").forEach(el => {
     el.textContent = el.getAttribute("data-" + lang);
   });
+  for (const guide of ["setup", "faq"]) {
+    document.getElementById(guide + "-guide").href =
+      "https://github.com/RIVER233/WarpBeam-MCP/blob/main/docs/" + guide + (lang === "zh" ? ".zh-CN.md" : ".md");
+  }
   const { cmd, note } = buildCommands();
   document.getElementById("cmd-out").textContent = cmd;
   document.getElementById("cmd-note").textContent = note;

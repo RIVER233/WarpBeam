@@ -1,27 +1,37 @@
-# WarpBeam MCP
+# ![WarpBeam MCP](docs/images/warpbeam.svg)
 
-[English](README.md) · [安装与授权](docs/setup.zh-CN.md) · [数据库实验](docs/systems.zh-CN.md) · [文档](docs/index.md) · [Apache-2.0](LICENSE) · [![自动测试](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml)
+[English](README.md) · [安装与授权](docs/setup.zh-CN.md) · [常见问题](docs/faq.zh-CN.md) · [所有指南](docs/index.md) · [Apache-2.0](LICENSE) · [![自动测试](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml)
 
-**为 AI Agent、研究者和现有知识系统提供可追溯的本地证据库。**
+## 让下一位接手的人，知道当初为什么这样判断
 
-WarpBeam 把主张关联到具体版次、原文段落和逐字引文。论文换版、文件离线或有人提出异议后，下一位 Agent 可以重新核对依据，找出需要复审的结论，同时保留不同解释。
+一篇论文改了数据，一项标准换了版本，或者另一组实验得出了不同的结果。几个月后，换了模型、换了同事，你还能找到当初那句话的依据吗？
 
-你可以把它独立用作轻量知识库，也可以继续使用已有的搜索引擎、知识图谱和文件管理软件，由 WarpBeam 提供引用、授权、审阅历史和依赖追踪。文本核心只需 **Python 3.11–3.13 与 SQLite FTS5**，没有第三方运行时依赖。
+**WarpBeam 是面向人和 AI Agent 的本地证据库。** 它把判断连到特定版本的原文，保留条件与异议。依据变化时，你可以查到哪些结论需要重看，哪些证据仍然有效。
 
-[离线体验](#离线体验) · [连接 Agent](docs/setup.zh-CN.md) · [Python SDK](docs/sdk.zh-CN.md) · [跨会话记忆](docs/agent-memory.md) · [架构](docs/architecture.md)
+你可以独立使用它，也可以让它为已有的搜索引擎、知识图谱和文件库提供证据、权限、版本与审阅服务。Agent 自己决定如何搜索、是否建图、哪些判断值得留下。
 
-## 换一个会话，还能核对什么？
+[安装与首次导入](docs/setup.zh-CN.md) · [给部署 Agent 的操作指南](docs/setup.zh-CN.md#agent-部署) · [Python SDK](docs/sdk.zh-CN.md) · [跨会话记忆](docs/agent-memory.md)
 
-工程师测得延迟 **4 ms**，当时规范的上限为 **5 ms**。另一位审阅者提醒，实验只做了一次。后来规范将上限改为 **3 ms**。新会话里的 Agent 用自己的授权打开这条记录。
+## 一个数字变了，哪些结论要改？
 
-| 原记录 | 复核结果 |
-| --- | --- |
-| 实测值 | 实验原文仍可定位，可以继续引用。 |
-| 旧版上限 | 引用已失效。系统保留原版次，不会把旧引用悄悄指向新版。 |
-| “满足延迟要求” | 依赖规范和实测两份材料。即使实测值没变，这个判断也需要复核。 |
-| “实验只有一次” | 异议保留自己的依据，仍可单独核对。 |
+工程师测得延迟 **4 ms**，低于规范的 **5 ms** 上限。审阅者留下异议，实验只做了一次。后来，规范将上限改为 **3 ms**。
 
-[运行这个例子](examples/agent_memory.py)，体验保存、找回、修订和撤回。笔记本只保存获授权的写入者主动提交的内容。系统不会自动收集会话、批准图关系或判定主张成立。
+```mermaid
+flowchart LR
+    S["规范 v1 · 上限 5 ms"] -.->|换版| N["规范 v2 · 上限 3 ms"]
+    S --> C["原判断 · 满足要求"]
+    T["实验原文 · 实测 4 ms"] --> C
+    T --> O["异议 · 只有一次实验"]
+    C --> R["需要复核"]
+    classDef changed fill:#fff0d9,stroke:#c37625,color:#723f13
+    classDef stable fill:#dcf7ee,stroke:#198975,color:#074c45
+    class S,R changed
+    class T,O stable
+```
+
+**新会话拿到一份具体的复核清单。** 旧上限和依赖它的判断需要复核。实测记录仍能逐字回读，异议也保留自己的依据。是否适用新规范、是否重做实验，留给研究者和 Agent 判断。
+
+[运行这个例子](examples/agent_memory.py) · [查看记录如何跨宿主复核](examples/portable_asset.py) · [试试论文换版](examples/evidence.py)
 
 ## 从检索线索到可复核的判断
 
@@ -43,9 +53,9 @@ WarpBeam 把主张关联到具体版次、原文段落和逐字引文。论文�
 | 文献与多模态处理流程 | 可选本地 PDF 文本提取、离线结构化导入，或配置 [MinerU、Docling Serve、Mistral OCR](docs/document-quality.md)。通过派生记录[追溯表格、图片区域和视频片段](examples/derived_evidence.py)。内容摘要可核验字节，提取过程和语义仍需复核。 |
 | LightRAG、Microsoft GraphRAG、Neo4j 等外部索引 | [SourceMap](examples/external_hits.py) 将外部命中标识映射回当前授权和版次下的引文。示例使用合成的 LightRAG `/query/data` 响应。其他系统需由宿主提供标识映射，未内置实时同步。 |
 
-## 离线体验
+## 在自己的资料上试一试
 
-克隆后可直接重放 BERT 论文摘要的五句引文。对照 [v1](https://arxiv.org/abs/1810.04805v1) 与 [v2](https://arxiv.org/abs/1810.04805v2)，其中 GLUE 得分从 **80.4% 改为 80.5%**。样例还会检查不同授权下的图路径，以及撤回依据后哪些判断仍有支撑。
+文本核心仅需 Python 3.11–3.13 与 SQLite FTS5，无第三方运行时依赖。获取源码后，可先用临时库离线重放论文引文、权限切换和撤回影响。
 
 ```sh
 git clone https://github.com/RIVER233/WarpBeam-MCP.git
@@ -53,34 +63,10 @@ cd WarpBeam-MCP
 python -B examples/evidence.py --check
 ```
 
-样例使用随仓库提供的摘录和临时库。[查看预期输出](docs/benchmarks/evidence.json)。体验笔记本并连接客户端时，请在独立 Python 环境安装，把私有库放到仓库外。
+[查看预期输出](docs/benchmarks/evidence.json) · [让 Agent 部署](docs/setup.zh-CN.md#agent-部署) · [连接客户端](docs/desktop.md) · [权限与常见问题](docs/faq.zh-CN.md)
 
-```sh
-python -m pip install .
-python -B examples/agent_memory.py
-warpbeam --home "$HOME/warpbeam-data" agent setup trial --role reader
-```
+## 我们想把什么留下来
 
-把返回的 `stdio.command` 和 `stdio.args` 配置到客户端，列出工具并调用 `list_documents` 验证连接。新库为空，可以继续[首次导入](docs/setup.zh-CN.md)或[连接两个共享笔记本的客户端](docs/agent-memory.md)。
+模型会换，检索方法会变。一份值得接手的研究，应该让后来者沿着结论找到原文，看到当时的限制，理解别人为什么反对，再用新的证据修正它。我们希望这些工作能跨过一次对话、一个客户端和一代模型。
 
-**权限与数据去向**　默认读者可以看到整个资料域及未来新增文档。只分享指定文档时，用 `agent connect` 逐个指定 `--doc`。笔记写入、向量同步、审阅和库管理分别启用。本地检索无需云服务。外部解析可能将原件发给配置的服务商，新库 MinerU 额度默认为零。请保护资料库、授权凭据和备份。拥有所有者命令执行权限的进程可以绕过 MCP 限制。[安全边界](SECURITY.md) · [已知限制](docs/limitations.md)
-
-## 数据库开发者可以验证什么
-
-一次 `BEGIN IMMEDIATE` 事务更新版本头、FTS5 段落和索引摘要。引用绑定逻辑身份与内容摘要，物理 rowid 范围只用于加速。授权范围影响 BM25 的统计语料，也直接影响延迟。
-
-| 0.2.0rc1+s2.mcp1 · 合成短文档数 | 批量写入，条/秒 | 可读 128 篇，检索 p50 | 全域检索 p50 | 核验 64 条引用 p50 |
-| ---: | ---: | ---: | ---: | ---: |
-| 1,000 | 15,956 | 1.74 ms | 3.65 ms | 2.53 ms |
-| 10,000 | 13,433 | 1.85 ms | 40.35 ms | 2.40 ms |
-| 100,000 | 15,468 | 1.82 ms | 400.86 ms | 2.25 ms |
-
-三轮独立建库，表中取各轮指标的中位数。检索使用唯一编号，计时覆盖进程内服务调用。全域查询要为全部可见文本计算快照并构建临时检索库。长 PDF、OCR、MCP 进程启动和模型推理均未计入。
-
-**故障实测**　写进程在提交前退出，重开仍查到旧版。提交后、应答前退出，新版可查，重复提交返回 `duplicate`。375 次并发读取中未观察到新旧混合，150 次提交后检查均读到新版。
-
-```sh
-python -B scripts/reproduce.py --full > results.json
-```
-
-[查询计划、分位数与 9 项测试](docs/systems.zh-CN.md) · [逐次计时](docs/benchmarks/mcp1.json) · [架构](docs/architecture.md) · [Python SDK](docs/sdk.zh-CN.md) · [混合检索](docs/projection.zh-CN.md) · [已知限制](docs/limitations.md) · [参与开发](CONTRIBUTING.md)
+[架构与取舍](docs/architecture.md) · [数据库实验与故障恢复](docs/systems.zh-CN.md) · [安全边界](SECURITY.md) · [已知限制](docs/limitations.md) · [参与开发](CONTRIBUTING.md)

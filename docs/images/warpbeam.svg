@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-labelledby="title desc">
+  <title id="title">WarpBeam</title>
+  <desc id="desc">A bundle of fine lines crosses a bright point on a time axis and branches out to a constellation of evidence.</desc>
+  <defs>
+    <linearGradient id="sea" x2="1" y2=".3">
+      <stop stop-color="#051b22"/><stop offset=".58" stop-color="#0b333b"/><stop offset="1" stop-color="#07242e"/>
+    </linearGradient>
+    <linearGradient id="thread">
+      <stop stop-color="#45eedc" stop-opacity="0"/><stop offset=".12" stop-color="#6cfadd" stop-opacity="0"/><stop offset=".28" stop-color="#6cfadd"/>
+      <stop offset=".55" stop-color="#caffee"/><stop offset=".8" stop-color="#5ed6dd"/>
+      <stop offset="1" stop-color="#4da1eb" stop-opacity=".25"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#daffeb"/><stop offset=".07" stop-color="#78fadd" stop-opacity=".74"/>
+      <stop offset=".38" stop-color="#05d0bd" stop-opacity=".22"/><stop offset="1" stop-color="#09b9ac" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1.1" fill="#a6e7e2" opacity=".17"/>
+    </pattern>
+    <pattern id="ticks" width="12" height="8" patternUnits="userSpaceOnUse">
+      <path d="M1 0v6" stroke="#7fe3d9" stroke-opacity=".55"/>
+    </pattern>
+    <path id="strand" d="M400 250 C572 260 559 4 702 87 S869 238 978 124 S1120 23 1270 65"/>
+    <g id="page" fill="none" stroke="url(#thread)" stroke-width="1.3">
+      <use href="#strand"/><use href="#strand" transform="rotate(1.7 810 160)"/>
+      <use href="#strand" transform="rotate(3.4 810 160)"/><use href="#strand" transform="rotate(5.1 810 160)"/>
+      <use href="#strand" transform="rotate(6.8 810 160)"/><use href="#strand" transform="rotate(8.5 810 160)"/>
+    </g>
+    <g id="point">
+      <circle r="9" fill="#0a333c" stroke="#90f9e0" stroke-width="1.5"/>
+      <circle r="3.8" fill="#a6ffe9"/>
+    </g>
+  </defs>
+  <rect width="1200" height="300" rx="18" fill="url(#sea)"/>
+  <path d="M0 0h1200v300H0z" fill="url(#grid)"/>
+  <g fill="none" stroke="#91f9e2" stroke-opacity=".2">
+    <circle cx="810" cy="160" r="125"/><circle cx="810" cy="160" r="95"/>
+    <path stroke-dasharray="3 7" d="M810 0v300M604 0v300M1031 0v300"/>
+    <path d="M531 160H1200M705 160l105-95 150 19 71-37 115 37M960 84l71 113 115-113"/>
+  </g>
+  <g opacity=".78">
+    <use href="#page" transform="rotate(-20.4 810 160)"/>
+    <use href="#page" transform="rotate(-10.2 810 160)"/>
+    <use href="#page"/>
+    <use href="#page" transform="rotate(10.2 810 160)"/>
+    <use href="#page" transform="rotate(20.4 810 160)"/>
+  </g>
+  <path d="M470 160H810L1031 47L1200 47" fill="none" stroke="url(#thread)" stroke-width="2.3"/>
+  <path d="M810 160L1031 197L1146 84" fill="none" stroke="#ffbc73" stroke-width="2.2"/>
+  <use href="#point" x="604" y="160"/><use href="#point" x="1031" y="47"/>
+  <use href="#point" x="1146" y="84"/><use href="#point" x="810" y="65"/>
+  <circle cx="1031" cy="197" r="7" fill="#ffbc73" stroke="#fff2c7" stroke-width="2"/>
+  <circle cx="810" cy="160" r="107" fill="url(#halo)"/>
+  <path d="M745 160Q808 158 810 114Q812 158 875 160Q812 162 810 207Q808 162 745 160" fill="#f0fffb"/>
+  <path d="M72 74h28m-14-14v28M72 230h28m-14-14v28" fill="none" stroke="#82e7d2" stroke-width="2"/>
+  <text x="121" y="81" fill="#83decf" font-family="monospace" font-size="19" letter-spacing="4">MCP   /   PYTHON   /   SQLITE</text>
+  <text x="69" y="184" font-family="DejaVu Sans,Arial,sans-serif" font-size="76" font-weight="bold" letter-spacing="-5" fill="#f2fff8">Warp<tspan fill="#8df5db">Beam</tspan></text>
+  <rect x="120" y="225" width="328" height="8" fill="url(#ticks)"/>
+  <circle cx="471" cy="228" r="4" fill="#ffbc73"/>
+</svg>

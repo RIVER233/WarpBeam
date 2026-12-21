@@ -1,28 +1,64 @@
 # Install, grant access and import a document
 
-[Evidence notebooks · 跨会话记忆](agent-memory.md) · [Python example](../examples/agent_memory.py)
+[FAQ](faq.md) · [Evidence notebooks](agent-memory.md) · [Python example](../examples/agent_memory.py)
 
 [Overview](../README.md) · [简体中文](setup.zh-CN.md)
 
-## Ask a trusted agent to install it
+## Agent deployment
 
 > Install https://github.com/RIVER233/WarpBeam-MCP in a dedicated Python environment. Create a private library outside the checkout. Start with a read-only profile for this client. Show the tools and verify the connection with list_documents. Leave uploads and paid parsing disabled.
 
 The installing agent needs local command access. A client limited to MCP tools needs a trusted launcher to set up the connection first.
 
-## Try it locally
+**Completion criteria for an installing agent**
 
-Use Git and Python 3.11–3.13 with SQLite FTS5 in an activated virtual environment. This installs the preview from `main`. Add `[pdf]` for local PDF text extraction. The text core has no third-party runtime dependencies.
+1. Identify Python, the target client and the private data directory. Check for an existing installation first. Preserve existing settings and sources. On installed systems, start with `warpbeam agent guide` for a JSON command inventory.
+2. Choose the narrowest grant. Use the trial below only for a new library or authorized access to the entire papers domain. For selected documents use the scoped command below. Leave uploads, spending, publication, notebook writes and client configuration changes disabled unless requested.
+3. Verify that `doctor` returns `ok` true. Run `agent check` with the returned profile ID, then call a tool from the target client. If only the local server probe is available, report the client as unverified.
+4. Report version, grant scope, expiry, available tools and verification outcome. Deliver configuration locally. Redact credentials, paths and source content from shared logs.
+
+## Choose an installation
+
+These commands install the text preview from public main. Use Git and Python 3.11–3.13 with SQLite FTS5. For a reproducible environment check out a reviewed commit before installing. The checkout includes a local command generator in `docs/index.html`.
+
+**Linux, macOS or WSL**
 
 ```sh
 git clone https://github.com/RIVER233/WarpBeam-MCP.git
 cd WarpBeam-MCP
-python -m pip install ".[pdf]"
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+```
+
+**Windows PowerShell**
+
+```powershell
+git clone https://github.com/RIVER233/WarpBeam-MCP.git
+Set-Location WarpBeam-MCP
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install .
+```
+
+Use `python -m pip install ".[pdf]"` for local PDF text extraction. Offline, use `python -m pip install --no-index --pre --find-links . warpbeam` from a directory containing trusted wheels and all dependencies. To check a temporary library from the checkout, run `python -B examples/agent_memory.py`. Expect `needs_review` after the example deliberately revises a source.
+
+## Create and check a private library
+
+```sh
 warpbeam agent guide
+warpbeam --home "$HOME/warpbeam-data" doctor
 warpbeam --home "$HOME/warpbeam-data" agent setup trial --role reader
 ```
 
 Setup starts a test MCP session and returns `profile`, `tools` and `stdio`. Register `stdio.command` and `stdio.args` in the client. Reload it and ask for `list_documents`. A new library is empty. Keep the virtual environment in place.
+
+For an existing library restricted to two documents, **replace** setup with the connect command below. Substitute real document IDs and use the resulting profile ID for the check. Use the same library directory throughout. See [notebook permissions](agent-memory.md) for cross-session storage.
+
+```sh
+warpbeam --home "$HOME/warpbeam-data" agent connect analyst --domain papers --doc DOC_A --doc DOC_B --graph
+warpbeam --home "$HOME/warpbeam-data" agent check PROFILE
+```
 
 **For Codex**, use this setup command **instead of** the trial command to register the server in the specified config. Check your actual config path first.
 

@@ -1,27 +1,37 @@
-# WarpBeam MCP
+# ![WarpBeam MCP](docs/images/warpbeam.svg)
 
-[简体中文](README.zh-CN.md) · [Setup](docs/setup.md) · [Database experiments](docs/systems.md) · [Guides](docs/index.md) · [Apache-2.0](LICENSE) · [![CI](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml)
+[简体中文](README.zh-CN.md) · [Setup](docs/setup.md) · [FAQ](docs/faq.md) · [Guides](docs/index.md) · [Apache-2.0](LICENSE) · [![CI](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml)
 
-**A local evidence database for AI agents, researchers and the tools they already use.**
+## Give the next researcher a way to check your work
 
-WarpBeam connects a claim to the exact source revision and passage behind it. When a paper changes, a file goes offline or an objection turns up, another agent can reopen the evidence, see which conclusions need review and keep competing interpretations intact.
+A paper is corrected. A standard changes. Another lab disagrees. Six months and two models later, can someone still find the passage that led to your decision?
 
-Use it as a lightweight knowledge base, or keep your existing search engine, graph and file manager. WarpBeam can supply the citations, access checks, review history and dependency tracking. The text core runs on **Python 3.11–3.13 and SQLite FTS5** with no third-party runtime dependencies.
+**WarpBeam is a local evidence database for people and AI agents.** It connects claims to exact passages in specific revisions, keeps conditions and objections alongside them, and shows what needs review when evidence changes.
 
-[Try the offline replay](#try-it-offline) · [Connect an agent](docs/setup.md) · [Python SDK](docs/sdk.md) · [Evidence notebooks](docs/agent-memory.md) · [Architecture](docs/architecture.md)
+Run it as a lightweight knowledge base or add citations, permissions, version tracking and review to the search engine, graph or file library you already use. Agents choose how to search, when to build a graph and which decisions to keep.
 
-## What survives a new session?
+[Install and import](docs/setup.md) · [Agent deployment guide](docs/setup.md#agent-deployment) · [Python SDK](docs/sdk.md) · [Evidence notebooks](docs/agent-memory.md)
 
-An engineer records a **4 ms** measurement against a **5 ms** limit. Another reviewer notes that there was only one trial. Later the limit changes to **3 ms**. A new agent opens the saved record under its own grant.
+## One number changed. Which conclusions need review?
 
-| Saved evidence or judgment | What the agent can establish |
-| --- | --- |
-| The measurement | The original passage still resolves. Its citation can be reused. |
-| The old limit | The pinned revision is stale. Its reference never redirects to the replacement text. |
-| “Within the limit” | The conclusion depends on both sources. It needs review even though the measurement is unchanged. |
-| “Only one trial” | The objection stays separate and retains its own evidence. |
+An engineer records **4 ms** of latency against a **5 ms** limit. A reviewer points out that the test ran only once. The next edition of the standard lowers the limit to **3 ms**.
 
-[Run this example](examples/agent_memory.py) to save, find, revise and withdraw the record. A notebook stores only what an authorized writer explicitly submits. Nothing automatically captures a conversation, approves a graph edge or decides whether a claim is true.
+```mermaid
+flowchart LR
+    S["Spec v1 · 5 ms limit"] -.->|revised| N["Spec v2 · 3 ms limit"]
+    S --> C["Claim · Within the limit"]
+    T["Trial · 4 ms observed"] --> C
+    T --> O["Objection · Only one trial"]
+    C --> R["Needs review"]
+    classDef changed fill:#fff0d9,stroke:#c37625,color:#723f13
+    classDef stable fill:#dcf7ee,stroke:#198975,color:#074c45
+    class S,R changed
+    class T,O stable
+```
+
+**A new session gets a focused review list.** The old limit and the conclusion that relies on it need checking. The measurement still resolves to its original passage. The objection retains its own evidence. The researcher and agent decide whether the new standard applies and whether to run the test again.
+
+[Run this example](examples/agent_memory.py) · [Recheck a record on another host](examples/portable_asset.py) · [Compare editions of a paper](examples/evidence.py)
 
 ## From a search result to a reviewed claim
 
@@ -45,7 +55,7 @@ An engineer records a **4 ms** measurement against a **5 ms** limit. Another rev
 
 ## Try it offline
 
-With a checkout and Python, replay five sentences from the BERT abstract across [v1](https://arxiv.org/abs/1810.04805v1) and [v2](https://arxiv.org/abs/1810.04805v2). The reported GLUE score changes from **80.4% to 80.5%**. The replay also checks how different grants change the graph and which claims survive a withdrawal.
+The text core uses Python 3.11–3.13 and SQLite FTS5 with no third-party runtime dependencies. After checkout, replay paper citations, changes in reader access and the impact of a withdrawal using temporary libraries.
 
 ```sh
 git clone https://github.com/RIVER233/WarpBeam-MCP.git
@@ -53,34 +63,10 @@ cd WarpBeam-MCP
 python -B examples/evidence.py --check
 ```
 
-The replay uses bundled excerpts and temporary libraries. [Inspect the expected results](docs/benchmarks/evidence.json). To try a notebook and connect a client, use a dedicated virtual environment and a private library outside the checkout.
+[Expected results](docs/benchmarks/evidence.json) · [Delegate setup to an agent](docs/setup.md#agent-deployment) · [Connect a client](docs/desktop.md) · [Permissions and FAQ](docs/faq.md)
 
-```sh
-python -m pip install .
-python -B examples/agent_memory.py
-warpbeam --home "$HOME/warpbeam-data" agent setup trial --role reader
-```
+## What we want to preserve
 
-Register the returned `stdio.command` and `stdio.args`, then ask the client to list tools and call `list_documents`. A new library is empty. Follow [first import](docs/setup.md) or [connect two notebook clients](docs/agent-memory.md).
+Models and search engines will keep changing. A researcher picking up your work should be able to follow a conclusion back to the source, see what you assumed, understand why someone disagreed and revise it in light of new evidence. That work should survive a change of session, client or model.
 
-**Access and data flow.** A default reader sees the entire domain including future documents. For narrower access, use `agent connect` with explicit `--doc` flags. Notebook writes, vector sync, review and library management require separate opt-ins. Local retrieval needs no cloud service. External parsing may send original files to the configured provider. New libraries start with zero MinerU quota. Protect the library, profile secrets and backups. Owner shell access bypasses MCP restrictions. [Security](SECURITY.md) · [Known limits](docs/limitations.md)
-
-## For database developers
-
-One `BEGIN IMMEDIATE` transaction updates the head, FTS5 passages and index digest. Citations bind logical identity and content hashes. Physical rowid ranges are acceleration hints. The grant determines the corpus for BM25 statistics, which directly affects latency.
-
-| 0.2.0rc1+s2.mcp1 · synthetic short documents | Batch load, docs/s | Search 128 allowed, p50 | Search entire domain, p50 | Audit 64 citations, p50 |
-| ---: | ---: | ---: | ---: | ---: |
-| 1,000 | 15,956 | 1.74 ms | 3.65 ms | 2.53 ms |
-| 10,000 | 13,433 | 1.85 ms | 40.35 ms | 2.40 ms |
-| 100,000 | 15,468 | 1.82 ms | 400.86 ms | 2.25 ms |
-
-Each cell is the median of three fresh runs. Searches use unique IDs through the in-process service. Domain-wide queries hash the visible snapshot and build a temporary search corpus across the whole domain. Timings exclude long PDFs, OCR, MCP startup and model calls.
-
-**Fault results.** Exiting before commit left the old revision searchable on reopen. Exiting after commit but before acknowledgement preserved the new revision. An identical retry returned `duplicate`. We observed no mixed snapshots in 375 racing reads. All 150 post-commit checks saw the new revision.
-
-```sh
-python -B scripts/reproduce.py --full > results.json
-```
-
-[Query plan, percentiles and nine tests](docs/systems.md) · [Raw timings](docs/benchmarks/mcp1.json) · [Architecture](docs/architecture.md) · [Python SDK](docs/sdk.md) · [Hybrid retrieval](docs/projection.md) · [Known limits](docs/limitations.md) · [Contribute](CONTRIBUTING.md)
+[Architecture](docs/architecture.md) · [Database experiments and recovery](docs/systems.md) · [Security](SECURITY.md) · [Known limits](docs/limitations.md) · [Contribute](CONTRIBUTING.md)
