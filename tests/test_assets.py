@@ -52,6 +52,26 @@ class Assets(unittest.TestCase):
         self.assertEqual(result["review"], [dict(id=k, indexes=[0]) for k in ("observation", "summary")])
         self.assertNotIn("Secret-marker", json.dumps([first, result]))
 
+    def test_claim_basis_distinguishes_dissent_from_dependency(self):
+        self.wb.ingest_text("team", "other", 1, "Contrast")
+        grant = self.wb.grant("peer", "team", documents=["note", "other"])
+        peer = self.wb.reader(grant["token"])
+        ref = peer.search("Contrast")["results"][0]["ref"]
+        other = peer.resolve_evidence([dict(ref=ref, quote="Contrast")])["results"][0]["citation"]
+        original = self.draft["items"][0]
+        record = peer.pack_asset(dict(id="study", items=[
+            dict(original, derived=dict(inputs=[2], activity="read")), other, original],
+            claims=self.draft["claims"] + [
+                dict(id="objection", by="C", text="Check", requires=[1], opposes="summary"),
+                dict(id="joint", by="D", text="Compare", requires=[], depends_on=["summary", "objection"])]))
+        with self.assertRaises(UnauthorizedError):
+            self.reader.audit_asset(record)
+        self.wb.ingest_text("team", "other", 2, "Replacement")
+        result = peer.audit_asset(record)
+        self.assertEqual(result["basis"], dict(observation=[0, 2], summary=[0, 2], objection=[1], joint=[0, 1, 2]))
+        self.assertEqual(result["review"], [dict(id=k, indexes=[1]) for k in ("objection", "joint")])
+        self.assertEqual(result["current"], [0, 2])
+
     def test_mcp_and_revocation(self):
         session = mcp.Session(Service(self.wb.home), self.token, discovery=True)
         session.phase = "ready"

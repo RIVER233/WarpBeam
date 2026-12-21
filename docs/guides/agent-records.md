@@ -35,3 +35,16 @@ Run the [memory example](../../examples/agent_memory.py) with `PYTHONPATH=src py
 - 便携记录由宿主保护。先核对原句或具体表格，再保存判断与异议。新会话复核后才能判断哪些依据还可用。选区和派生步骤随记录传递，其语义、提取过程和主张仍需独立核实。
 - 外部索引按授权隔离。SourceMap 以索引代次和可见快照绑定外部标识，只回读授权证据。LightRAG 示例使用合成响应。Microsoft GraphRAG、Neo4j 等需自备标识映射，没有内置实时同步。
 - 需要审阅时，用 propose_finding 的 asset 附上同域托管证据记录。library_findings 展示待审项，library_review 逐条确认。原位对象留在私有记录中单独复核。关系获认可后，附带主张仍需独立验证。
+
+## Review one claim in a portable record
+
+For a knowledge/2 record, call `reader.audit_asset(asset)` or the discovery MCP tool `audit_asset` with the sealed record. The reader must be authorized for the whole record. A single audit checks its sources once and returns the zero-based input indexes per claim in `basis`, including indirect inputs via `depends_on` and `derived.inputs`. An objection only enters a claim's basis through an explicit dependency. Keep `opposes` for independent dissent.
+
+~~~python
+audit = reader.audit_asset(asset)
+inputs = set(audit["basis"][claim_id])
+still_current = sorted(inputs.intersection(audit["current"]))
+issues = [row for row in audit["issues"] if row["index"] in inputs]
+~~~
+
+The top-level status covers the entire record. An unrelated change may leave this claim's inputs current. Intersect the same inputs with `unchecked_derivations` and `unchecked_selectors` for local follow-up. A current file pin alone cannot verify a crop, a Git branch tip or a scientific interpretation. Do not treat missing basis on older readers as an empty set.

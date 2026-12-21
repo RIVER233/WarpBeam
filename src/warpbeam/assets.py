@@ -64,7 +64,8 @@ SCHEMAS = (
          inputSchema=_record({**_CONTENT, "parent": _record(_LINK)}, "parent"),
          annotations=audit.SCHEMA["annotations"]),
     dict(name=AUDIT, description="Check a knowledge/1 or knowledge/2 record against this reader's sources. Returns issues, "
-         "current indexes and transitive review IDs. May stream full local objects up to object_mib. "
+         "current indexes and transitive review IDs. For knowledge/2, basis maps claim IDs to all input indexes. "
+         "May stream full local objects up to object_mib. "
          "Derivations, selectors and claims are unverified. No network or writes.",
          inputSchema=SEALED_SCHEMA,
          annotations=audit.SCHEMA["annotations"]),
@@ -268,21 +269,23 @@ def _review(asset, order, states):
     item_order, claim_order = order
     items = asset["items"]
     broken = {i for i, state in enumerate(states) if state != "current"}
-    causes = {}
+    ancestors = {}
     for i in item_order:
-        causes[i] = {i} if i in broken else set()
+        ancestors[i] = {i}
         for parent in items[i].get("derived", {}).get("inputs", []):
-            causes[i].update(causes[parent])
+            ancestors[i].update(ancestors[parent])
     claims = {row["id"]: row for row in asset["claims"]}
-    affected = {}
+    basis = {}
     for key in claim_order:
         row = claims[key]
         indexes = set()
         for index in row["requires"]:
-            indexes.update(causes[index])
+            indexes.update(ancestors[index])
         for dep in row.get("depends_on", []):
-            indexes.update(affected[dep])
-        affected[key] = indexes
+            indexes.update(basis[dep])
+        basis[key] = indexes
+    causes = {i: inputs & broken for i, inputs in ancestors.items()}
+    affected = {key: inputs & broken for key, inputs in basis.items()}
     result = dict(schema="asset-audit/1", sha256=asset["sha256"], status="needs_review" if broken else "current",
                   current=[i for i in range(len(items)) if not causes[i]],
                   issues=[dict(index=i, status=states[i]) for i in sorted(broken)],
@@ -290,6 +293,7 @@ def _review(asset, order, states):
                   unchecked_selectors=[i for i, item in enumerate(items) if "selector" in item])
     if asset["schema"] == "knowledge/2":
         result.update(schema="asset-audit/2",
+                      basis={key: sorted(basis[key]) for key in claims},
                       unchecked_derivations=[i for i, item in enumerate(items) if "derived" in item],
                       upstream_review=[dict(index=i, indexes=sorted(causes[i] - {i}))
                                        for i in range(len(items)) if causes[i] - {i}])
