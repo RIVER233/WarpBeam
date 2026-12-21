@@ -8,8 +8,9 @@ from contextlib import contextmanager
 
 from .contracts import Event, SourceError, identity
 from .ingestion import extract
-from .store import SourceStore, apply_locked, managed
+from .store import SourceStore, apply_locked, file_domain, managed
 
+DEFAULT_OBJECT_MIB = 256
 WRITES = ("create", "update", "withdraw")
 PUBLIC = "id,agent,domain,role,direct,expires,revoked"
 
@@ -47,7 +48,7 @@ def install(db):
 
 def scope(db, key, digest):
     # Legacy servers compare bare SHA-256, so scoped credentials fail closed there.
-    if not digest.startswith("docs:"):
+    if not digest.startswith(("docs:", "files:")):
         return None
     allowed = [r[0] for r in db.execute(
         "SELECT doc_id FROM grant_documents WHERE grant_id=? ORDER BY doc_id", (key,))]
@@ -94,7 +95,8 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def grant(home, agent, domain, role="reader", direct=(), ttl=3600, documents=None, *, suggest=False):
+def grant(home, agent, domain, role="reader", direct=(), ttl=3600, documents=None, *,
+          suggest=False, in_place=False, object_mib=None):
     identity(agent)
     identity(domain)
     if ((suggest and role != "reader") or role not in ("reader", "manager") or not 1 <= ttl <= 86400
@@ -104,29 +106,52 @@ def grant(home, agent, domain, role="reader", direct=(), ttl=3600, documents=Non
         if not isinstance(documents, (list, tuple)) or not 1 <= len(documents) <= 128:
             raise SourceError("invalid_grant")
         documents = sorted({identity(doc) for doc in documents})
+    if type(in_place) is not bool or (in_place and (not documents or role != "reader" or suggest)):
+        raise SourceError("invalid_grant")
+    if object_mib is not None and (not in_place or type(object_mib) is not int or not 0 <= object_mib < 2**43):
+        raise SourceError("invalid_grant")
     with owner(home) as db:
-        return issue_locked(db,agent,domain,role,direct,int(time.time())+ttl,documents,suggest)
+        return issue_locked(db,agent,domain,role,direct,int(time.time())+ttl,documents,suggest,in_place=in_place,object_mib=object_mib)
 
 
-def issue_locked(db,agent,domain,role,direct,expires,documents,suggest):
+def issue_locked(db,agent,domain,role,direct,expires,documents,suggest,*,in_place=False,object_mib=None):
     token = secrets.token_urlsafe(32)
     key = secrets.token_hex(16)
+    if in_place:
+        if not file_domain(db, domain) or not all(db.execute(
+                "SELECT 1 FROM local_files WHERE domain=? AND doc_id=?", (domain, d)).fetchone()
+                for d in documents):
+            raise SourceError("invalid_grant")
+        if object_mib is not None:
+            db.execute("CREATE TABLE IF NOT EXISTS object_budgets(grant_id TEXT PRIMARY KEY, mib INTEGER)")
+            db.execute("INSERT INTO object_budgets VALUES(?,?)", (key, object_mib))
     db.execute("INSERT INTO grants VALUES(?,?,?,?,?,?,0,?)",
                (key, agent, domain, role, json.dumps(sorted(set(direct))), expires,
-                ("docs:" if documents else "") + sha(token.encode())))
+                ("files:" if in_place else "docs:" if documents else "") + sha(token.encode())))
     if suggest:
         from . import suggestions
         suggestions.enable(db, key)
     if documents:
         db.executemany("INSERT INTO grant_documents VALUES(?,?)",
                        ((key, doc) for doc in documents))
-    return {**({"suggest": True} if suggest else {}), "id": key, "agent": agent, "domain": domain, "role": role,
+    extra = {"suggest": True} if suggest else {}
+    if in_place:
+        extra.update(in_place=True, object_mib=DEFAULT_OBJECT_MIB if object_mib is None else object_mib)
+    return {**extra, "id": key, "agent": agent, "domain": domain, "role": role,
             "direct": sorted(set(direct)), "expires": expires, "documents": documents, "token": token}
 
 
 def rows(cursor):
     names = [col[0] for col in cursor.description]
     return [dict(zip(names, row)) for row in cursor]
+
+
+def _object_mib(db, key):
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name='object_budgets'").fetchone():
+        row = db.execute("SELECT mib FROM object_budgets WHERE grant_id=?", (key,)).fetchone()
+        if row:
+            return row[0]
+    return DEFAULT_OBJECT_MIB
 
 
 def listings(home):
@@ -138,6 +163,8 @@ def listings(home):
         for item in grants:
             if item["id"] in suggest:
                 item["suggest"] = True
+            if item["digest"].startswith("files:"):
+                item.update(in_place=True, object_mib=_object_mib(db, item["id"]))
             item["documents"] = scope(db, item["id"], item.pop("digest"))
             item["direct"] = json.loads(item["direct"])
         return grants
@@ -152,21 +179,37 @@ def revoke(home, key):
     return {"id": key, "status": "revoked"}
 
 
-def authorize(db, token):
+def authorize(db, token, *, allow_files=False):
     if (not isinstance(token, str) or not re.fullmatch("[A-Za-z0-9_-]{43}", token)
             or not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='grants'").fetchone()):
         raise SourceError("unauthorized")
     digest = sha(token.encode())
     row = db.execute("""SELECT id,domain,role,direct,digest FROM grants
-                        WHERE digest IN (?,?) AND revoked=0 AND expires>?""",
-                     (digest, "docs:" + digest, int(time.time()))).fetchone()
+                        WHERE digest IN (?,?,?) AND revoked=0 AND expires>?""",
+                     (digest, "docs:" + digest, "files:" + digest if allow_files else None, int(time.time()))).fetchone()
     if not row:
         raise SourceError("unauthorized")
-    return {"documents": scope(db, row[0], row[4]), "id": row[0], "domain": row[1], "role": row[2], "direct": json.loads(row[3])}
+    grant = {"documents": scope(db, row[0], row[4]), "id": row[0], "domain": row[1],
+             "role": row[2], "direct": json.loads(row[3])}
+    if row[4].startswith("files:"):
+        grant.update(in_place=True, object_mib=_object_mib(db, row[0]))
+    return grant
+
+
+@contextmanager
+def read_view(db, grant):
+    if grant.get("in_place"):
+        from . import inplace
+        with inplace.view(db, grant) as view:
+            yield view
+    else:
+        if grant["documents"] is not None:
+            restrict_reads(db, grant["documents"])
+        yield db, None
 
 
 def target(db, domain, action, doc, base, text):
-    if managed(db, domain):
+    if file_domain(db, domain) or managed(db, domain):
         raise SourceError("denied")
     head = db.execute("SELECT event FROM heads WHERE source_id=? AND doc_id=?",
                       (domain, identity(doc))).fetchone()

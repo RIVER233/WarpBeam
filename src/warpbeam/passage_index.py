@@ -77,18 +77,19 @@ def _cache(db, domain, heads, spec, repair=False):
     return existing, generation
 
 
-def sync(home, domain, provider, *, budget=MAX_ROWS, batch_size=128):
-    domain = identity(domain)
+def sync(home, domain, provider, *, budget=MAX_ROWS, batch_size=128, token=None, memory=None, estimate=False):
     if type(budget) is not int or budget < 0 or type(batch_size) is not int or not 1 <= batch_size <= 128:
         raise SourceError("invalid_arguments")
     spec = _space(provider)
     raw = base.space(provider)
-    with SourceStore(home, readonly=True).connect() as db:
-        db.execute("BEGIN")
-        heads = base._heads(db, domain)
+    with base._view(home, token, domain, memory=memory) as (db, vectors, scope, gaps):
+        heads = base._heads(db, scope)
         chunks, unique = _materialize(db, heads, spec)
-        cached, generation = _cache(db, domain, heads, spec, repair=True)
+        cached, generation = _cache(vectors, scope, heads, spec, repair=True)
         missing = [key for key in unique if key not in cached]
+        if estimate:
+            return dict(space=spec[0], missing=len(missing), reused=len(unique)-len(missing),
+                        gaps=gaps or [], vector_bytes=len(unique)*spec[1]*4)
         if len(missing) > budget:
             raise SourceError("vector_budget")
     fresh = []
@@ -98,18 +99,24 @@ def sync(home, domain, provider, *, budget=MAX_ROWS, batch_size=128):
         vectors = base.encode(provider, raw, [unique[k] for k in keys], "document")
         calls += 1
         for (doc, content), blob in zip(keys, vectors, strict=True):
-            fields = (domain, doc, content, spec[0])
+            fields = (scope, doc, content, spec[0])
             fresh.append((*fields, blob, base._checksum(fields, blob)))
-    if fresh:
-        with SourceStore(home).connect() as db:
-            db.execute("BEGIN IMMEDIATE")
-            if (base._heads(db, domain) != heads or
-                    _cache(db, domain, heads, spec, repair=True) != (cached, generation)):
+    if fresh or gaps or (gaps is not None and generation.keys() - unique.keys()):
+        with base._view(home, token, domain, memory=memory, write=True) as (db, vectors, current, issues):
+            if (current != scope or issues != gaps or base._heads(db, scope) != heads or _space(provider) != spec
+                    or _cache(vectors, scope, heads, spec, repair=True) != (cached, generation)):
                 raise SourceError("conflict")
-            db.execute(TABLE)
-            db.executemany("INSERT OR REPLACE INTO passage_vectors_v1 VALUES(?,?,?,?,?,?)", fresh)
-    return dict(space=spec[0], passages=len(chunks), unique=len(unique), indexed=len(fresh),
-                reused=len(unique)-len(fresh), calls=calls, vector_bytes=len(unique)*spec[1]*4)
+            vectors.execute(TABLE)
+            if gaps is not None:
+                vectors.execute("DELETE FROM passage_vectors_v1")
+                for doc, content in unique.keys() & cached.keys():
+                    fields = (scope, doc, content, spec[0])
+                    blob = cached[doc, content]
+                    fresh.append((*fields, blob, base._checksum(fields, blob)))
+            vectors.executemany("INSERT OR REPLACE INTO passage_vectors_v1 VALUES(?,?,?,?,?,?)", fresh)
+    return dict(space=spec[0], passages=len(chunks), unique=len(unique), indexed=len(missing),
+                reused=len(unique)-len(missing), calls=calls, vector_bytes=len(unique)*spec[1]*4,
+                **({"gaps": gaps} if gaps is not None else {}))
 
 
 _STOP = frozenset("a an and any are as at be by between but can did do does each for from had has have how "
@@ -250,7 +257,7 @@ def _require_graph(db, token, owner_domain):
 
 
 def search(home, token, queries, provider, *, mode="linear", limit=10, owner_domain=None, anchor=None,
-           localize=False, bridges=False, reranker=None, flexible=False, reviewed=False):
+           localize=False, bridges=False, reranker=None, flexible=False, reviewed=False, memory=None):
     if (type(flexible) is not bool or (flexible and not localize)
             or type(reviewed) is not bool or (reviewed and not localize)):
         raise SourceError("invalid_arguments")
@@ -267,9 +274,7 @@ def search(home, token, queries, provider, *, mode="linear", limit=10, owner_dom
             or any(not isinstance(q, str) or len(q) > 4096 or not 1 <= len(base._tokens(q)) <= 256 for q in queries)):
         raise SourceError("invalid_arguments")
     queries = list(queries)
-    store = SourceStore(home, readonly=True)
-    with store.connect() as db:
-        domain = _scope(db, token, owner_domain)
+    with base._view(home, token, owner_domain, memory=memory) as (db, vectors, domain, gaps):
         heads = base._heads(db, domain)
         if reviewed:
             _require_graph(db, token, owner_domain)
@@ -284,16 +289,12 @@ def search(home, token, queries, provider, *, mode="linear", limit=10, owner_dom
                 raise SourceError("stale")
             exclude = parsed.doc_id
         if spec:
-            cached, _ = _cache(db, domain, heads, spec)
+            cached, _ = _cache(vectors, domain, heads, spec)
             if unique.keys() - cached.keys():
                 raise SourceError("vectors_incomplete")
     encoded = {}
-    if spec:
-        raw = base.space(provider)
-        distinct = list(dict.fromkeys(queries))
-        for start in range(0, len(distinct), 64):
-            batch = distinct[start:start+64]
-            encoded.update(zip(batch, base.encode(provider, raw, batch.copy(), "query"), strict=True))
+    if spec and chunks:
+        encoded = base._encode_queries(queries, provider, base.space(provider))
         if _space(provider) != spec:
             raise SourceError("invalid_vectors")
         docs = [cached[k] for _, _, _, k in chunks]
@@ -318,15 +319,18 @@ def search(home, token, queries, provider, *, mode="linear", limit=10, owner_dom
         results = []
         for start in range(0, len(queries), 64):
             batch = queries[start:start+64]
-            scores = base._scores([encoded[q] for q in batch], docs, spec[1]) if spec else [None]*len(batch)
+            if encoded:
+                scores = base._scores([encoded[q] for q in batch], docs, spec[1])
+            else:
+                scores = [[] for _ in batch] if spec else [None] * len(batch)
             for q, cos in zip(batch, scores, strict=True):
                 if mode == "blocks":
                     results.append(_block_hits(index, chunks, q, cos, limit))
                     continue
                 results.append(_rank(index, chunks, bounds, q, cos, terms, limit, mode, exclude,
                                      (tokens, lengths, bridges, reranker, flexible) if localize else None))
-    with store.connect() as db:
-        if _scope(db, token, owner_domain) != domain or base._heads(db, domain) != heads:
+    with base._view(home, token, owner_domain, memory=memory) as (db, _, current, issues):
+        if current != domain or issues != gaps or base._heads(db, domain) != heads:
             raise SourceError("conflict")
         if reviewed:
             from . import graph, graph_view
@@ -344,6 +348,7 @@ def search(home, token, queries, provider, *, mode="linear", limit=10, owner_dom
                                 break
     return dict(schema="passage-search/1", status="unverified_candidate",
                 snapshot=base._snapshot(domain, heads), visible_documents=len(heads),
+                **({"gaps": gaps} if gaps is not None else {}),
                 query_vectors=len(encoded), space=spec[0] if spec else None, results=results)
 
 

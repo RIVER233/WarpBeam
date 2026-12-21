@@ -112,6 +112,11 @@ class SourceStore:
             return apply_locked(db, event, lambda: read_object(objects, event.sha256), index)
 
 
+def file_domain(db, domain):
+    return (db.execute("SELECT 1 FROM sqlite_master WHERE name='local_files'").fetchone()
+            and db.execute("SELECT 1 FROM local_files WHERE domain=?", (domain,)).fetchone())
+
+
 def managed(db, domain):
     return (db.execute("SELECT 1 FROM sqlite_master WHERE name='import_domains'").fetchone()
             and db.execute("SELECT 1 FROM import_domains WHERE domain=?", (domain,)).fetchone())
@@ -119,6 +124,8 @@ def managed(db, domain):
 
 def apply_locked(db, event, load_payload, index=True, *, prepared=None):
     """Caller holds the writer lock and supplies verified bytes only if needed."""
+    if file_domain(db, event.source_id):
+        raise SourceError("denied")
     if managed(db, event.source_id) and not db.execute(
             "SELECT 1 FROM import_permit WHERE event=?", (event.canonical(),)).fetchone():
         raise SourceError("denied")

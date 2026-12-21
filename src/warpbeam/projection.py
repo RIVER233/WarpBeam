@@ -1,6 +1,7 @@
 """Owner-built document vectors. No providers, inputs or credentials are persisted."""
 from __future__ import annotations
 
+from contextlib import contextmanager, nullcontext
 from hashlib import sha256
 import json
 import math
@@ -122,26 +123,46 @@ def _load(db, heads, spec, repair=False):
 def _generation(db, domain):
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='document_vectors_v1'").fetchone():
         return []
-    return db.execute("""SELECT doc_id,space,checksum FROM document_vectors_v1
-                         WHERE domain=? ORDER BY doc_id""", (domain,)).fetchall()
+    return db.execute("""SELECT v.doc_id,v.space,v.checksum FROM document_vectors_v1 v
+                         JOIN heads h ON h.source_id=v.domain AND h.doc_id=v.doc_id
+                         WHERE v.domain=? ORDER BY v.doc_id""", (domain,)).fetchall()
 
 
-def sync(home, domain, provider, *, batch_size=64, budget=MAX_DOCS):
-    """Single active space per domain. Optimistic all-or-nothing publish."""
-    domain = identity(domain)
+@contextmanager
+def _view(home, token, owner_domain=None, *, memory=None, write=False):
+    """Keep local-file vectors separate from both source SQLite and live text."""
+    persist = write and memory is None
+    with SourceStore(home, readonly=not persist).connect() as db:
+        db.execute("BEGIN IMMEDIATE" if persist else "BEGIN")
+        if owner_domain is not None:
+            yield db, db, identity(owner_domain), None
+            return
+        grant = access.authorize(db, token, allow_files=memory is not None)
+        if grant["role"] != "reader":
+            raise SourceError("denied")
+        if bool(grant.get("in_place")) != (memory is not None):
+            raise SourceError("denied")
+        transaction = memory if memory is not None and write else nullcontext()
+        with transaction, access.read_view(db, grant) as (view, gaps):
+            yield view, memory if gaps is not None else db, grant["domain"], gaps
+
+
+def sync(home, domain, provider, *, batch_size=64, budget=MAX_DOCS, token=None, memory=None, estimate=False):
+    """Single active space per document. Optimistic all-or-nothing publish."""
     spec = space(provider)
     if type(batch_size) is not int or not 1 <= batch_size <= 128 or type(budget) is not int or budget < 0:
         raise SourceError("invalid_arguments")
-    with SourceStore(home, readonly=True).connect() as db:
-        db.execute("BEGIN")
-        heads = _heads(db, domain)
-        generation = _generation(db, domain)
-        cached = _load(db, heads, spec, repair=True)
+    with _view(home, token, domain, memory=memory) as (db, vectors, scope, gaps):
+        heads = _heads(db, scope)
+        generation = _generation(db, scope) if gaps is None else None
+        cached = _load(vectors, heads, spec, repair=True)
         missing = {k: v for k, v in heads.items() if k not in cached}
+        if estimate:
+            return dict(space=spec[0], missing=len(missing), reused=len(cached), gaps=gaps or [],
+                        vector_bytes=len(heads)*spec[1]*4)
         if len(missing) > budget:
             raise SourceError("vector_budget")
         inputs = [(doc, text) for doc, _, text in _texts(db, missing)]
-    # Never call an encoder under a read or write transaction.
     rows = []
     calls = 0
     for offset in range(0, len(inputs), batch_size):
@@ -151,16 +172,21 @@ def sync(home, domain, provider, *, batch_size=64, budget=MAX_DOCS):
         for doc, blob in zip(docs, blobs):
             key = (*heads[doc], spec[0])
             rows.append((*key, blob, _checksum(key, blob)))
-    if rows:
-        with SourceStore(home).connect() as db:
-            db.execute("BEGIN IMMEDIATE")
-            if (_heads(db, domain) != heads or _generation(db, domain) != generation
-                    or _load(db, heads, spec, repair=True) != cached):
+    if rows or gaps:
+        with _view(home, token, domain, memory=memory, write=True) as (db, vectors, current, issues):
+            if (current != scope or issues != gaps or _heads(db, scope) != heads or space(provider) != spec
+                    or (gaps is None and _generation(db, scope) != generation)
+                    or _load(vectors, heads, spec, repair=True) != cached):
                 raise SourceError("conflict")
-            db.execute(TABLE)
-            db.executemany("INSERT OR REPLACE INTO document_vectors_v1 VALUES(?,?,?,?,?,?,?,?)", rows)
-    return dict(space=spec[0], indexed=len(rows), reused=len(cached), calls=calls,
-                vector_bytes=len(heads)*spec[1]*4)
+            vectors.execute(TABLE)
+            if gaps is not None:
+                vectors.execute("DELETE FROM document_vectors_v1")
+                for doc, blob in cached.items():
+                    key = (*heads[doc], spec[0])
+                    rows.append((*key, blob, _checksum(key, blob)))
+            vectors.executemany("INSERT OR REPLACE INTO document_vectors_v1 VALUES(?,?,?,?,?,?,?,?)", rows)
+    return dict(space=spec[0], indexed=len(inputs), reused=len(cached), calls=calls,
+                vector_bytes=len(heads)*spec[1]*4, **({"gaps": gaps} if gaps is not None else {}))
 
 
 def _snapshot(domain, heads):
@@ -177,6 +203,15 @@ def _authorize(db, token):
     return grant["domain"]
 
 
+def _encode_queries(queries, provider, spec):
+    unique = list(dict.fromkeys(queries))
+    encoded = {}
+    for offset in range(0, len(unique), 64):
+        batch = unique[offset:offset+64]
+        encoded.update(zip(batch, encode(provider, spec, batch.copy(), "query"), strict=True))
+    return encoded
+
+
 def _scores(queries, docs, dim):
     """Optional acceleration. Nothing from a caller runs inside the snapshot."""
     if not docs:
@@ -185,7 +220,8 @@ def _scores(queries, docs, dim):
         import numpy as np
     except ImportError:
         unpack = struct.Struct(f"<{dim}f").unpack
-        return [[sum(a*b for a, b in zip(unpack(q), unpack(d))) for d in docs] for q in queries]
+        return ([sum(a*b for a, b in zip(query, unpack(doc))) for doc in docs]
+                for query in map(unpack, queries))
     def matrix(items):
         return np.frombuffer(b"".join(items), dtype="<f4").reshape(-1, dim).astype(np.float64)
     return matrix(queries) @ matrix(docs).T
@@ -211,7 +247,7 @@ def _tokens(text):
     return re.findall(r"[一-鿿]|[^\W_一-鿿]+", text.casefold())
 
 
-def search(home, token, queries, provider, *, limit=10, mode="linear"):
+def search(home, token, queries, provider, *, limit=10, mode="linear", memory=None):
     """One authorized, bounded document-ranking batch. First refs navigate, not prove."""
     routes = ("bm25", "dense", "rrf", "linear")
     if (mode not in (*routes, "all") or type(limit) is not int or not 1 <= limit <= 100
@@ -220,44 +256,36 @@ def search(home, token, queries, provider, *, limit=10, mode="linear"):
                    or len(_tokens(q)) > 256 for q in queries)):
         raise SourceError("invalid_arguments")
     queries = list(queries)
-    store = SourceStore(home, readonly=True)
-    spec = None
-    if mode != "bm25":
-        with store.connect() as db:
-            domain = _authorize(db, token)
-        spec = space(provider)
-        unique = list(dict.fromkeys(queries))
-        encoded = {}
-        for offset in range(0, len(unique), 64):
-            batch = unique[offset:offset+64]
-            encoded.update(zip(batch, encode(provider, spec, batch.copy(), "query")))
-    with store.connect() as db:
-        domain = _authorize(db, token)
+    with _view(home, token, memory=memory) as (db, cache, domain, gaps):
+        spec = None if mode == "bm25" else space(provider)
         heads = _heads(db, domain)
         snapshot = _snapshot(domain, heads)
         if spec:
-            vectors = _load(db, heads, spec)
+            vectors = _load(cache, heads, spec)
             if len(vectors) != len(heads):
                 raise SourceError("vectors_incomplete")
         documents = list(_texts(db, heads))
     import sqlite3
     from contextlib import closing
     refs = {k: ref for k, ref, _ in documents}
-    if spec:
+    encoded = _encode_queries(queries, provider, spec) if spec and vectors else {}
+    if encoded:
         similarities = _scores([encoded[q] for q in queries], list(vectors.values()), spec[1])
+    else:
+        similarities = [None] * len(queries)
     output = []
     with closing(sqlite3.connect(":memory:")) as index:
         if mode != "dense":
             index.execute("CREATE VIRTUAL TABLE lex USING fts5(doc UNINDEXED, terms, tokenize='porter unicode61')")
             index.executemany("INSERT INTO lex VALUES(?,?)", ((k, " ".join(_tokens(t))) for k, _, t in documents))
-        for i, q in enumerate(queries):
+        for q, scores in zip(queries, similarities, strict=True):
             lexical, dense = [], []
             if mode != "dense":
                 expr = " OR ".join('"' + w + '"' for w in dict.fromkeys(_tokens(q)))
                 lexical = index.execute("""SELECT doc,-bm25(lex) FROM lex WHERE lex MATCH ?
                     ORDER BY bm25(lex),doc LIMIT 100""", (expr,)).fetchall()
-            if spec:
-                dense = sorted(zip(vectors, map(float, similarities[i])), key=lambda x: (-x[1], x[0]))[:100]
+            if scores is not None:
+                dense = sorted(zip(vectors, map(float, scores)), key=lambda x: (-x[1], x[0]))[:100]
             ranks = {k: {doc: j for j, (doc, _) in enumerate(rows, 1)}
                      for k, rows in (("bm25", lexical), ("dense", dense))}
             methods = {}
@@ -271,12 +299,13 @@ def search(home, token, queries, provider, *, limit=10, mode="linear"):
                     for doc, value in ranked[:limit]]
             output.append(methods)
     # Do not return a batch if scope or visible heads changed while ranking.
-    with store.connect() as db:
-        if _authorize(db, token) != domain or _heads(db, domain) != heads:
+    with _view(home, token, memory=memory) as (db, _, current, issues):
+        if current != domain or issues != gaps or _heads(db, domain) != heads:
             raise SourceError("conflict")
     return dict(schema="document-search/1", status="unverified_candidate", snapshot=snapshot,
+                **({"gaps": gaps} if gaps is not None else {}),
                 space=spec[0] if spec else None, visible_documents=len(heads),
-                query_vectors=len(encoded) if spec else 0, results=output)
+                query_vectors=len(encoded), results=output)
 
 
 def related(home, token, ref, provider, *, limit=5, mode="linear"):

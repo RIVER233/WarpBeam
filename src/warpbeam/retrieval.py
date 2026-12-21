@@ -58,6 +58,10 @@ def clear_index(db, key):
     db.execute("DELETE FROM indexed WHERE domain=? AND doc_id=?", key)
 
 
+def projection_digest(passages):
+    return hashlib.sha256("".join(p.chunk_id for p in passages).encode()).hexdigest()
+
+
 def write_index(db, event, passages):
     db.execute("""CREATE VIRTUAL TABLE IF NOT EXISTS passages USING fts5(
         tokens, domain UNINDEXED, doc_id UNINDEXED, revision UNINDEXED,
@@ -116,7 +120,7 @@ def write_index(db, event, passages):
             ikey = getattr(p, "image_key", "")
             if ikey:
                 db.execute("INSERT OR REPLACE INTO parsed_media_links VALUES(?,?,?,?,?)", (*key, ordinal, ikey))
-    digest = hashlib.sha256("".join(p.chunk_id for p in passages).encode()).hexdigest()
+    digest = projection_digest(passages)
     db.execute("INSERT INTO indexed VALUES(?,?,?,?)", (*key, digest))
 
 
@@ -130,26 +134,28 @@ def passage_counts(db, domain):
     return dict(rows)
 
 
-def read_assets(db, domain, doc_id, revision):
-    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='passage_assets'").fetchone():
-        return {}
+def read_assets(db, domain, doc_id, revision, *, ordinal=None):
+    where = " WHERE domain=? AND doc_id=? AND revision=?"
+    args = (domain, doc_id, revision)
+    if ordinal is not None:
+        where += " AND ordinal=?"
+        args += (ordinal,)
     out = {}
-    for ordinal, atype, alabel, sec, hdrs, bbox in db.execute(
-        """SELECT ordinal, asset_type, asset_label, section, headers, bbox
-           FROM passage_assets WHERE domain=? AND doc_id=? AND revision=? ORDER BY ordinal""",
-        (domain, doc_id, revision),
-    ):
-        out[ordinal] = {
-            "asset_type": atype,
-            "asset_label": alabel,
-            "section": sec,
-            "headers": json.loads(hdrs) if hdrs else [],
-            "bbox": json.loads(bbox) if bbox else None,
-        }
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='passage_assets'").fetchone():
+        for ordinal, atype, alabel, sec, hdrs, bbox in db.execute(
+            """SELECT ordinal, asset_type, asset_label, section, headers, bbox
+               FROM passage_assets""" + where + " ORDER BY ordinal", args,
+        ):
+            out[ordinal] = {
+                "asset_type": atype,
+                "asset_label": alabel,
+                "section": sec,
+                "headers": json.loads(hdrs) if hdrs else [],
+                "bbox": json.loads(bbox) if bbox else None,
+            }
     if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='parsed_media_links'").fetchone():
         for ordinal, ikey in db.execute(
-            "SELECT ordinal, image_key FROM parsed_media_links WHERE domain=? AND doc_id=? AND revision=?",
-            (domain, doc_id, revision),
+            "SELECT ordinal, image_key FROM parsed_media_links" + where, args,
         ):
             out.setdefault(ordinal, {"asset_type": "figure", "asset_label": "", "section": "", "headers": [], "bbox": None})["image_key"] = ikey
     return out
@@ -312,11 +318,11 @@ def _resolve(db, value, domain, known_snapshot):
     if domain is not None and domain != ref.domain:
         return resolution("denied")
     key = ref.domain, ref.doc_id
-    row = db.execute("SELECT event FROM heads WHERE source_id=? AND doc_id=?", key).fetchone()
+    row = db.execute("SELECT event,payload IS NOT NULL FROM heads WHERE source_id=? AND doc_id=?", key).fetchone()
     if not row:
         return resolution("missing")
     event = json.loads(row[0])
-    if (event["operation"] != "upsert" or event["revision"] != ref.revision
+    if (not row[1] or event["operation"] != "upsert" or event["revision"] != ref.revision
             or event["sha256"] != ref.sha256):
         return resolution("stale")
     if not initialized(db):

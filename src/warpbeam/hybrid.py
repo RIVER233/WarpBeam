@@ -83,9 +83,13 @@ class VectorCache:
                 if not norm or not math.isfinite(norm):
                     raise VectorError("invalid_vectors")
                 found[key] = tuple(x / norm for x in vector)
-            self.cache.update(found)
-            while len(self.cache) > 512:
-                self.cache.popitem(last=False)
+        for key in keys:
+            if key in self.cache:
+                self.cache.move_to_end(key)
+            else:
+                self.cache[key] = found[key]
+        while len(self.cache) > 512:
+            self.cache.popitem(last=False)
         return [found[key] for key in keys]
 
 
@@ -135,7 +139,8 @@ def rank(response, query, limit, cache, lexical, candidates, strict):
                     model=cache.provider.model, dimension=cache.provider.dimension,
                     normalization="l2", usage=usage, rrf_k=RRF_K, depth=depth)
     try:
-        hits = semantic(cache, query, candidates(), usage, depth)
+        pool = candidates()
+        hits = semantic(cache, query, pool, usage, depth) if pool else []
     except VectorError as exc:
         if strict or mode == "semantic":
             raise

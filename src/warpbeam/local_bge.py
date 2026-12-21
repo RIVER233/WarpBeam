@@ -11,7 +11,8 @@ TOKENIZER = "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66"
 
 
 class BGE:
-    model = "bge-small-en-v1.5:" + WEIGHTS + ":" + TOKENIZER + ":cls512:instruction-v1"
+    label = "bge-small-en-v1.5"
+    model = label + ":" + WEIGHTS + ":" + TOKENIZER + ":cls512:instruction-v1"
     dimension = 384
 
     def __init__(self, folder):

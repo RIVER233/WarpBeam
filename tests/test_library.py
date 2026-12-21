@@ -430,6 +430,14 @@ class LibraryTest(unittest.TestCase):
         res = mcp_call("get_resource", ref=tbl_ref, include_image=False)["structuredContent"]
         self.assertEqual(res["asset_type"], "table")
         self.assertEqual(res["headers"], ["ID", "Ratio"])
+        record = mcp_call("pack_asset", id="mix", items=[res["asset_item"]], claims=[
+            dict(id="ratio", text="M1 ratio", by="author", requires=[0])])["structuredContent"]
+        self.assertEqual(mcp_call("audit_asset", **record)["structuredContent"]["current"], [0])
+        with self.lib.store.connect() as db:
+            db.execute("UPDATE passage_assets SET headers=? WHERE doc_id=? AND ordinal=?",
+                       ('["ID", "New unit"]', docs["a.md"], res["ordinal"]))
+        audit = mcp_call("audit_asset", **record)["structuredContent"]
+        self.assertEqual(audit["issues"], [dict(index=0, status="resource_changed")])
         self.assertTrue(mcp_call("get_resource", doc_id=docs["secret.md"], ordinal=0)["isError"])
 
         # Step 4: propose_finding rejects hallucinated quote & hidden ref, queues valid grounded proposal

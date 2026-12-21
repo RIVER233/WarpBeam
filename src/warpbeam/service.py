@@ -100,7 +100,7 @@ class Service:
             error = str(exc)
             if error in ("unauthorized", "denied"):
                 http, code = (401 if error == "unauthorized" else 403), 6
-            elif error == "conflict":
+            elif error in ("conflict", "snapshot_changed"):
                 http, code = 409, 5
             elif error == "queue_full":
                 http, code = 429, 2
@@ -125,13 +125,20 @@ class Service:
     def agent_request(self, token, name, args):
         with self.store.connect() as db:
             db.execute("BEGIN")
-            grant = access.authorize(db, token)
-            if name in access.WRITES and grant["role"] != "manager":
-                raise SourceError("denied")
+            if name in access.WRITES:
+                grant = access.authorize(db, token)
+                if grant["role"] != "manager":
+                    raise SourceError("denied")
+            else:
+                grant = access.authorize(db, token, allow_files=True)
             validate(name, args)
             if name not in access.WRITES:
                 if name in ("describe", "explore"):
                     body = self.execute(name, args)
+                    if grant.get("in_place"):
+                        from . import inplace
+                        body.update(in_place=True, modes=["lexical"], object_mib=grant["object_mib"],
+                                    registered_objects=inplace.registered_objects(db, grant))
                     if grant["role"] == "manager":
                         body.update(read_only=False, direct=grant["direct"])
                         body["operations"].extend(access.WRITES)
@@ -142,25 +149,29 @@ class Service:
                         return {"schema": name + "/1", "status": "denied", "http_status": 403}
                     raise SourceError("denied")
                 allowed = grant["documents"]
-                if allowed is not None:
-                    if name in ("read", "resolve"):
-                        try:
-                            ref = Reference.parse(args["ref"])
-                        except SourceError:
-                            return {"schema": name + "/1", "status": "unresolved", "http_status": 422}
-                        if ref.doc_id not in allowed:
-                            return {"schema": name + "/1", "status": "denied", "http_status": 403}
-                    access.restrict_reads(db, allowed)
-                if name == "search":
-                    if self.cache_owner != grant["id"]:
-                        self.agent_vectors = hybrid.VectorCache()
-                        self.cache_owner = grant["id"]
-                    return retrieval.search(db, args["query"], domain, args.get("limit", 10),
-                                            args.get("mode", "lexical"), self.agent_vectors, False)
-                if name == "resolve":
-                    return retrieval.resolve(db, args["ref"], domain)
-                return retrieval.read(db, args["ref"], domain,
-                                      args.get("offset", 0), args.get("limit", 5))
+                if allowed is not None and name in ("read", "resolve"):
+                    try:
+                        ref = Reference.parse(args["ref"])
+                    except SourceError:
+                        return {"schema": name + "/1", "status": "unresolved", "http_status": 422}
+                    if ref.domain != domain or ref.doc_id not in allowed:
+                        return {"schema": name + "/1", "status": "denied", "http_status": 403}
+                if grant.get("in_place") and args.get("mode", "lexical") != "lexical":
+                    raise SourceError("invalid_mode")
+                with access.read_view(db, grant) as (view, gaps):
+                    if name == "search":
+                        if self.cache_owner != grant["id"]:
+                            self.agent_vectors = hybrid.VectorCache()
+                            self.cache_owner = grant["id"]
+                        result = retrieval.search(view, args["query"], domain, args.get("limit", 10),
+                                                  args.get("mode", "lexical"), self.agent_vectors, False)
+                        if gaps is not None:
+                            result["gaps"] = gaps
+                        return result
+                    if name == "resolve":
+                        return retrieval.resolve(view, args["ref"], domain)
+                    return retrieval.read(view, args["ref"], domain,
+                                          args.get("offset", 0), args.get("limit", 5))
 
         # Never create a database for an unauthenticated request. Recheck the
         # grant after acquiring the same lock used by owner revocation.

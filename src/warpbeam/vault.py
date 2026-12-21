@@ -26,7 +26,7 @@ def digest(path):
     return h.hexdigest()
 
 
-def check(path):
+def check(path, *, snapshot=False):
     with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro", uri=True)) as db:
         db.execute("PRAGMA trusted_schema=OFF")
         if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
@@ -36,6 +36,10 @@ def check(path):
             if not {"history","candidates"} <= tables:
                 raise SourceError("invalid_queue")
             return
+        if snapshot and "local_files" in tables and db.execute(
+                "SELECT 1 FROM local_files WHERE root IS NOT NULL OR relative IS NOT NULL OR stamp IS NOT NULL"
+        ).fetchone():
+            raise SourceError("invalid_backup")
         count = 0
         for raw, payload in db.execute("SELECT event,payload FROM heads WHERE payload IS NOT NULL"):
             if intake.sha(payload) != json.loads(raw)["sha256"]:
@@ -81,6 +85,10 @@ def snapshot(home, out):
             db.execute("UPDATE grants SET revoked=1")
         if "parser_requests" in tables:
             db.execute("DELETE FROM parser_requests")
+        if "local_files" in tables:
+            db.execute("UPDATE local_files SET root=NULL,relative=NULL,stamp=NULL")
+            db.commit()
+            db.execute("VACUUM")
     if QUEUE in names:
         with closing(sqlite3.connect(out/QUEUE)) as db, db:
             db.execute("UPDATE candidates SET path=NULL WHERE path IS NOT NULL")
@@ -111,7 +119,7 @@ def verify(folder, out=None):
         root = out or folder
         if QUEUE in files:
             check(root/QUEUE)
-        return dict(format=FORMAT,documents=check(root/DB),files=len(files),
+        return dict(format=FORMAT,documents=check(root/DB, snapshot=True),files=len(files),
                     parser_settings="services.json" in files, verified=True)
     except SourceError:
         raise

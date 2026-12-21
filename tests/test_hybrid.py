@@ -35,6 +35,37 @@ class Hybrid(unittest.TestCase):
         self.assertEqual(gated["results"][0]["doc_id"], "FX-7")
         self.assertFalse(self.store.search("AL-912", mode="h0")["results"])
 
+    def test_empty_scope_does_not_spend_vector_budget(self):
+        self.store.vectors.budget = 2
+        for mode in ("semantic", "h3"):
+            result = self.store.search("EF-204", domain="other", mode=mode, strict=True)
+            self.assertEqual(result["results"], [])
+            self.assertEqual(result["effective_mode"], mode)
+            self.assertEqual(result["usage"]["calls"], 0)
+        self.assertEqual(self.store.vectors.budget, 2)
+        live = self.store.search("EF-204", mode="h3", strict=True)
+        self.assertEqual(live["usage"]["queries"], 1)
+        self.assertEqual(live["results"][0]["doc_id"], "EF-204")
+
+    def test_vector_cache_keeps_last_access_in_batch(self):
+        cache = hybrid.VectorCache()
+        usage = dict(calls=0, passages=0, cache_hits=0)
+
+        def embed(*texts):
+            return cache.embed(texts, "passages", usage)
+
+        embed(*map(str, range(512)))
+        embed("0")
+        embed("new")
+        first, _, last = embed("0", "next", "0")
+        self.assertEqual(first, last)
+        self.assertEqual(usage["passages"], 514)
+        embed(*map(str, range(512, 1023)))
+        cache.budget = 0
+        embed("0")
+        with self.assertRaisesRegex(hybrid.VectorError, "vector_budget"):
+            embed("next")
+
     def test_cache_and_withdrawal(self):
         first = self.store.search("water", mode="semantic")
         self.assertEqual(first["usage"]["queries"], 1)

@@ -1,0 +1,125 @@
+"""Use actual MCP dispatch with a deterministic local encoder."""
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from warpbeam import WarpBeam, inplace, mcp
+from warpbeam.retrieval_tools import Retrieval
+from warpbeam.service import Service
+
+
+class Encoder:
+    model = "synthetic/1"
+    dimension = 2
+    callback = None
+
+    def __init__(self):
+        self.inputs = []
+
+    def encode(self, texts, *, role):
+        self.inputs.append((role, texts))
+        if self.callback:
+            self.callback()
+        return [[int("water" in t or "aqua" in t), 0.1] for t in texts]
+
+
+class BatchReader(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.wb = WarpBeam(self.root / "home")
+        self.encoder = Encoder()
+        self.wb.ingest_text("lab", "one", 1, "aqua\n\nstone")
+        self.wb.ingest_text("lab", "two", 1, "water secret")
+        self.grant = self.wb.grant("reader", "lab", documents=["one"])
+
+    def start(self, provider=None, budget=0):
+        token = self.grant["token"]
+        tools = Retrieval(self.wb.home, token, provider, sync_budget=budget)
+        self.addCleanup(tools.close)
+        self.session = mcp.Session(Service(self.wb.home), token, retrieval=tools)
+        self.session.phase = "ready"
+        result = self.session.dispatch(dict(id=1, jsonrpc="2.0", method="tools/list"))["result"]
+        return {t["name"]: t["inputSchema"]["properties"] for t in result["tools"]}
+
+    def call(self, name, **args):
+        response = self.session.dispatch(dict(id=2, jsonrpc="2.0", method="tools/call",
+                                              params=dict(name=name, arguments=args)))["result"]
+        body = response["structuredContent"]
+        self.assertEqual(response["isError"], "error" in body)
+        return body
+
+    def test_catalog_and_recovery(self):
+        tools = self.start()
+        self.assertNotIn("sync_vectors", tools)
+        self.assertNotIn("search_blocks", tools)
+        self.assertEqual(tools["search_documents"]["mode"]["enum"], ["bm25"])
+        self.assertEqual(self.call("search_blocks", queries=["water"])["error"], "encoder_unavailable")
+        batch = self.call("search_passages", queries=["secret", "aqua"])
+        self.assertFalse(batch["results"][0]["bm25"])
+        self.assertEqual(batch["visible_documents"], 1)
+        tools = self.start(self.encoder)
+        self.assertNotIn("sync_vectors", tools)
+        self.assertEqual(self.call("sync_vectors", index="documents", budget=0)["error"], "denied")
+        self.assertEqual(self.call("search_documents", queries=["water"], mode="dense")["error"], "vectors_incomplete")
+        self.assertEqual(self.call("vector_status", index="documents", path="x")["error"], "invalid_arguments")
+        self.assertFalse(self.encoder.inputs)
+
+    def test_scoped_sync_reuse_and_revocation(self):
+        tools = self.start(self.encoder, 2)
+        self.assertEqual(tools["sync_vectors"]["budget"]["maximum"], 2)
+        self.assertEqual(self.call("vector_status", index="passages")["missing"], 2)
+        for budget in (1, 3):
+            self.assertEqual(self.call("sync_vectors", index="passages", budget=budget)["error"], "vector_budget")
+        self.assertFalse(self.encoder.inputs)
+        for index in ("documents", "passages"):
+            self.assertEqual(self.call("sync_vectors", index=index, budget=2)["storage"], "library")
+            self.assertEqual(self.call("sync_vectors", index=index, budget=0)["indexed"], 0)
+        self.assertNotIn("secret", str(self.encoder.inputs))
+        for tool, mode in (("search_documents", "rrf"), ("search_documents", "dense"),
+                           ("search_passages", "passage"), ("search_passages", "linear"), ("search_blocks", "blocks")):
+            batch = self.call(tool, queries=["water"]*2, **({} if mode == "blocks" else dict(mode=mode)))
+            self.assertEqual(batch["query_vectors"], 1)
+            self.assertEqual(batch["results"][0][mode][0]["doc_id"], "one")
+        self.encoder.model = "synthetic/2"
+        self.assertEqual(self.call("vector_status", index="documents")["missing"], 1)
+        self.encoder.callback = lambda: self.wb.revoke(self.grant["id"])
+        self.assertEqual(self.call("sync_vectors", index="documents", budget=1)["error"], "unauthorized")
+        self.assertEqual(self.call("vector_status", index="documents")["error"], "unauthorized")
+
+    @unittest.skipUnless(os.name == "posix", "descriptor-relative file access")
+    def test_live_files_no_disk_cache(self):
+        path = self.root / "source.md"
+        path.write_text("aqua\n\nstone")
+        inplace.bind(self.wb.home, "files", "one", 1, self.root, path.name)
+        self.grant = self.wb.grant("private", "files", documents=["one"], in_place=True)
+        self.assertNotIn("search_blocks", self.start(self.encoder))
+        self.assertEqual(self.call("search_blocks", queries=["water"])["error"], "denied")
+        self.start(self.encoder, 2)
+        db = self.wb.home / "sources.sqlite"
+        before = db.read_bytes()
+        for index in ("documents", "passages"):
+            self.assertEqual(self.call("sync_vectors", index=index, budget=2)["storage"], "session")
+        ref = self.call("search_blocks", queries=["water"])["results"][0]["blocks"][0]["ref"]
+        reader = self.wb.reader(self.grant["token"])
+        self.assertEqual(reader.resolve(ref)["status"], "ok")
+        self.assertEqual(before, db.read_bytes())
+        self.assertEqual(self.call("vector_status", index="passages")["missing"], 0)
+        path.write_text("aqua\n\npebble")
+        offline = self.call("search_documents", queries=["water"], mode="dense")
+        self.assertEqual(offline["gaps"][0]["reason"], "changed")
+        self.assertFalse(offline["results"][0]["dense"])
+        inplace.bind(self.wb.home, "files", "one", 2, self.root, path.name)
+        self.assertEqual(self.call("vector_status", index="passages")["missing"], 1)
+        self.assertEqual(self.call("sync_vectors", index="passages", budget=1)["reused"], 1)
+        self.start(self.encoder, 2)
+        self.assertEqual(self.call("vector_status", index="passages")["missing"], 2)
+        self.encoder.callback = lambda: path.write_text("another")
+        self.assertEqual(self.call("sync_vectors", index="documents", budget=1)["error"], "conflict")
+        self.encoder.callback = None
+        path.unlink()
+        self.assertEqual(self.call("vector_status", index="passages")["gaps"][0]["reason"], "missing")
+        inplace.withdraw(self.wb.home, "files", "one", 3)
+        self.assertEqual(self.call("search_passages", queries=["water"])["gaps"][0]["reason"], "withdrawn")

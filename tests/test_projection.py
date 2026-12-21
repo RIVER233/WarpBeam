@@ -1,12 +1,15 @@
 """Offline regression for scoped retrieval, replacement, failure and audit boundaries."""
 from pathlib import Path
 import sqlite3
+import struct
 from contextlib import closing
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from warpbeam import WarpBeam, UnauthorizedError, ConflictError, WarpBeamError, StaleEvidenceError
 from warpbeam.llm_extract import denoise_candidates
+from warpbeam.projection import _scores
 
 
 class Encoder:
@@ -36,6 +39,14 @@ class TestProjection(unittest.TestCase):
 
     def search(self):
         return self.reader.search_documents(["water", "stone", "water"], self.provider, mode="all")
+
+    def test_stdlib_scores_stream_query_rows(self):
+        a, b = struct.pack("<2f", 1., 0.), struct.pack("<2f", 0., -1.)
+        queries = iter([a, b])
+        with patch.dict("sys.modules", numpy=None):
+            scores = iter(_scores(queries, [a, b, a], 2))
+            self.assertEqual(next(scores), [1., 0., 1.])
+            self.assertEqual(list(queries), [b])
 
     def test_repeat_scoped_reopen_and_invalidation(self):
         wb, p = self.wb, self.provider
@@ -114,9 +125,35 @@ class TestProjection(unittest.TestCase):
         p.encode = mutate
         with self.assertRaises(ConflictError):
             self.wb.sync_vectors("lib", p)
+        self.assertEqual(self.wb.sync_vectors("lib", Encoder())["indexed"], 2)
         with self.assertRaises(UnauthorizedError):
             self.search()
-        self.assertEqual(self.wb.sync_vectors("lib", Encoder())["indexed"], 2)
+
+    def test_query_encoding_requires_visible_complete_vectors(self):
+        wb, p = self.wb, self.provider
+        queries = ["water", "stone", "water"]
+        searches = (self.reader.search_documents, self.reader.search_passages)
+        for search in searches:
+            with self.assertRaisesRegex(WarpBeamError, "vectors_incomplete"):
+                search(queries, p, mode="all")
+        self.assertFalse(p.calls)
+        wb.sync_vectors("lib", p)
+        wb.sync_passage_vectors("lib", p)
+        p.calls.clear()
+        live = [search(queries, p, mode="all") for search in searches]
+        self.assertEqual(p.calls, [("query", 2), ("query", 2)])
+        for doc in ("a", "b"):
+            wb.withdraw("lib", doc, 2)
+        p.calls.clear()
+        for search, before in zip(searches, live):
+            result = search(queries, p, mode="all")
+            self.assertEqual(result["space"], before["space"])
+            self.assertEqual(result["query_vectors"], 0)
+            self.assertEqual(result["results"], [{key: [] for key in before["results"][0]} for _ in queries])
+        blocks = self.reader.search_passages(queries, p, mode="blocks")
+        self.assertEqual(blocks["results"], [{"blocks": []} for _ in queries])
+        self.assertEqual(blocks["query_vectors"], 0)
+        self.assertFalse(p.calls)
 
     def test_lexical_only_no_vector_table(self):
         out = self.reader.search_documents(["stone", "stone aqua"], mode="bm25")

@@ -6,7 +6,7 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
-from . import access, audit, editions, report, service
+from . import access, assets, audit, editions, report, service
 from .contracts import Event, SourceError
 from .storage import SourceBackend
 from .store import MAX_BYTES, SourceStore
@@ -78,12 +78,14 @@ def _raise_source_error(exc: SourceError) -> None:
     code = str(exc)
     if code in ("unauthorized", "denied"):
         raise UnauthorizedError(code, status=401 if code == "unauthorized" else 403) from None
-    if code == "stale":
+    if code in ("stale", "snapshot_changed"):
         raise StaleEvidenceError(code, status=409) from None
     if code == "conflict":
         raise ConflictError(code, status=409) from None
     if code in ("invalid_arguments", "invalid_event", "invalid_grant", "missing", "invalid_concept", "unresolved",
-                "missing_quote", "ambiguous_quote"):
+                "resource_unavailable", "file_budget", "invalid_asset", "invalid_object", "asset_mismatch", "asset_too_large",
+                "parent_mismatch", "dependency_cycle", "quote_missing", "quote_ambiguous",
+                "missing_quote", "ambiguous_quote", "same_document", "queue_full", "target_quote_required"):
         raise ValidationError(code, status=422 if code != "missing" else 404) from None
     raise WarpBeamError(code, status=500) from None
 
@@ -93,6 +95,8 @@ def _check_service_reply(body: dict[str, Any], http_status: int) -> dict[str, An
         code = str(body["error"])
         if http_status in (401, 403) or code in ("unauthorized", "denied"):
             raise UnauthorizedError(code, status=http_status, payload=body)
+        if http_status == 409 and code == "snapshot_changed":
+            raise StaleEvidenceError(code, status=http_status, payload=body)
         if http_status == 409 and code == "conflict":
             raise ConflictError(code, status=http_status, payload=body)
         if http_status == 422 or code == "invalid_arguments":
@@ -141,12 +145,40 @@ class ScopedReader:
             args["domain"] = domain
         return self._call(op, args)
 
+    def resolve_evidence(self, items: Sequence[str | Mapping[str, Any]], *,
+                         snapshot_id: str | None = None) -> dict[str, Any]:
+        """Read exact ordered spans. An optional visible snapshot pin gates the whole batch."""
+        args: dict[str, Any] = {"items": _normalize_items(items)}
+        if snapshot_id is not None:
+            args["snapshot_id"] = snapshot_id
+        try:
+            return audit.resolve(self._home, self._token, args)
+        except SourceError as exc:
+            _raise_source_error(exc)
+            raise
+
     def audit_evidence(self, items: Sequence[str | Mapping[str, Any]]) -> dict[str, Any]:
         try:
             return audit.check(self._home, self._token, {"items": _normalize_items(items)})
         except SourceError as exc:
             _raise_source_error(exc)
             raise  # unreachable
+
+    def pack_asset(self, draft: dict[str, Any]) -> dict[str, Any]:
+        """Seal supplied knowledge for private storage. Check scope only."""
+        try:
+            return assets.run(self._home, self._token, assets.PACK, draft)
+        except SourceError as exc:
+            _raise_source_error(exc)
+            raise
+
+    def audit_asset(self, asset: dict[str, Any]) -> dict[str, Any]:
+        """Recheck sources and propagate review through the supplied dependencies."""
+        try:
+            return assets.run(self._home, self._token, assets.AUDIT, asset)
+        except SourceError as exc:
+            _raise_source_error(exc)
+            raise
 
     def audit_report(
         self,
@@ -449,6 +481,8 @@ class WarpBeam:
         direct: Sequence[str] = (),
         ttl: int = 3600,
         suggest: bool = False,
+        in_place: bool = False,
+        object_mib: int | None = None,
     ) -> dict[str, Any]:
         try:
             return access.grant(
@@ -460,6 +494,8 @@ class WarpBeam:
                 ttl=ttl,
                 documents=list(documents) if documents is not None else None,
                 suggest=suggest,
+                in_place=in_place,
+                object_mib=object_mib,
             )
         except SourceError as exc:
             _raise_source_error(exc)

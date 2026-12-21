@@ -96,6 +96,7 @@ class _Snapshot:
         self.checked = {}
         self.positions = {}
         self.pages = {}
+        self.ordinals = {}
         self.indexed = None
 
     def passage(self, value, hint=None):
@@ -117,6 +118,7 @@ class _Snapshot:
             if chunk:
                 self.positions[value] = chunk[0]
                 self.pages[value] = chunk[2]
+                self.ordinals[value] = chunk[3]
         return self.passages[value]
 
     def bibliography(self, value):

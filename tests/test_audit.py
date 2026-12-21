@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from warpbeam import access, audit, lab_demo, mcp, publication, intake_queue
+from warpbeam import access, audit, lab_demo, mcp, publication, intake_queue, report
 from warpbeam.contracts import SourceError
 from warpbeam.service import Service
 from warpbeam.store import SourceStore
@@ -43,6 +43,21 @@ class Audit(unittest.TestCase):
         access.revoke(self.home, self.grant["id"])
         with self.assertRaisesRegex(SourceError, "unauthorized"):
             self.check(self.item)
+
+    def test_discovery_requires_complete_spans_for_both_tools(self):
+        fields = ("start", "end", "sha256")
+        for tool in (audit, report):
+            schema = tool.SCHEMA["inputSchema"]["properties"]["items"]["items"]
+            self.assertEqual(schema["required"], ["ref"])
+            self.assertFalse(schema["additionalProperties"])
+            for mask in range(8):
+                row = {"ref": self.item["ref"]}
+                row.update({k: self.item[k] for i, k in enumerate(fields) if mask & (1 << i)})
+                with self.subTest(tool=tool.TOOL, keys=tuple(row)):
+                    allowed = all(set(rest) <= row.keys()
+                                  for k, rest in schema["dependentRequired"].items() if k in row)
+                    self.assertEqual(allowed, mask in (0, 7))
+                    self.assertEqual(allowed, bool(audit._valid(row)))
 
     def test_bound_and_types(self):
         for rows in ([], [self.item]*65, [dict(self.item, start=True)], [dict(self.item, end=10)],

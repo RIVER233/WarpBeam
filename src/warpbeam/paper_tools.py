@@ -9,6 +9,7 @@ Implements a 4-step Agent-friendly protocol strictly enforcing scoped ACL isolat
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import secrets
 import time
@@ -196,6 +197,55 @@ def list_documents(home, token, args: dict[str, Any] | None = None) -> dict[str,
     }
 
 
+def resource(db, ref, ordinal, page, *, include_image=False):
+    key = ref.domain, ref.doc_id, ref.revision
+    asset = retrieval.read_assets(db, *key, ordinal=ordinal).get(ordinal, {})
+    provider = None
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='parsed_documents'").fetchone():
+        row = db.execute("""SELECT sha256, provider FROM parsed_documents
+            WHERE domain=? AND doc_id=? AND revision=?""", key).fetchone()
+        if row:
+            if row[0] != ref.sha256:
+                raise SourceError("resource_unavailable")
+            provider = identity(row[1])
+
+    pin = dict(ordinal=ordinal, asset_type=asset.get("asset_type", "text"))
+    if provider:
+        pin["provider"] = provider
+    if page is not None:
+        if type(page) is not int or not 1 <= page < 2**53:
+            raise SourceError("resource_unavailable")
+        pin["page"] = page
+    images = []
+    media_key = asset.pop("image_key", "")
+    metadata = dict(asset)
+    if provider:
+        from .parse_session import meta
+        info = meta(db, ref.domain, ref.doc_id)
+        if info:
+            if info.get("provider") != provider:
+                raise SourceError("resource_unavailable")
+            metadata.update(version=info.get("version"), config_sha256=info.get("config_sha256"))
+    if media_key:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='parsed_media'").fetchone():
+            raise SourceError("resource_unavailable")
+        media = db.execute("""SELECT media_type, data FROM parsed_media
+            WHERE domain=? AND doc_id=? AND revision=? AND media_key=?""", (*key, media_key)).fetchone()
+        if not media or not media[1]:
+            raise SourceError("resource_unavailable")
+        mime, data = media
+        metadata["media_type"] = mime
+        pin["media_sha256"] = hashlib.sha256(data).hexdigest()
+        if include_image:
+            images.append(f"data:{mime};base64,{base64.b64encode(data).decode('ascii')}")
+    try:
+        raw = json.dumps(metadata, allow_nan=False, sort_keys=True, separators=(",", ":"))
+    except (TypeError, ValueError):
+        raise SourceError("resource_unavailable") from None
+    pin["metadata_sha256"] = hashlib.sha256(raw.encode()).hexdigest()
+    return pin, asset, images
+
+
 def get_resource_locked(db, domain: str, args: dict[str, Any]) -> dict[str, Any]:
     """Fetch a single resource (table/formula/figure/passage) inside an active scoped transaction."""
     include_image = bool(args.get("include_image", False))
@@ -249,19 +299,9 @@ def get_resource_locked(db, domain: str, args: dict[str, Any]) -> dict[str, Any]
 
     ev = json.loads(raw_event)
     media_type = ev.get("media_type", "text/plain")
-    asset = retrieval.read_assets(db, domain, doc_id, rev).get(ordinal, {})
-    image_urls: list[str] = []
-    if include_image:
-        ikey = asset.get("image_key", "")
-        if ikey and db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='parsed_media'").fetchone():
-            mrow = db.execute(
-                "SELECT media_type, data FROM parsed_media WHERE domain=? AND doc_id=? AND revision=? AND media_key=?",
-                (domain, doc_id, rev, ikey),
-            ).fetchone()
-            if mrow:
-                image_urls = [f"data:{mrow[0]};base64,{base64.b64encode(mrow[1]).decode('ascii')}"]
-        if not image_urls and media_type == "application/pdf" and page:
-            image_urls = parser_adapter.extract_page_figures(payload, page, max_images=4)
+    pin, asset, image_urls = resource(db, Reference.parse(ref_str), ordinal, page, include_image=include_image)
+    if include_image and not image_urls and media_type == "application/pdf" and page:
+        image_urls = parser_adapter.extract_page_figures(payload, page, max_images=4)
 
     return {
         "schema": "resource/1",
@@ -277,7 +317,8 @@ def get_resource_locked(db, domain: str, args: dict[str, Any]) -> dict[str, Any]
         "headers": asset.get("headers", []),
         "bbox": asset.get("bbox"),
         "text": body,
-        "image_match": ("bound" if asset.get("image_key") else "candidate") if image_urls else "none",
+        "asset_item": dict(ref=ref_str, resource=pin),
+        "image_match": ("bound" if pin.get("media_sha256") else "candidate") if image_urls else "none",
         "image_urls": image_urls,
     }
 

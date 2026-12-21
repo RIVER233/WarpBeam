@@ -6,13 +6,15 @@ import time
 
 from . import intake, intake_queue as queue
 from .contracts import Event, SourceError, identity
-from .store import SourceStore, apply_locked, managed
+from .store import SourceStore, apply_locked, file_domain, managed
 
 
 def manage(home, domain, *, paused=False, new_only=False):
     identity(domain)
     with SourceStore(home).connect() as db:
         db.execute("BEGIN IMMEDIATE")
+        if file_domain(db, domain):
+            raise SourceError("domain_in_use")
         if new_only:
             if managed(db, domain):
                 return dict(domain=domain, status="managed")

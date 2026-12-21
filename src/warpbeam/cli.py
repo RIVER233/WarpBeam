@@ -50,6 +50,18 @@ def parser():
     from . import vault
     vault.configure(commands)
     intake.add_commands(commands)
+    local = commands.add_parser("local", help="reference owner-selected text or large objects in place")
+    actions = local.add_subparsers(dest="action", required=True)
+    for action in ("bind", "withdraw", "status"):
+        operation = actions.add_parser(action)
+        operation.add_argument("--domain", required=True)
+        operation.add_argument("--doc", required=True)
+        if action != "status":
+            operation.add_argument("--revision", type=int, required=True)
+        if action == "bind":
+            operation.add_argument("--root", type=Path, required=True)
+            operation.add_argument("--media-type", help="bind opaque original by streaming SHA-256, no extraction")
+            operation.add_argument("relative", type=Path)
     enable = commands.add_parser("enable-graph", help="opt a reader grant into evidence paths")
     enable.add_argument("id")
     commands.add_parser("review-suggestion", help="owner discovery queue: list, inspect or decide via JSON stdin")
@@ -61,6 +73,8 @@ def parser():
     grant = controls.add_parser("grant", help="issue one secret for a named agent and domain")
     grant.add_argument("agent")
     grant.add_argument("--domain", required=True)
+    grant.add_argument("--in-place", action="store_true", help="read selected local bindings, requires --doc")
+    grant.add_argument("--object-mib", type=int, help="per-audit streaming budget for local originals (default 256)")
     grant.add_argument("--doc", action="append", help="restrict to this document ID (repeatable)")
     grant.add_argument("--suggest", action="store_true", help="allow a reader to queue discovery candidates")
     grant.add_argument("--role", choices=("reader", "manager"), default="reader")
@@ -81,6 +95,8 @@ def parser():
     edition.add_argument("action", choices=("pin","select","compare","review","history"))
     demo_mode.add_argument("--editions", action="store_true", help="trace a procedure across two editions")
     demo_mode.add_argument("--report", action="store_true", help="trace claims after a study is withdrawn")
+    commands.add_parser("pack-asset", help="seal scoped JSON from stdin using WARPBEAM_TOKEN")
+    commands.add_parser("audit-asset", help="recheck knowledge/1 or knowledge/2 from stdin using WARPBEAM_TOKEN")
     commands.add_parser("audit-report", help="check claim dependencies from JSON stdin using WARPBEAM_TOKEN")
     commands.add_parser("audit-evidence", help="verify cited passages from JSON stdin using WARPBEAM_TOKEN")
     demo_mode.add_argument("--falsification", action="store_true",
@@ -119,6 +135,9 @@ def parser():
     mcp = commands.add_parser("mcp", help="run an MCP tools server on stdio")
     mcp.add_argument("--discovery", action="store_true", help="offer discovery/1 to reader grants")
     mcp.add_argument("--graph", action="store_true", help="offer evidence_paths to an opted-in reader")
+    mcp.add_argument("--retrieval", action="store_true", help="offer batch BM25 and optional local vectors")
+    mcp.add_argument("--bge-dir", type=Path, help="pinned local English BGE model for batch retrieval")
+    mcp.add_argument("--sync-budget", type=int, default=0, help="permit local vector updates up to N inputs per call")
     mcp.add_argument("--profile", help="local grant ID from agent setup or gui")
     serve = commands.add_parser("serve", help="serve JSON on IPv4 loopback only")
     serve.add_argument("--port", type=int, default=8765)
@@ -151,9 +170,18 @@ def run(args):
     if args.command == "review-report":
         from .suggestions import report
         return report(home, args.grant_id, args.baseline), 0
+    if args.command == "local":
+        from . import inplace
+        if args.action == "status":
+            return inplace.status(home, args.domain, args.doc), 0
+        if args.action == "bind":
+            return inplace.bind(home, args.domain, args.doc, args.revision, args.root, args.relative,
+                                media_type=args.media_type), 0
+        return inplace.withdraw(home, args.domain, args.doc, args.revision), 0
     if args.command == "access":
         if args.action == "grant":
-            return access.grant(home, args.agent, args.domain, args.role, args.direct, args.ttl, args.doc, suggest=args.suggest), 0
+            return access.grant(home, args.agent, args.domain, args.role, args.direct, args.ttl, args.doc, suggest=args.suggest,
+                                in_place=args.in_place, object_mib=args.object_mib), 0
         if args.action == "list":
             return access.listings(home), 0
         if args.action in ("history", "pending", "audit"):
@@ -164,7 +192,7 @@ def run(args):
     if args.command == "doctor":
         result = doctor(home)
         return result, 0 if result["ok"] else 3
-    if args.command in ("audit-evidence", "audit-report", "edition", "review-suggestion"):
+    if args.command in ("audit-evidence", "audit-report", "edition", "review-suggestion", "pack-asset", "audit-asset"):
         from . import audit, report as reports
         check = reports.check if args.command == "audit-report" else audit.check
         from .service import MAX_FRAME, decode
@@ -175,6 +203,10 @@ def run(args):
             request = decode(raw)
         except (ValueError, RecursionError):
             raise SourceError("invalid_arguments") from None
+        if args.command in ("pack-asset", "audit-asset"):
+            from . import assets
+            result = assets.run(home, os.environ.get("WARPBEAM_TOKEN"), args.command.replace("-", "_"), request)
+            return result, 5 if result.get("issues") else 0
         if args.command == "review-suggestion":
             from .suggestions import review
             if not isinstance(request, dict):
@@ -221,7 +253,26 @@ def run(args):
         token = load(home, args.profile) if args.profile is not None else os.environ.get("WARPBEAM_TOKEN")
         from .maintenance import active
         manager = args.profile if args.profile and active(home,args.profile) else None
-        serve(Service(home, args.trace), token, discovery=args.discovery, graph=args.graph, manager=manager)
+        from .retrieval_tools import Retrieval
+        if (args.bge_dir and not args.retrieval or args.sync_budget and not args.bge_dir
+                or not 0 <= args.sync_budget <= 60000):
+            raise SourceError("invalid_arguments")
+        retrieval = None
+        if args.retrieval:
+            provider = None
+            if args.bge_dir:
+                try:
+                    from .local_bge import BGE
+                    provider = BGE(args.bge_dir)
+                except (ImportError, OSError, ValueError, RuntimeError):
+                    print("Local BGE unavailable. Batch BM25 remains enabled.", file=sys.stderr)
+            retrieval = Retrieval(home, token, provider, sync_budget=args.sync_budget,
+                                  unavailable=bool(args.bge_dir and provider is None))
+        try:
+            serve(Service(home, args.trace), token, discovery=args.discovery, graph=args.graph, manager=manager, retrieval=retrieval)
+        finally:
+            if retrieval:
+                retrieval.close()
         return None, 0
     if args.command == "serve":
         from .api import server
