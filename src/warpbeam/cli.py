@@ -47,7 +47,8 @@ def parser():
     agent_setup.configure(commands)
     from . import parse_usage
     parse_usage.configure(commands)
-    from . import vault
+    from . import history, vault
+    history.configure(commands)
     vault.configure(commands)
     intake.add_commands(commands)
     local = commands.add_parser("local", help="reference owner-selected text or large objects in place")
@@ -152,6 +153,10 @@ def run(args):
         from . import agent_setup
         result = agent_setup.dispatch(home,args)
         return result, 3 if args.action=="health" and not result["ok"] else 0
+    if args.command == "history":
+        from . import history
+        result = history.dispatch(home, args)
+        return result, 5 if result.get("status") == "needs_review" else 0
     if args.command == "vault":
         from . import vault
         return vault.dispatch(home,args), 0
