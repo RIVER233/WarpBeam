@@ -35,6 +35,7 @@ class Link:
     segmented: bool = False
     relation: str = ""
     target_quote: Span | None = None
+    finding: dict | None = None
 
 
 def _install(db):
@@ -178,6 +179,14 @@ def _record(snapshot, link):
         if not isinstance(link.relation, str) or len(link.relation) > 40:
             raise SourceError("invalid_link")
         record["relation"] = link.relation
+    if link.finding is not None:
+        record["finding"] = link.finding
+        if "asset" in link.finding:
+            from . import assets
+            asset = link.finding["asset"]
+            grant = dict(role="reader", domain=src.domain, documents=None)
+            if assets.check_hosted(snapshot, grant, asset)["issues"]:
+                raise SourceError("stale")
     if link.target_quote is not None:
         record["target_quote"] = _locate(last, link.target_quote)
     if link.segmented:
@@ -196,8 +205,18 @@ def _propose(db, link):
     src, dst, raw = _record(snapshot, link)
     key = _hash(raw)
     _install(db)
+    asset = (link.finding or {}).get("asset")
+    # Two-endpoint readers must skip edges that require additional permissions.
+    source_doc = None if asset else src.doc_id
     db.execute("INSERT OR IGNORE INTO graph_links VALUES(?,?,?,?,?,?,?,?)",
-               (key, src.domain, src.doc_id, dst.doc_id, link.source, link.target, link.left, raw))
+               (key, src.domain, source_doc, dst.doc_id, link.source, link.target, link.left, raw))
+    if asset:
+        db.execute("""CREATE TABLE IF NOT EXISTS graph_inputs(
+            link TEXT, ref TEXT, doc TEXT, PRIMARY KEY(link,ref)) WITHOUT ROWID""")
+        db.execute("CREATE INDEX IF NOT EXISTS input_ref ON graph_inputs(ref,link)")
+        refs = {link.source, *(item["ref"] for item in asset["items"])}
+        db.executemany("INSERT OR IGNORE INTO graph_inputs VALUES(?,?,?)",
+                       ((key, ref, Reference.parse(ref).doc_id) for ref in refs))
     if link.segmented:
         db.execute("""CREATE TABLE IF NOT EXISTS graph_positions(
             link TEXT PRIMARY KEY, first_row INTEGER, last_row INTEGER) WITHOUT ROWID""")
@@ -226,6 +245,13 @@ def _inspect(snapshot, key):
     area = snapshot.bibliography(record["source"]) if record["region"] == "bibliography" else first
     if first is None or last is None or area is None:
         return dict(summary, status="stale")
+    asset = record.get("finding", {}).get("asset")
+    if asset:
+        from . import assets
+        grant = dict(role="reader", domain=Reference.parse(record["source"]).domain, documents=None)
+        receipt = assets.check_hosted(snapshot, grant, asset)
+        if receipt["issues"]:
+            return dict(summary, status="stale", asset_audit=receipt)
     positions = record.pop("quotes")
     quotes = [q for pos in positions if (q := _read(area, pos))]
     record.update(summary)
@@ -280,6 +306,16 @@ def inspect(home, key):
         return _inspect(_Snapshot(db), key)
 
 
+def _has_inputs(db):
+    return db.execute("SELECT 1 FROM sqlite_master WHERE name='graph_inputs'").fetchone()
+
+
+def _related(db, ref):
+    if _has_inputs(db):
+        return "(g.source=? OR g.target=? OR g.id IN (SELECT link FROM graph_inputs WHERE ref=?))", (ref, ref, ref)
+    return "(g.source=? OR g.target=?)", (ref, ref)
+
+
 def reverse(home, ref):
     Reference.parse(ref)
     with SourceStore(home, readonly=True).connect() as db:
@@ -287,5 +323,6 @@ def reverse(home, ref):
         if not _installed(db):
             return []
         snapshot = _Snapshot(db)
+        match, args = _related(db, ref)
         return [_inspect(snapshot, key) for key, in db.execute(
-            "SELECT id FROM graph_links WHERE source=? OR target=? ORDER BY id", (ref, ref))]
+            "SELECT id FROM graph_links g WHERE " + match + " ORDER BY id", args)]

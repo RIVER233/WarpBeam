@@ -21,17 +21,26 @@ class _Visible:
     def __init__(self, db, domain):
         self.snapshot = graph._Snapshot(db)
         self.domain = domain
+        self.labels = {}
 
     def links(self, *, ref=None, left=None, stop=None):
         db = self.snapshot.db
-        query = """SELECT g.id,g.src,g.dst FROM graph_links g
-            JOIN heads a ON a.source_id=g.domain AND a.doc_id=g.src
+        inputs = graph._has_inputs(db)
+        src = ("COALESCE(g.src,(SELECT doc FROM graph_inputs WHERE link=g.id AND ref=g.source))"
+               if inputs else "g.src")
+        query = f"""SELECT g.id,a.doc_id,g.dst FROM graph_links g
+            JOIN heads a ON a.source_id=g.domain AND a.doc_id={src}
             JOIN heads b ON b.source_id=g.domain AND b.doc_id=g.dst
             WHERE g.domain=? AND a.payload IS NOT NULL AND b.payload IS NOT NULL"""
+        if inputs:
+            query += """ AND NOT EXISTS (SELECT 1 FROM graph_inputs i WHERE i.link=g.id
+                AND NOT EXISTS (SELECT 1 FROM heads h WHERE h.source_id=g.domain
+                                AND h.doc_id=i.doc AND h.payload IS NOT NULL))"""
         args = [self.domain]
         if ref is not None:
-            query += " AND (g.source=? OR g.target=?)"
-            args.extend((ref, ref))
+            match, values = graph._related(db, ref)
+            query += " AND " + match
+            args.extend(values)
         if left is not None:
             query += " AND g.node=?"
             args.append(left)
@@ -44,6 +53,11 @@ class _Visible:
             ends = (Reference.parse(entry["source"]), Reference.parse(entry["target"]))
             if any(r.domain != self.domain or r.doc_id != doc for r, doc in zip(ends, (src, dst))):
                 raise SourceError("index_mismatch")
+            finding = entry.get("finding", {})
+            if "asset" in finding:
+                for side in ("left", "right"):
+                    if side + "_concept" in finding:
+                        self.labels[entry[side]] = finding[side + "_concept"]
             yield entry
 
 
@@ -134,12 +148,13 @@ def impact(home, ref):
                 return "review_changed"
             return "current" if item["decision"] == "accepted" else item["decision"]
 
-        for key, in db.execute("SELECT id FROM graph_links WHERE source=? OR target=?", (ref, ref)):
+        match, args = graph._related(db, ref)
+        for key, in db.execute("SELECT id FROM graph_links g WHERE " + match, args):
             result["links"][key] = status(key)
         if db.execute("SELECT 1 FROM sqlite_master WHERE name='graph_notes'").fetchone():
             for note, key, version in db.execute("""SELECT note,link,version FROM graph_notes
                     WHERE note IN (SELECT n.note FROM graph_notes n JOIN graph_links g ON g.id=n.link
-                                   WHERE g.source=? OR g.target=?) ORDER BY note,link""", (ref, ref)):
+                                   WHERE """ + match + ") ORDER BY note,link", args):
                 record = result["notes"].setdefault(note, {"status": "current", "dependencies": {}})
                 state = status(key, version)
                 record["dependencies"][key] = state

@@ -11,11 +11,11 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
-import secrets
+import re
 import time
 from typing import Any
 
-from . import access, graph_view, intake, parser_adapter, retrieval, suggestions
+from . import access, assets, graph, graph_view, intake, parser_adapter, retrieval, suggestions
 from .contracts import SourceError, identity
 from .contracts.evidence import Reference
 from .store import SourceStore
@@ -62,7 +62,8 @@ PROPOSE_SCHEMA = {
     "description": "Step 4 (Grounded Agent Proposal): submit a structured cross-document discovery "
                    "proposal to the owner's Approval Inbox. Every `source_ref`, `target_ref`, and "
                    "`verbatim_quote` is deterministically verified against the live authorized snapshot "
-                   "(fail-closed on hallucination or stale refs). Proposals NEVER auto-enter the approved graph.",
+                   "before saving. Optional pack_asset record uses only hosted references in this domain. "
+                   "Same-grant retries reuse the ID. Shared limit of 50 submissions. No auto-approval.",
     "inputSchema": {
         "type": "object",
         "additionalProperties": False,
@@ -75,11 +76,12 @@ PROPOSE_SCHEMA = {
             "source_ref": {"type": "string"},
             "target_ref": {"type": "string"},
             "target_quote": {"type": "string", "minLength": 1, "maxLength": 600,
-                             "description": "Optional unique literal excerpt of target_ref. Defaults to its opening text."},
+                             "description": "Optional unique literal excerpt of target_ref. Defaults to the whole passage up to 600 characters."},
             "verbatim_quote": {"type": "string", "minLength": 4, "maxLength": 600},
             "left_concept": {"type": "string", "maxLength": 100},
             "right_concept": {"type": "string", "maxLength": 100},
             "condition": {"type": "string", "maxLength": 200},
+            "asset": assets.HOSTED_SCHEMA,
         },
     },
     "annotations": {"readOnlyHint": False},
@@ -335,13 +337,6 @@ def get_resource(home, token, args: dict[str, Any]) -> dict[str, Any]:
         return get_resource_locked(db, grant["domain"], args)
 
 
-def require_quote(body, quote):
-    if not isinstance(quote, str) or not quote.strip() or quote not in body:
-        raise SourceError("missing_quote")
-    if body.find(quote, body.index(quote) + 1) >= 0:
-        raise SourceError("ambiguous_quote")
-
-
 def _can_propose(db, grant):
     return graph_view.enabled(db, grant) and suggestions.enabled(db, grant["id"])
 
@@ -352,128 +347,176 @@ def proposal_catalog(home, token):
         return [PROPOSE_SCHEMA] if _can_propose(db, access.authorize(db, token)) else []
 
 
-def propose_finding(home, token, args: dict[str, Any]) -> dict[str, Any]:
-    """Verify verbatim anchors inside caller's scope and queue an unverified proposal in owner's Inbox."""
-    if not isinstance(args, dict):
+def _payload(source, grant, args):
+    schema = PROPOSE_SCHEMA["inputSchema"]
+    if (not isinstance(args, dict) or args.keys() - schema["properties"].keys()
+            or not set(schema["required"]) <= args.keys()):
         raise SourceError("invalid_arguments")
-    headline = str(args.get("headline") or "").strip()
-    why = str(args.get("why") or "").strip()
-    source_ref = args.get("source_ref")
-    target_ref = args.get("target_ref")
-    verbatim_quote = str(args.get("verbatim_quote") or "").strip()
-    if (not 2 <= len(headline) <= 140 or not 2 <= len(why) <= 400
-            or not isinstance(source_ref, str) or not 4 <= len(verbatim_quote) <= 600):
+    for key, value in args.items():
+        if key == "asset" or (key == "target_ref" and value is None):
+            continue
+        spec = schema["properties"][key]
+        if (not isinstance(value, str) or not spec.get("minLength", 0) <= len(value.strip())
+                or len(value) > spec.get("maxLength", 420) or any(0xd800 <= ord(c) <= 0xdfff for c in value)):
+            raise SourceError("invalid_arguments")
+    target = args.get("target_ref")
+    if target == "" or ("target_quote" in args and not target):
         raise SourceError("invalid_arguments")
-    excerpt = args.get("target_quote")
-    if excerpt is not None and (not target_ref or not isinstance(excerpt, str)
-                                or not excerpt.strip() or len(excerpt) > 600):
-        raise SourceError("invalid_arguments")
-    if target_ref is not None and (not isinstance(target_ref, str) or not target_ref):
-        raise SourceError("invalid_arguments")
+    refs = [args["source_ref"]] + ([target] if target else [])
+    docs = []
+    for value in refs:
+        ref = Reference.parse(value)
+        if ref.domain != grant["domain"]:
+            raise SourceError("denied")
+        access.check_document(grant["documents"], ref.doc_id)
+        docs.append(ref.doc_id)
+    quote = args.get("target_quote", "")
+    if target and not quote:
+        quote = source.passage(target)
+        if quote is None:
+            raise SourceError("stale")
+        if len(quote) > 600:
+            raise SourceError("target_quote_required")
+    title = args["headline"].strip()
+    payload = dict(headline=title, why=args["why"].strip(),
+                   relation=(args.get("relation", "").strip() or "跨文档洞察") if target else "单段标注",
+                   risk_note=args.get("risk_note", "").strip(), condition=args.get("condition", "").strip(),
+                   source_ref=refs[0], source_doc=docs[0], source_quote=args["verbatim_quote"],
+                   target_ref=target or "", target_doc=docs[1] if target else "", target_quote=quote,
+                   left_concept=args.get("left_concept", "").strip() or docs[0][:100],
+                   right_concept=args.get("right_concept", "").strip() or (docs[1][:100] if target else title[:48]))
+    if "asset" in args:
+        payload["asset"] = args["asset"]
+    return payload
 
-    # Avoid creating a database for an unauthenticated request. Serialize
-    # the final permission check with grant revocation and the inbox write.
+
+def check_anchors(source, grant, payload):
+    args = dict(kind="claim", ref=payload["source_ref"], quote=payload.get("source_quote"))
+    if payload["target_ref"]:
+        args.update(kind="link", other_ref=payload["target_ref"], other_quote=payload.get("target_quote"))
+    if not args["quote"] or (payload["target_ref"] and not args["other_quote"]):
+        raise SourceError("missing_quote")
+    try:
+        evidence = suggestions.anchors(source, grant, args)
+    except SourceError as exc:
+        code = {"quote_missing": "missing_quote", "quote_ambiguous": "ambiguous_quote",
+                "quote_blank": "missing_quote", "same_document": "invalid_arguments"}.get(str(exc))
+        if code:
+            raise SourceError(code) from None
+        raise
+    for item, side in zip(evidence, ("source", "target")):
+        if item["doc_id"] != payload.get(side + "_doc", item["doc_id"]):
+            raise SourceError("proposal_mismatch")
+    return evidence
+
+
+def _verify(source, grant, payload):
+    if not _can_propose(source.db, grant):
+        raise SourceError("denied")
+    evidence = check_anchors(source, grant, payload)
+    if "asset" in payload and assets.check_hosted(source, grant, payload["asset"])["issues"]:
+        raise SourceError("stale")
+    return evidence
+
+
+def propose_finding(home, token, args):
     if not proposal_catalog(home, token):
         raise SourceError("denied")
     with SourceStore(home).connect() as db:
         db.execute("BEGIN IMMEDIATE")
         grant = access.authorize(db, token)
-        if not _can_propose(db, grant):
-            raise SourceError("denied")
-        domain = grant["domain"]
-        if grant["documents"] is not None:
-            access.restrict_reads(db, grant["documents"])
-        agent_row = db.execute("SELECT agent FROM grants WHERE id=?", (grant["id"],)).fetchone()
-        agent_name = agent_row[0] if agent_row else "mcp-agent"
-
-        # Hard fail-closed verification of source_ref, optional target_ref, and verbatim quote
-        src_parsed = Reference.parse(source_ref)
-        if src_parsed.domain != domain:
-            raise SourceError("denied")
-        access.check_document(grant["documents"], src_parsed.doc_id)
-        src_res = retrieval.resolve(db, source_ref, domain)
-        if src_res["status"] != "ok":
-            raise SourceError(src_res["status"])
-        require_quote(src_res["text"], verbatim_quote)
-
-        tgt_doc = ""
-        tgt_quote = ""
-        if target_ref:
-            tgt_parsed = Reference.parse(target_ref)
-            if tgt_parsed.domain != domain:
-                raise SourceError("denied")
-            access.check_document(grant["documents"], tgt_parsed.doc_id)
-            if tgt_parsed.doc_id == src_parsed.doc_id:
-                raise SourceError("invalid_arguments")
-            tgt_res = retrieval.resolve(db, target_ref, domain)
-            if tgt_res["status"] != "ok":
-                raise SourceError(tgt_res["status"])
-            tgt_doc = tgt_parsed.doc_id
-            tgt_quote = excerpt.strip() if excerpt else tgt_res["text"][:320]
-            require_quote(tgt_res["text"], tgt_quote)
-
+        key, domain = grant["id"], grant["domain"]
+        with access.read_view(db, grant) as (view, _):
+            source = graph._Snapshot(view)
+            payload = _payload(source, grant, args)
+            evidence = _verify(source, grant, payload)
+            snapshot = retrieval.snapshot(view, domain)
+        pid, created = suggestions.enqueue(db, key, payload, snapshot, finding=True)
         _install_inbox(db)
-        pid = "prop-" + secrets.token_hex(8)
-        now = int(time.time())
-        payload = {
-            "headline": headline,
-            "why": why,
-            "relation": str(args.get("relation") or "跨文档洞察").strip()[:40] if target_ref else "单段标注",
-            "risk_note": str(args.get("risk_note") or "").strip()[:180],
-            "source_ref": source_ref,
-            "source_doc": src_parsed.doc_id,
-            "source_quote": verbatim_quote,
-            "target_ref": target_ref or "",
-            "target_doc": tgt_doc,
-            "target_quote": tgt_quote,
-            "left_concept": str(args.get("left_concept") or src_parsed.doc_id).strip()[:100],
-            "right_concept": str(args.get("right_concept") or tgt_doc or headline[:48]).strip()[:100],
-            "condition": str(args.get("condition") or "").strip()[:200],
-        }
-        db.execute(
-            "INSERT INTO inbox_proposals VALUES(?,?,?,?,?,?,?)",
-            (pid, domain, grant["id"], agent_name, now, "pending", json.dumps(payload, ensure_ascii=False)),
-        )
-    return {
-        "schema": "proposal/1",
-        "id": pid,
-        "status": "pending_owner_review",
-        "domain": domain,
-        "verified_refs": [source_ref] + ([target_ref] if target_ref else []),
-    }
+        # Older reviewers only read 'pending' and cannot check additional evidence.
+        if created:
+            db.execute("""INSERT INTO inbox_proposals
+                SELECT ?,domain,id,agent,?,'queued',? FROM grants WHERE id=?""",
+                       (pid, int(time.time()), json.dumps(payload, ensure_ascii=False), key))
+        row = db.execute("SELECT status,payload FROM inbox_proposals WHERE id=? AND grant_id=?", (pid, key)).fetchone()
+        if not row:
+            raise SourceError("proposal_mismatch")
+        status, raw = row
+        existing = json.loads(raw)
+        existing.pop("publication", None)
+        if existing != payload:
+            raise SourceError("proposal_mismatch")
+        return dict(schema="proposal/1", id=pid, domain=domain, verified_refs=[e["ref"] for e in evidence],
+                    status="pending_owner_review" if status == "queued" else status)
 
 
-def list_inbox_proposals(db, domain: str, offset: int = 0) -> list[dict[str, Any]]:
-    """Owner helper: list pending Agent proposals for the Discovery Inbox with live freshness check."""
-    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='inbox_proposals'").fetchone():
-        return []
-    out: list[dict[str, Any]] = []
-    for pid, agent, created, raw_payload in db.execute(
-        "SELECT id, agent, created, payload FROM inbox_proposals WHERE domain=? AND status='pending' ORDER BY created DESC, id LIMIT 30 OFFSET ?",
-        (domain, offset),
-    ):
-        p = json.loads(raw_payload)
-        src_ok = retrieval.resolve(db, p["source_ref"], domain)["status"] == "ok"
-        tgt_ok = (not p.get("target_ref")) or (retrieval.resolve(db, p["target_ref"], domain)["status"] == "ok")
-        out.append({
-            "id": pid,
-            "agent": agent,
-            "created": created,
-            "current": src_ok and tgt_ok,
-            **p,
-        })
+def _read(source, grant, pid, raw):
+    payload = json.loads(raw)
+    publication = payload.pop("publication", None)
+    evidence = _verify(source, grant, payload)
+    legacy = re.fullmatch(r"prop-[0-9a-f]{16}", pid)
+    if not legacy and pid != "prop-" + suggestions.submission_id(grant["id"], payload):
+        raise SourceError("proposal_mismatch")
+    return payload, evidence, publication
+
+
+def inspect_finding(db, grant, pid):
+    row = db.execute("SELECT payload FROM inbox_proposals WHERE id=? AND grant_id=? AND domain=?",
+                     (pid, grant["id"], grant["domain"])).fetchone()
+    if not row:
+        raise SourceError("unavailable")
+    payload, evidence, publication = _read(graph._Snapshot(db), grant, pid, row[0])
+    return dict(schema="proposal/1", proposal=payload, evidence=evidence,
+                publication=publication, snapshot=retrieval.snapshot(db, grant["domain"]))
+
+
+def _pending(db, domain, pid=None, offset=0):
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='inbox_proposals'").fetchone():
+        return
+    sql = """SELECT p.id,g.id,g.agent,g.digest,p.created,p.payload,s.review FROM inbox_proposals p
+        JOIN grants g ON p.grant_id=g.id AND p.agent=g.agent AND p.domain=g.domain
+        JOIN suggestion_access a ON a.grant_id=g.id JOIN graph_access t ON t.grant_id=g.id
+        LEFT JOIN suggestions s ON s.id=p.id AND s.grant_id=g.id
+        WHERE g.domain=? AND g.revoked=0 AND g.expires>? AND g.role='reader'
+        AND (p.status='pending' OR (p.status='queued' AND s.id IS NOT NULL))"""
+    params = [domain, int(time.time())]
+    if pid is not None:
+        sql += " AND p.id=?"
+        params.append(pid)
+    sql += " ORDER BY p.created DESC,p.id LIMIT 30 OFFSET ?"
+    for uid, key, agent, digest, created, raw, vote in db.execute(sql, (*params, offset)):
+        grant = dict(id=key, domain=domain, role="reader", documents=access.scope(db, key, digest))
+        yield dict(id=uid, agent=agent, created=created), grant, raw, json.loads(vote) if vote else None
+
+
+def list_inbox_proposals(db, domain, offset=0):
+    source = graph._Snapshot(db)
+    out = []
+    for meta, grant, raw, vote in _pending(db, domain, offset=offset):
+        try:
+            payload, _, _ = _read(source, grant, meta["id"], raw)
+        except (SourceError, ValueError, KeyError, TypeError):
+            out.append(dict(id=meta["id"], current=False))
+        else:
+            if vote:
+                meta["assessment"] = vote["decision"]
+            out.append(dict(payload, **meta, current=True))
     return out
 
 
-def set_proposal_status(db, domain: str, pid: str, status: str) -> dict[str, Any]:
-    if status not in ("accepted", "dismissed"):
-        raise SourceError("invalid_arguments")
-    _install_inbox(db)
-    row = db.execute(
-        "SELECT payload FROM inbox_proposals WHERE id=? AND domain=? AND status='pending'",
-        (pid, domain),
-    ).fetchone()
+def decide(db, domain, pid, reviewer, publish=None):
+    row = next(_pending(db, domain, pid), None)
     if not row:
         raise SourceError("missing")
-    db.execute("UPDATE inbox_proposals SET status=? WHERE id=? AND domain=?", (status, pid, domain))
-    return json.loads(row[0])
+    meta, grant, raw, _ = row
+    if meta["agent"] == reviewer:
+        raise SourceError("denied")
+    link = None
+    if publish:
+        payload, _, _ = _read(graph._Snapshot(db), grant, pid, raw)
+        link = publish(dict(payload, agent=meta["agent"], proposal_id=pid))
+    status = "accepted" if link else "dismissed"
+    decision = dict(status=status, reviewer=reviewer, link=link, at=int(time.time()))
+    db.execute("UPDATE inbox_proposals SET status=?,payload=? WHERE id=?",
+               (status, json.dumps(dict(json.loads(raw), publication=decision), ensure_ascii=False), pid))
+    return dict(id=link or pid, proposal_id=pid, status=status)

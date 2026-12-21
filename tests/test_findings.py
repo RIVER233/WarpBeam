@@ -5,6 +5,8 @@ import unittest
 from unittest.mock import patch
 
 from warpbeam import WarpBeam, clients, mcp, maintenance, findings, services_config
+from warpbeam import graph_view, intake, suggestions
+from warpbeam.store import SourceStore
 from warpbeam.cli import parser, run
 from warpbeam.contracts import SourceError
 from warpbeam.service import Service
@@ -92,6 +94,77 @@ class Findings(unittest.TestCase):
         self.assertEqual(self.rpc(self.reviewer, "library_review", id=pid, decision="dismiss", confirm=True)["status"], "dismissed")
         self.assertEqual(self.rpc(self.writer, "audit_report", **args,
                                   claims=[dict(id="c", requires=[0,1])])["review"][0]["id"], "c")
+
+    def test_shared_queue_and_multi_source_publication(self):
+        self.wb.ingest_text("papers", "c", 1, "Small sample size.")
+        reader = self.wb.reader(self.writer.token)
+        third = reader.search("sample")["results"][0]["ref"]
+        asset = reader.pack_asset(dict(id="study", items=[dict(ref=r) for r in [*self.refs, third]],
+            claims=[dict(id="trial", text="Stable", by="A", requires=[0, 1], condition="dry", unit="ms"),
+                    dict(id="limit", text="Small sample", by="B", requires=[2], opposes="trial"),
+                    dict(id="summary", text="Uncertain", by="C", requires=[], depends_on=["trial", "limit"])]))
+        args = dict(headline="Routes", why="Compare trials", source_ref=self.refs[0],
+                    verbatim_quote="stable route", target_ref=self.refs[1], target_quote="second route",
+                    condition="dry", left_concept="trial", risk_note="Sample size", asset=asset)
+        limited = self.connect("limited", "--suggest", "--doc", "a", "--doc", "b")
+        self.assertEqual(self.rpc(limited, "propose_finding", **args)["error"], "denied")
+        pid = reader.propose_finding(**args)["id"]
+        self.assertEqual(self.rpc(self.writer, "propose_finding", **args)["id"], pid)
+        self.assertEqual(len(suggestions.review(self.home, dict(action="list"))["items"]), 1)
+        inspect = dict(action="inspect", id=pid)
+        item = suggestions.review(self.home, inspect)
+        suggestions.review(self.home, dict(action="decide", id=pid, reviewer="observer", decision="useful",
+                           snapshot=item["snapshot"], note="private review", seconds=8, finding="trial"))
+        pending = self.rpc(self.reviewer, "library_findings")["items"]
+        self.assertEqual(pending[0]["assessment"], "useful")
+        self.assertNotIn("private review", str(pending))
+        self.assertFalse(graph_view.lookup(self.home, self.writer.token)["links"])
+        key = self.rpc(self.reviewer, "library_review", id=pid, decision="accept", confirm=True)["id"]
+        self.assertEqual(reader.propose_finding(**args)["status"], "accepted")
+        self.assertEqual(suggestions.review(self.home, inspect)["publication"]["link"], key)
+        self.wb.revoke(self.writer.test_key)
+        link, = graph_view.lookup(self.home, self.reviewer.token, ref=third)["links"]
+        self.assertEqual(link["finding"]["asset"], asset)
+        self.assertEqual((link["proposer"], link["reviews"][0]["reviewer"]), ("author", "curator"))
+        self.assertFalse(graph_view.lookup(self.home, limited.token)["links"])
+        self.assertFalse(self.rpc(limited, "evidence_paths", start="trial", canvas=True)["links"])
+        graph_view.register(self.home, "summary", [key])
+        with SourceStore(self.home, readonly=True).connect() as db:
+            self.assertEqual(intake.baseline(db, "papers", "c")["impact"], dict(links=1, notes=1))
+        self.wb.withdraw("papers", "c", 2)
+        self.assertFalse(graph_view.lookup(self.home, self.reviewer.token)["links"])
+        impact = graph_view.impact(self.home, third)
+        self.assertEqual(impact["links"][key], "stale")
+        self.assertEqual(impact["notes"]["summary"]["status"], "needs_review")
+
+    def test_stale_attachment_blocks_publication_and_redacts_pending_item(self):
+        reader = self.wb.reader(self.writer.token)
+        asset = reader.pack_asset(dict(id="trial", items=[dict(ref=self.refs[1])],
+                                       claims=[dict(id="check", text="Control", by="B", requires=[0])]))
+        args = dict(headline="Result", why="Control", source_ref=self.refs[0],
+                    verbatim_quote="stable route", asset=asset)
+        pid = reader.propose_finding(**args)["id"]
+        self.wb.withdraw("papers", "b", 2)
+        pending = self.rpc(self.reviewer, "library_findings")["items"]
+        self.assertEqual(pending, [dict(id=pid, current=False)])
+        result = self.rpc(self.reviewer, "library_review", id=pid, decision="accept", confirm=True)
+        self.assertEqual(result["error"], "stale")
+        self.assertFalse(graph_view.lookup(self.home, self.writer.token)["links"])
+
+    def test_shared_limit_retry_and_revoked_author(self):
+        pid = self.submit()
+        for n in range(49):
+            suggestions.propose(self.home, self.writer.token, "submit_candidate",
+                                dict(kind="claim", statement=f"Trial {n}", reason="Compare",
+                                     ref=self.refs[0], quote="stable route", counter_query="control"))
+        self.assertEqual(self.submit(), pid)
+        error = self.rpc(self.writer, "propose_finding", headline="New", why="Compare",
+                         source_ref=self.refs[0], verbatim_quote="stable route")
+        self.assertEqual(error["error"], "queue_full")
+        self.wb.revoke(self.writer.test_key)
+        self.assertEqual(self.rpc(self.reviewer, "library_findings")["items"], [])
+        result = self.rpc(self.reviewer, "library_review", id=pid, decision="accept", confirm=True)
+        self.assertEqual(result["error"], "missing")
 
     def test_private_pipe_and_no_browser_commands(self):
         import io

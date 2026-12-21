@@ -51,6 +51,9 @@ _RESOURCE = _record({
 _CITATION = dict(audit._ITEMS["items"], properties={**audit.FIELDS, "resource": _RESOURCE, "derived": _DERIVED})
 _OBJECT["properties"]["derived"] = _DERIVED
 _CONTENT = {"id": _ID, "items": _array({"oneOf": [_CITATION, _OBJECT]}), "claims": _array(_CLAIM)}
+_SEALED = {**_CONTENT, **_LINK, "schema": {"enum": ["knowledge/1", "knowledge/2"]},
+           "previous": {"oneOf": [_HASH, {"type": "null"}]}}
+HOSTED_SCHEMA = _record(dict(_SEALED, items=_array(_CITATION)))
 SCHEMAS = (
     dict(name=PACK, description="Build a portable knowledge record. For knowledge/2 use get_resource.asset_item or add "
          "derived {inputs: [source indexes], activity: method} to an output item. Give zero-based indexes "
@@ -62,8 +65,7 @@ SCHEMAS = (
     dict(name=AUDIT, description="Check a knowledge/1 or knowledge/2 record against this reader's sources. Returns issues, "
          "current indexes and transitive review IDs. May stream full local objects up to object_mib. "
          "Derivations, selectors and claims are unverified. No network or writes.",
-         inputSchema=_record({**_CONTENT, **_LINK, "schema": {"enum": ["knowledge/1", "knowledge/2"]},
-                              "previous": {"oneOf": [_HASH, {"type": "null"}]}}),
+         inputSchema=_record(_SEALED),
          annotations=audit.SCHEMA["annotations"]),
 )
 
@@ -318,6 +320,12 @@ def run(home, token, action, args):
         scoped = dict(grant, documents=docs) if grant.get("in_place") else grant
         with inplace.check_objects(db, grant, pins) as objects, access.read_view(db, scoped) as (view, _):
             return _check(_Snapshot(view), grant["domain"], asset, order, objects)
+
+
+def check_hosted(source, grant, asset):
+    order = _validate(asset)
+    _scope(grant, asset["items"])
+    return _check(source, grant["domain"], asset, order, ())
 
 
 def _check(source, domain, asset, order, objects):

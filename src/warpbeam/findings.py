@@ -10,7 +10,7 @@ TOOLS = {spec["name"]: spec for spec in (
          "Stale items omit their text. Restart pagination after a decision.",
          dict(offset=NUMBER), read=True),
     tool("library_review", "Accept or dismiss another agent's finding only after explicit "
-         "approval of this ID and decision. Accept rechecks the original quotes.",
+         "approval of this ID and decision. Accept rechecks the author grant, original quotes and attached evidence.",
          dict(id=TEXT, decision=dict(TEXT, enum=["accept", "dismiss"]), confirm=CONFIRM),
          ("id", "decision", "confirm")),
 )}
@@ -54,8 +54,7 @@ def dispatch(home, token, name, args):
             offset = args.get("offset", 0)
             if set(args) - {"offset"} or type(offset) is not int or not 0 <= offset <= 2**31:
                 raise SourceError("invalid_arguments")
-            items = paper_tools.list_inbox_proposals(db, domain, offset)
-            return {"items": [p if p["current"] else dict(id=p["id"], current=False) for p in items]}
+            return {"items": paper_tools.list_inbox_proposals(db, domain, offset)}
         if args.get("confirm") is not True:
             raise SourceError("confirmation_required")
         if set(args) != {"id", "decision", "confirm"} or not isinstance(args["id"], str):
@@ -63,15 +62,8 @@ def dispatch(home, token, name, args):
         pid, decision = args["id"], args["decision"]
         if decision not in ("accept", "dismiss"):
             raise SourceError("invalid_arguments")
-        paper_tools._install_inbox(db)
-        row = db.execute("""SELECT p.agent, g.agent FROM inbox_proposals p JOIN grants g ON g.id=?
-            WHERE p.domain=? AND p.id=? AND p.status='pending'""", (key, domain, pid)).fetchone()
-        if not row:
-            raise SourceError("missing")
-        if row[0] == row[1]:
-            raise SourceError("denied")
+        author, = db.execute("SELECT agent FROM grants WHERE id=?", (key,)).fetchone()
         if decision == "dismiss":
-            paper_tools.set_proposal_status(db, domain, pid, "dismissed")
-            return dict(id=pid, status="dismissed")
+            return paper_tools.decide(db, domain, pid, author)
         from .library import Library
-        return Library(home, domain, None, home).accept_locked(db, pid, row[1])
+        return Library(home, domain, None, home).accept_locked(db, pid, author)

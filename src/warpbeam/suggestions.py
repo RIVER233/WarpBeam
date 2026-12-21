@@ -4,7 +4,7 @@ import json
 import sqlite3
 import time
 
-from . import access, graph, retrieval
+from . import access, audit, graph, retrieval
 from .contracts import SourceError, identity
 from .contracts.evidence import Reference
 from .store import SourceStore
@@ -74,6 +74,16 @@ def check(db, grant, args):
     domain, allowed = grant["domain"], grant["documents"]
     if allowed is not None:
         access.restrict_reads(db, allowed)
+    evidence = anchors(graph._Snapshot(db), grant, args)
+    search = retrieval.search(db, args["counter_query"], domain, 6, "lexical", None, False)
+    cited = {item["ref"] for item in evidence}
+    leads = [hit for hit in search["results"] if hit["ref"] not in cited][:3]
+    return dict(schema="discovery/1", status="candidate", proposal=args, evidence=evidence,
+                snapshot=search["snapshot_id"], leads=leads, review_required=True)
+
+
+def anchors(source, grant, args):
+    domain, allowed = grant["domain"], grant["documents"]
     evidence = []
     for prefix in ([""] if args["kind"] == "claim" else ["", "other_"]):
         value = args[prefix + "ref"]
@@ -83,7 +93,7 @@ def check(db, grant, args):
         access.check_document(allowed, ref.doc_id)
         if evidence and evidence[0]["doc_id"] == ref.doc_id:
             raise SourceError("same_document")
-        passage = retrieval.resolve(db, value, domain)
+        passage = audit.verified_passage(source, value, domain)
         if passage["status"] != "ok":
             raise SourceError(passage["status"])
         position = graph._locate(passage["text"], graph.Span(args[prefix + "quote"]))
@@ -91,11 +101,28 @@ def check(db, grant, args):
             raise SourceError("quote_" + position["gap"])
         evidence.append(dict(ref=value, doc_id=ref.doc_id, revision=ref.revision,
                              page=passage["page_start"], text=passage["text"], **position))
-    search = retrieval.search(db, args["counter_query"], domain, 6, "lexical", None, False)
-    anchors = {item["ref"] for item in evidence}
-    leads = [hit for hit in search["results"] if hit["ref"] not in anchors][:3]
-    return dict(schema="discovery/1", status="candidate", proposal=args, evidence=evidence,
-                snapshot=search["snapshot_id"], leads=leads, review_required=True)
+    return evidence
+
+
+def submission_id(key, proposal):
+    return access.sha((key + json.dumps(proposal, sort_keys=True)).encode())
+
+
+def enqueue(db, key, proposal, snapshot, *, finding=False):
+    uid = submission_id(key, proposal)
+    if finding:
+        uid = "prop-" + uid
+        proposal = dict(kind="link" if proposal["target_ref"] else "claim", finding_id=uid)
+    raw = json.dumps(proposal, sort_keys=True)
+    row = db.execute("SELECT grant_id,proposal FROM suggestions WHERE id=?", (uid,)).fetchone()
+    if row:
+        if row != (key, raw):
+            raise SourceError("conflict")
+        return uid, False
+    if db.execute("SELECT count(*) FROM suggestions WHERE grant_id=?", (key,)).fetchone()[0] >= 50:
+        raise SourceError("queue_full")
+    db.execute("INSERT INTO suggestions VALUES(?,?,?,?,?,NULL)", (uid, key, raw, snapshot, int(time.time())))
+    return uid, True
 
 
 def propose(home, token, name, args):
@@ -121,13 +148,7 @@ def propose(home, token, name, args):
         if grant["role"] != "reader" or not enabled(db, key):
             raise SourceError("denied")
         result = check(db, grant, args)
-        raw = json.dumps(args, sort_keys=True)
-        uid = access.sha((key + raw).encode())
-        if not db.execute("SELECT 1 FROM suggestions WHERE id=?", (uid,)).fetchone():
-            if db.execute("SELECT count(*) FROM suggestions WHERE grant_id=?", (key,)).fetchone()[0] >= 50:
-                raise SourceError("queue_full")
-            db.execute("INSERT INTO suggestions VALUES(?,?,?,?,?,NULL)",
-                       (uid, key, raw, result["snapshot"], int(time.time())))
+        uid, _ = enqueue(db, key, args, result["snapshot"])
         # Retries never reveal the owner's decision.
         return dict(result, id=uid, status="submitted")
 
@@ -233,7 +254,15 @@ def inspect(db, uid):
     if not row or not enabled(db, row[0]):
         raise SourceError("unavailable")
     key, agent, domain, digest, raw, vote, snapshot = row
-    grant = dict(domain=domain, documents=access.scope(db, key, digest))
-    result = check(db, grant, json.loads(raw))
+    grant = dict(id=key, role="reader", domain=domain, documents=access.scope(db, key, digest))
+    proposal = json.loads(raw)
+    if proposal.get("finding_id") == uid:
+        from . import paper_tools
+        with access.read_view(db, grant) as (view, _):
+            result = paper_tools.inspect_finding(view, grant, uid)
+    else:
+        if submission_id(key, proposal) != uid:
+            raise SourceError("unavailable")
+        result = check(db, grant, proposal)
     return dict(result, id=uid, agent=agent, review=json.loads(vote) if vote else None,
                 submitted_snapshot=snapshot)

@@ -62,6 +62,8 @@ def paths(home, token, args):
             result["labels"] = dict(db.execute(
                 "SELECT node,label FROM library_labels WHERE domain=? AND node IN (" +
                 ",".join("?" for _ in ids) + ") ORDER BY node", (view.domain, *sorted(ids))))
+        if view.labels:
+            result.setdefault("labels", {}).update({k: v for k, v in view.labels.items() if k in ids})
         if args.get("canvas"):
             return _canvas(view, result)
         return result

@@ -240,36 +240,25 @@ class Library:
             db.execute("BEGIN")
             return paper_tools.get_resource_locked(db, self.domain, p)
 
-    def _accept_evidence(self, db, data, author, left_label, right_label, kind, relation):
+    def _accept_evidence(self, db, data, author, left_label, right_label, kind, relation, *, finding=None):
         """Recheck both exact anchors and persist the owner's decision atomically."""
         source = data["source_ref"]
         target = data.get("target_ref")
-        if (target and self._ref(source).doc_id == self._ref(target).doc_id
-                or not target and (data.get("target_doc") or data.get("target_quote"))):
-            raise SourceError("invalid_arguments")
-        snapshot = graph._Snapshot(db)
-
-        def check(ref, side):
-            parsed = self._ref(ref)
-            if data.get(side + "_doc", parsed.doc_id) != parsed.doc_id:
-                raise SourceError("invalid_arguments")
-            body = snapshot.passage(ref)
-            if body is None:
-                raise SourceError("stale")
-            quote = data.get(side + "_quote")
-            paper_tools.require_quote(body, quote)
-            return graph.Span(quote)
-
-        source_span = check(source, "source")
-        target_span = check(target, "target") if target else None
+        if not finding:
+            grant = dict(domain=self.domain, documents=None)
+            paper_tools.check_anchors(graph._Snapshot(db), grant, data)
+        source_span = graph.Span(data["source_quote"])
+        target_span = graph.Span(data["target_quote"]) if target else None
         left, right = node(left_label), node(right_label)
         link = graph.Link(
-            left, right, kind, source, target or source, (source_span,), author,
+            left, right, kind, source, target or source, (source_span,), data["agent"] if finding else author,
             condition=data.get("condition", ""), relation=relation if target else "单段标注",
-            target_quote=target_span,
+            target_quote=target_span, finding=finding,
         )
         uid = graph._propose(db, link)
         graph._review(db, uid, author, "accepted", 0)
+        if finding and "asset" in finding:
+            return uid
         db.execute("""CREATE TABLE IF NOT EXISTS library_labels(
             domain TEXT,node TEXT,label TEXT,PRIMARY KEY(domain,node))""")
         for concept, label in ((left, left_label), (right, right_label)):
@@ -287,18 +276,20 @@ class Library:
             return self.accept_locked(db, pid, author)
 
     def accept_locked(self, db, pid, author):
-        # Any failed anchor check rolls back the pending-to-accepted transition.
-        prop = paper_tools.set_proposal_status(db, self.domain, pid, "accepted")
-        relation = prop["relation"]
-        kind = relation if relation in ("cites", "estimates", "mentions") else "mentions"
-        uid = self._accept_evidence(db, prop, author, prop["left_concept"],
-                                    prop["right_concept"], kind, relation)
-        return dict(id=uid, proposal_id=pid, status="accepted")
+        def publish(prop):
+            relation = prop["relation"]
+            kind = relation if relation in ("cites", "estimates", "mentions") else "mentions"
+            fields = ("proposal_id", "headline", "why", "risk_note", "left_concept", "right_concept", "asset")
+            finding = {k: prop[k] for k in fields if k in prop}
+            return self._accept_evidence(db, prop, author, prop["left_concept"],
+                                         prop["right_concept"], kind, relation, finding=finding)
+
+        return paper_tools.decide(db, self.domain, pid, author, publish)
 
     def dismiss_proposal(self, pid):
         with self.store.connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            paper_tools.set_proposal_status(db, self.domain, str(pid or ""), "dismissed")
+            paper_tools.decide(db, self.domain, str(pid or ""), "owner")
         return dict(ok=True)
 
     def delete_impact(self, doc_id):

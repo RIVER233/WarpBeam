@@ -182,9 +182,12 @@ def baseline(db, domain, key):
     impact = {"links": 0, "notes": 0}
     if old and old["operation"] == "upsert" and "graph_links" in tables:
         prefix = f"wb1:{domain}:{key}:{old['revision']}:"
-        query = """SELECT id FROM graph_links WHERE domain=? AND
-                   (instr(source,?)=1 OR instr(target,?)=1)"""
+        match = "instr(source,?)=1 OR instr(target,?)=1"
         args = (domain, prefix, prefix)
+        if "graph_inputs" in tables:
+            match += " OR id IN (SELECT link FROM graph_inputs WHERE instr(ref,?)=1)"
+            args += (prefix,)
+        query = "SELECT id FROM graph_links WHERE domain=? AND (" + match + ")"
         impact["links"] = db.execute("SELECT count(*) FROM (" + query + ")", args).fetchone()[0]
         if "graph_notes" in tables:
             impact["notes"] = db.execute(

@@ -85,7 +85,7 @@ def _raise_source_error(exc: SourceError) -> None:
     if code in ("invalid_arguments", "invalid_event", "invalid_grant", "missing", "invalid_concept", "unresolved",
                 "resource_unavailable", "file_budget", "invalid_asset", "invalid_object", "asset_mismatch", "asset_too_large",
                 "parent_mismatch", "dependency_cycle", "quote_missing", "quote_ambiguous",
-                "missing_quote", "ambiguous_quote", "same_document", "queue_full", "target_quote_required"):
+                "missing_quote", "ambiguous_quote", "same_document", "queue_full", "target_quote_required", "proposal_mismatch"):
         raise ValidationError(code, status=422 if code != "missing" else 404) from None
     raise WarpBeamError(code, status=500) from None
 
@@ -358,6 +358,7 @@ class ScopedReader:
         left_concept: str = "",
         right_concept: str = "",
         condition: str = "",
+        asset: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Step 4 (Grounded Agent Proposal): submit verified finding to owner's Approval Inbox."""
         from . import paper_tools
@@ -372,6 +373,8 @@ class ScopedReader:
             "right_concept": right_concept,
             "condition": condition,
         }
+        if asset is not None:
+            args["asset"] = asset
         if target_ref is not None:
             args["target_ref"] = target_ref
         if target_quote is not None:
