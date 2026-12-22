@@ -49,10 +49,10 @@ On 36 RFCs, each method started from the same passage and returned up to five ot
 
 | Retrieval method | Target documents found | All targets found | Median time |
 | --- | ---: | ---: | ---: |
-| LightRAG naive vector search | 24/37 | 9/18 tasks | 18 ms |
-| WarpBeam linear search | 25/37 | 11/18 tasks | 161 ms |
-| WarpBeam with one hop | 31/37 | 13/18 tasks | 395 ms |
-| WarpBeam with two hops | 33/37 | 14/18 tasks | 506 ms |
+| LightRAG naive vector search | 24/37 | 9/18 tasks | 30 ms |
+| WarpBeam linear search | 25/37 | 11/18 tasks | 174 ms |
+| WarpBeam with one hop | 31/37 | 13/18 tasks | 264 ms |
+| WarpBeam with two hops | 33/37 | 14/18 tasks | 230 ms |
 
 One local CPU run, with no LLM calls. Counts measure document discovery. Timing covers retrieval from a known anchor and excludes answer generation. The LightRAG comparison covers its vector path only. [Methods, misses and raw results](docs/benchmarks/retrieval.md) · [Check a draft before sharing](docs/guides/reports.md)
 

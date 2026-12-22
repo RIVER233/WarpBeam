@@ -1,0 +1,330 @@
+{
+  "source": "fbe1fb5",
+  "timing_unit": "seconds",
+  "limit_per_call": 3,
+  "mode": "lexical",
+  "tasks": [
+    {
+      "id": "pkix_tls_alpn_2hop",
+      "one_hop_hits": [
+        "rfc5280",
+        "rfc8555"
+      ],
+      "two_hop_hits": [
+        "rfc5280",
+        "rfc8555"
+      ],
+      "one_hop_s": 0.78627,
+      "two_hop_s": 0.756795,
+      "followup_s": 1.006925,
+      "final_status": "needs_review",
+      "final_matches_fixed": true
+    },
+    {
+      "id": "pkix_ct2_obsolete",
+      "one_hop_hits": [
+        "rfc6962"
+      ],
+      "two_hop_hits": [
+        "rfc6962"
+      ],
+      "one_hop_s": 0.829363,
+      "two_hop_s": 1.242788,
+      "followup_s": null,
+      "final_status": "insufficient_evidence",
+      "final_matches_fixed": true
+    },
+    {
+      "id": "pkix_ocsp",
+      "one_hop_hits": [
+        "rfc5280"
+      ],
+      "two_hop_hits": [],
+      "one_hop_s": 0.728307,
+      "two_hop_s": 0.75105,
+      "followup_s": 0.745589,
+      "final_status": "needs_review",
+      "final_matches_fixed": true
+    },
+    {
+      "id": "pkix_acme",
+      "one_hop_hits": [
+        "rfc5280",
+        "rfc6960"
+      ],
+      "two_hop_hits": [
+        "rfc6960"
+      ],
+      "one_hop_s": 0.69183,
+      "two_hop_s": 0.751134,
+      "followup_s": 0.719527,
+      "final_status": "needs_review",
+      "final_matches_fixed": true
+    },
+    {
+      "id": "email_arc_2hop",
+      "one_hop_hits": [
+        "rfc6376",
+        "rfc7208"
+      ],
+      "two_hop_hits": [
+        "rfc6376",
+        "rfc7208"
+      ],
+      "one_hop_s": 0.654593,
+      "two_hop_s": 0.712749,
+      "followup_s": 0.794458,
+      "final_status": "needs_review",
+      "final_matches_fixed": true
+    },
+    {
+      "id": "email_dmarc",
+      "one_hop_hits": [
+        "rfc7208"
+      ],
+      "two_hop_hits": [
+        "rfc6376",
+        "rfc7208"
+      ],
+      "one_hop_s": 0.756914,
+      "two_hop_s": 0.846297,
+      "followup_s": 0.663276,
+      "final_status": "needs_review",
+      "final_matches_fixed": true
+    },
+    {
+      "id": "email_spf_obsolete",
+      "one_hop_hits": [
+        "rfc4408"
+      ],
+      "two_hop_hits": [
+        "rfc4408"
+      ],
+      "one_hop_s": 0.727441,
+      "two_hop_s": 0.71325,
+      "followup_s": 0.820729,
+      "final_status": "needs_review",
+      "final_matches_fixed": true
+    },
+    {
+      "id": "email_mtasts",
+      "one_hop_hits": [],
+      "two_hop_hits": [],
+      "one_hop_s": 0.742157,
+      "two_hop_s": 0.883618,
+      "followup_s": 0.76606,
+      "final_status": "needs_review",
+      "final_matches_fixed": true
+    },
+    {
+      "id": "webrtc_turn_2hop",
+      "one_hop_hits": [
+        "rfc8445",
+        "rfc8489"
+      ],
+      "two_hop_hits": [
+        "rfc8445",
+        "rfc8489"
+      ],
+      "one_hop_s": 0.892106,
+      "two_hop_s": 0.893266,
+      "followup_s": 1.023628,
+      "final_status": "needs_review",
+      "final_matches_fixed": true
+    },
+    {
+      "id": "webrtc_ice_obsolete",
+      "one_hop_hits": [
+        "rfc5245",
+        "rfc8489"
+      ],
+      "two_hop_hits": [
+        "rfc5245",
+        "rfc8489"
+      ],
+      "one_hop_s": 0.695786,
+      "two_hop_s": 0.66911,
+      "followup_s": 0.673235,
+      "final_status": "needs_review",
+      "final_matches_fixed": true
+    },
+    {
+      "id": "webrtc_dtls_srtp",
+      "one_hop_hits": [],
+      "two_hop_hits": [],
+      "one_hop_s": 0.638269,
+      "two_hop_s": 0.673792,
+      "followup_s": null,
+      "final_status": "insufficient_evidence",
+      "final_matches_fixed": true
+    },
+    {
+      "id": "rpki_bgpsec_2hop",
+      "one_hop_hits": [
+        "rfc6480"
+      ],
+      "two_hop_hits": [
+        "rfc6480",
+        "rfc6482"
+      ],
+      "one_hop_s": 0.640726,
+      "two_hop_s": 0.664533,
+      "followup_s": 0.693497,
+      "final_status": "needs_review",
+      "final_matches_fixed": true
+    },
+    {
+      "id": "rpki_origin_val",
+      "one_hop_hits": [
+        "rfc6480",
+        "rfc6482"
+      ],
+      "two_hop_hits": [
+        "rfc6480"
+      ],
+      "one_hop_s": 0.723493,
+      "two_hop_s": 0.636511,
+      "followup_s": 0.689091,
+      "final_status": "needs_review",
+      "final_matches_fixed": true
+    },
+    {
+      "id": "rpki_router_2hop",
+      "one_hop_hits": [
+        "rfc6480",
+        "rfc6811"
+      ],
+      "two_hop_hits": [
+        "rfc6480",
+        "rfc6811"
+      ],
+      "one_hop_s": 0.719096,
+      "two_hop_s": 0.649155,
+      "followup_s": 0.656359,
+      "final_status": "needs_review",
+      "final_matches_fixed": true
+    },
+    {
+      "id": "rpki_roa",
+      "one_hop_hits": [
+        "rfc6480"
+      ],
+      "two_hop_hits": [
+        "rfc6480"
+      ],
+      "one_hop_s": 0.740336,
+      "two_hop_s": 0.643725,
+      "followup_s": 0.758938,
+      "final_status": "needs_review",
+      "final_matches_fixed": true
+    },
+    {
+      "id": "ssh_rsa_sha2_2hop",
+      "one_hop_hits": [
+        "rfc4251",
+        "rfc4253"
+      ],
+      "two_hop_hits": [
+        "rfc4251",
+        "rfc4253"
+      ],
+      "one_hop_s": 0.737435,
+      "two_hop_s": 0.724053,
+      "followup_s": 0.708041,
+      "final_status": "needs_review",
+      "final_matches_fixed": true
+    },
+    {
+      "id": "ssh_ext_2hop",
+      "one_hop_hits": [
+        "rfc4252",
+        "rfc4253"
+      ],
+      "two_hop_hits": [
+        "rfc4252",
+        "rfc4253"
+      ],
+      "one_hop_s": 0.659671,
+      "two_hop_s": 0.67244,
+      "followup_s": 0.654605,
+      "final_status": "needs_review",
+      "final_matches_fixed": true
+    },
+    {
+      "id": "ssh_conn_2hop",
+      "one_hop_hits": [
+        "rfc4251",
+        "rfc4253"
+      ],
+      "two_hop_hits": [
+        "rfc4251",
+        "rfc4253"
+      ],
+      "one_hop_s": 0.674122,
+      "two_hop_s": 0.681057,
+      "followup_s": null,
+      "final_status": "insufficient_evidence",
+      "final_matches_fixed": true
+    },
+    {
+      "id": "dist_icmp",
+      "one_hop_hits": [],
+      "two_hop_hits": [],
+      "one_hop_s": 0.885333,
+      "two_hop_s": 0.913166,
+      "followup_s": null,
+      "final_status": "insufficient_evidence",
+      "final_matches_fixed": true
+    },
+    {
+      "id": "dist_deflate",
+      "one_hop_hits": [],
+      "two_hop_hits": [],
+      "one_hop_s": 0.87603,
+      "two_hop_s": 0.866527,
+      "followup_s": null,
+      "final_status": "insufficient_evidence",
+      "final_matches_fixed": true
+    },
+    {
+      "id": "dist_htcpcp",
+      "one_hop_hits": [],
+      "two_hop_hits": [],
+      "one_hop_s": 0.815675,
+      "two_hop_s": 0.82706,
+      "followup_s": null,
+      "final_status": "insufficient_evidence",
+      "final_matches_fixed": true
+    },
+    {
+      "id": "dist_csv",
+      "one_hop_hits": [],
+      "two_hop_hits": [],
+      "one_hop_s": 0.937172,
+      "two_hop_s": 0.845905,
+      "followup_s": null,
+      "final_status": "insufficient_evidence",
+      "final_matches_fixed": true
+    },
+    {
+      "id": "dist_ntp",
+      "one_hop_hits": [],
+      "two_hop_hits": [],
+      "one_hop_s": 0.933719,
+      "two_hop_s": 0.865072,
+      "followup_s": null,
+      "final_status": "insufficient_evidence",
+      "final_matches_fixed": true
+    },
+    {
+      "id": "dist_ws",
+      "one_hop_hits": [],
+      "two_hop_hits": [],
+      "one_hop_s": 0.893724,
+      "two_hop_s": 0.806675,
+      "followup_s": null,
+      "final_status": "insufficient_evidence",
+      "final_matches_fixed": true
+    }
+  ]
+}

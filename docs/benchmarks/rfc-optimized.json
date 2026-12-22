@@ -1,0 +1,1240 @@
+{
+  "warpbeam": "0.2.0rc2",
+  "source_sha256": "554056daada9ec4327b2a1eef27c1c847d4c4ae75a53b6d63d217a0e475f5bca",
+  "python": "3.12.12",
+  "dependencies": {
+    "lightrag-hku": "1.5.9rc2",
+    "numpy": "2.5.5",
+    "tokenizers": "0.21.4",
+    "onnxruntime": "1.28.0",
+    "nano-vectordb": "0.0.4.3"
+  },
+  "passages": 2281,
+  "summary": {
+    "linear": {
+      "hits": 25,
+      "complete": 11,
+      "p50_ms": 174.2,
+      "p95_ms": 245.12
+    },
+    "one_hop": {
+      "hits": 31,
+      "complete": 13,
+      "p50_ms": 264.35,
+      "p95_ms": 324.54
+    },
+    "two_hops": {
+      "hits": 33,
+      "complete": 14,
+      "p50_ms": 230.05,
+      "p95_ms": 300.41
+    },
+    "naive": {
+      "hits": 24,
+      "complete": 9,
+      "p50_ms": 29.8,
+      "p95_ms": 84.5
+    }
+  },
+  "tasks": [
+    {
+      "id": "pkix_tls_alpn_2hop",
+      "anchor": "wb1:rfcs:rfc8737:1:9db44a912a9e4601d79d217ebbe73ddee56c06412466745c63c9eb49a3215a7c:0a9c3fd8e6bc9d30af2e282121daa17a008a936691b09a74f5b7dbdb59b15b95",
+      "linear": {
+        "docs": [
+          "rfc8555",
+          "rfc5280",
+          "rfc9162",
+          "rfc6962",
+          "rfc8461"
+        ],
+        "ms": 96.71,
+        "hits": 2
+      },
+      "one_hop": {
+        "docs": [
+          "rfc8555",
+          "rfc5280",
+          "rfc9162",
+          "rfc6962",
+          "rfc8461"
+        ],
+        "ms": 214.82,
+        "hits": 2,
+        "status": "needs_review"
+      },
+      "two_hops": {
+        "docs": [
+          "rfc8555",
+          "rfc6960",
+          "rfc5280",
+          "rfc9162",
+          "rfc6962"
+        ],
+        "ms": 189.53,
+        "hits": 2,
+        "status": "needs_review"
+      },
+      "naive": {
+        "docs": [
+          "rfc8555",
+          "rfc6962",
+          "rfc9162",
+          "rfc5280",
+          "rfc8461"
+        ],
+        "ms": 36.33,
+        "hits": 2
+      }
+    },
+    {
+      "id": "pkix_ct2_obsolete",
+      "anchor": "wb1:rfcs:rfc9162:1:b919d22d1d289ec6536aaca9f818eda615710acdaeb49e7e61b483880be30de4:d81f94edb8de448356a15a9187b1ffb4d340a384b9371b2398775d04362da594",
+      "one_hop": {
+        "docs": [
+          "rfc6962",
+          "rfc8737",
+          "rfc8461",
+          "rfc5280",
+          "rfc792"
+        ],
+        "ms": 266.55,
+        "hits": 2,
+        "status": "insufficient_evidence"
+      },
+      "two_hops": {
+        "docs": [
+          "rfc6962",
+          "rfc8737",
+          "rfc8461",
+          "rfc5280",
+          "rfc792"
+        ],
+        "ms": 221.32,
+        "hits": 2,
+        "status": "insufficient_evidence"
+      },
+      "naive": {
+        "docs": [
+          "rfc6962",
+          "rfc8737",
+          "rfc8461",
+          "rfc5280",
+          "rfc5764"
+        ],
+        "ms": 18.5,
+        "hits": 2
+      },
+      "linear": {
+        "docs": [
+          "rfc6962",
+          "rfc8737",
+          "rfc8461",
+          "rfc5280",
+          "rfc792"
+        ],
+        "ms": 208.29,
+        "hits": 2
+      }
+    },
+    {
+      "id": "pkix_ocsp",
+      "anchor": "wb1:rfcs:rfc6960:1:877598a14faaacbfb1870c1db11a7c541024d9f6385392f8acceb5decbb354ba:776056fb699e2a1b546f87cf67c23a35288f6e55fd5baf4e61a77cf49560d42c",
+      "two_hops": {
+        "docs": [
+          "rfc8461",
+          "rfc8555",
+          "rfc8737",
+          "rfc5280",
+          "rfc9162"
+        ],
+        "ms": 278.34,
+        "hits": 1,
+        "status": "needs_review"
+      },
+      "naive": {
+        "docs": [
+          "rfc8461",
+          "rfc5280",
+          "rfc8555",
+          "rfc9162",
+          "rfc8737"
+        ],
+        "ms": 24.81,
+        "hits": 1
+      },
+      "linear": {
+        "docs": [
+          "rfc8555",
+          "rfc5280",
+          "rfc8461",
+          "rfc9162",
+          "rfc8737"
+        ],
+        "ms": 187.07,
+        "hits": 1
+      },
+      "one_hop": {
+        "docs": [
+          "rfc8461",
+          "rfc8555",
+          "rfc5280",
+          "rfc9162",
+          "rfc8737"
+        ],
+        "ms": 296.86,
+        "hits": 1,
+        "status": "needs_review"
+      }
+    },
+    {
+      "id": "pkix_acme",
+      "anchor": "wb1:rfcs:rfc8555:1:6c6da604cb13e64d91259c1ec8e6c53c546dce88fe076fc54f4cb238454e3dfc:4023c8e7a37404993968de20f83fe331ee5eea1e26a0bab0170927927c6f0f78",
+      "naive": {
+        "docs": [
+          "rfc8737",
+          "rfc5280",
+          "rfc9162",
+          "rfc6962"
+        ],
+        "ms": 27.81,
+        "hits": 1
+      },
+      "linear": {
+        "docs": [
+          "rfc8737",
+          "rfc5280",
+          "rfc9162",
+          "rfc6962",
+          "rfc8617"
+        ],
+        "ms": 172.14,
+        "hits": 1
+      },
+      "one_hop": {
+        "docs": [
+          "rfc6960",
+          "rfc8737",
+          "rfc5280",
+          "rfc9162",
+          "rfc6962"
+        ],
+        "ms": 238.08,
+        "hits": 2,
+        "status": "needs_review"
+      },
+      "two_hops": {
+        "docs": [
+          "rfc6960",
+          "rfc8737",
+          "rfc8461",
+          "rfc5280",
+          "rfc9162"
+        ],
+        "ms": 258.67,
+        "hits": 2,
+        "status": "needs_review"
+      }
+    },
+    {
+      "id": "email_arc_2hop",
+      "anchor": "wb1:rfcs:rfc8617:1:3854c1f149cc4a2d505788989d07cc7369ac898c9c9911a2c7a253f2923dd1e1:818e507861d8f951eaad72bea9c78b8e3df64f029a2be807b4e83a0e47408e72",
+      "linear": {
+        "docs": [
+          "rfc9162",
+          "rfc792",
+          "rfc6962",
+          "rfc5280",
+          "rfc4408"
+        ],
+        "ms": 100.2,
+        "hits": 0
+      },
+      "one_hop": {
+        "docs": [
+          "rfc6376",
+          "rfc7208",
+          "rfc7489",
+          "rfc9162",
+          "rfc792"
+        ],
+        "ms": 265.39,
+        "hits": 3,
+        "status": "needs_review"
+      },
+      "two_hops": {
+        "docs": [
+          "rfc6376",
+          "rfc7208",
+          "rfc7489",
+          "rfc9162",
+          "rfc792"
+        ],
+        "ms": 206.84,
+        "hits": 3,
+        "status": "needs_review"
+      },
+      "naive": {
+        "docs": [
+          "rfc6455",
+          "rfc9162",
+          "rfc7489",
+          "rfc8308",
+          "rfc4252"
+        ],
+        "ms": 27.86,
+        "hits": 1
+      }
+    },
+    {
+      "id": "email_dmarc",
+      "anchor": "wb1:rfcs:rfc7489:1:ef2c364de646bc018d1e0b559ca4409162a3884ace978ff225c830fb8d1cd4e2:987ea4c015b0ca6df8b8613207afe4d207dc0a2db9c62b43adb575b9f27e8f05",
+      "one_hop": {
+        "docs": [
+          "rfc8617",
+          "rfc7208",
+          "rfc4408",
+          "rfc3711",
+          "rfc6811"
+        ],
+        "ms": 318.92,
+        "hits": 1,
+        "status": "needs_review"
+      },
+      "two_hops": {
+        "docs": [
+          "rfc8617",
+          "rfc6376",
+          "rfc7208",
+          "rfc4408",
+          "rfc3711"
+        ],
+        "ms": 247.11,
+        "hits": 2,
+        "status": "needs_review"
+      },
+      "naive": {
+        "docs": [
+          "rfc8617",
+          "rfc8555",
+          "rfc6376",
+          "rfc4251",
+          "rfc7208"
+        ],
+        "ms": 18.5,
+        "hits": 2
+      },
+      "linear": {
+        "docs": [
+          "rfc8617",
+          "rfc7208",
+          "rfc4408",
+          "rfc3711",
+          "rfc6811"
+        ],
+        "ms": 145.82,
+        "hits": 1
+      }
+    },
+    {
+      "id": "email_spf_obsolete",
+      "anchor": "wb1:rfcs:rfc7208:1:158b4306d2478f073140426f796e61ab0dcbc98a41c60633b1655dc591ee3684:b5d940959391c0e126484ea2cc60b3882e6c596e5b3d9b968112d0ba20bea6c5",
+      "two_hops": {
+        "docs": [
+          "rfc8617",
+          "rfc6376",
+          "rfc7489",
+          "rfc4408",
+          "rfc8461"
+        ],
+        "ms": 266.89,
+        "hits": 1,
+        "status": "needs_review"
+      },
+      "naive": {
+        "docs": [
+          "rfc4408",
+          "rfc7489",
+          "rfc8617",
+          "rfc6376",
+          "rfc8461"
+        ],
+        "ms": 29.41,
+        "hits": 1
+      },
+      "linear": {
+        "docs": [
+          "rfc4408",
+          "rfc7489",
+          "rfc8617",
+          "rfc8461",
+          "rfc6376"
+        ],
+        "ms": 175.46,
+        "hits": 1
+      },
+      "one_hop": {
+        "docs": [
+          "rfc8617",
+          "rfc4408",
+          "rfc7489",
+          "rfc8461",
+          "rfc6376"
+        ],
+        "ms": 309.19,
+        "hits": 1,
+        "status": "needs_review"
+      }
+    },
+    {
+      "id": "email_mtasts",
+      "anchor": "wb1:rfcs:rfc8461:1:aa47d9ab68e944abcdb73794fc25684b7d9aa3b8128ebb9c4aafe2ffa84b64e6:5f57604334eae4f9a30d5c129591e2d8d5308f3d07e99e56ad67552bb1e19177",
+      "naive": {
+        "docs": [
+          "rfc4408",
+          "rfc7208",
+          "rfc4251",
+          "rfc8617",
+          "rfc4253"
+        ],
+        "ms": 23.02,
+        "hits": 0
+      },
+      "linear": {
+        "docs": [
+          "rfc7208",
+          "rfc4408",
+          "rfc7489",
+          "rfc8617",
+          "rfc6376"
+        ],
+        "ms": 160.74,
+        "hits": 0
+      },
+      "one_hop": {
+        "docs": [
+          "rfc6960",
+          "rfc7208",
+          "rfc4408",
+          "rfc7489",
+          "rfc8617"
+        ],
+        "ms": 238.54,
+        "hits": 0,
+        "status": "needs_review"
+      },
+      "two_hops": {
+        "docs": [
+          "rfc6960",
+          "rfc8555",
+          "rfc7208",
+          "rfc4408",
+          "rfc7489"
+        ],
+        "ms": 230.81,
+        "hits": 0,
+        "status": "needs_review"
+      }
+    },
+    {
+      "id": "webrtc_turn_2hop",
+      "anchor": "wb1:rfcs:rfc8656:1:8c9359c0ad5a91cf402f2a2e98892838ede63a31f30f949f4fba72801cb08ec8:4ba0f63ba784b7237f479ca961d3b30dd8df48fdffcf7b32c774d1ab8c82e643",
+      "linear": {
+        "docs": [
+          "rfc8445",
+          "rfc8489",
+          "rfc5245",
+          "rfc8737",
+          "rfc6811"
+        ],
+        "ms": 170.03,
+        "hits": 2
+      },
+      "one_hop": {
+        "docs": [
+          "rfc8445",
+          "rfc8489",
+          "rfc5245",
+          "rfc8737",
+          "rfc6811"
+        ],
+        "ms": 246.56,
+        "hits": 2,
+        "status": "needs_review"
+      },
+      "two_hops": {
+        "docs": [
+          "rfc8445",
+          "rfc8489",
+          "rfc5245",
+          "rfc8737",
+          "rfc6811"
+        ],
+        "ms": 195.3,
+        "hits": 2,
+        "status": "needs_review"
+      },
+      "naive": {
+        "docs": [
+          "rfc8489",
+          "rfc8445",
+          "rfc5245",
+          "rfc6811",
+          "rfc8737"
+        ],
+        "ms": 14.71,
+        "hits": 2
+      }
+    },
+    {
+      "id": "webrtc_ice_obsolete",
+      "anchor": "wb1:rfcs:rfc8445:1:e3378ef8e02c3f15e53af932401aad3ee627ffbed854ef340f7ccdc11a07da49:e2243245c0ab414afa147d00ac87ba5fdb17ee1311332635e8f3b5b4c5bf5d29",
+      "one_hop": {
+        "docs": [
+          "rfc5245",
+          "rfc8489",
+          "rfc8656",
+          "rfc6811",
+          "rfc4271"
+        ],
+        "ms": 294.64,
+        "hits": 2,
+        "status": "needs_review"
+      },
+      "two_hops": {
+        "docs": [
+          "rfc5245",
+          "rfc8489",
+          "rfc8656",
+          "rfc6811",
+          "rfc4271"
+        ],
+        "ms": 212.99,
+        "hits": 2,
+        "status": "needs_review"
+      },
+      "naive": {
+        "docs": [
+          "rfc5245",
+          "rfc8656",
+          "rfc8489",
+          "rfc6811",
+          "rfc4271"
+        ],
+        "ms": 30.2,
+        "hits": 2
+      },
+      "linear": {
+        "docs": [
+          "rfc5245",
+          "rfc8656",
+          "rfc8489",
+          "rfc6811",
+          "rfc4271"
+        ],
+        "ms": 187.03,
+        "hits": 2
+      }
+    },
+    {
+      "id": "webrtc_dtls_srtp",
+      "anchor": "wb1:rfcs:rfc5764:1:3aa9eb5553534ba50791526d074441716bcf52e23c8c821887f28ef5aaef1210:d8495ef79dfa6dcf7100b463ca7be7301ea5ac15c8178691a5c08b1c7bd63a69",
+      "two_hops": {
+        "docs": [
+          "rfc5245",
+          "rfc8737",
+          "rfc6455",
+          "rfc8656",
+          "rfc8445"
+        ],
+        "ms": 257.87,
+        "hits": 0,
+        "status": "insufficient_evidence"
+      },
+      "naive": {
+        "docs": [
+          "rfc5245",
+          "rfc8737",
+          "rfc4180",
+          "rfc2324",
+          "rfc6811"
+        ],
+        "ms": 41.35,
+        "hits": 0
+      },
+      "linear": {
+        "docs": [
+          "rfc5245",
+          "rfc8737",
+          "rfc6455",
+          "rfc8656",
+          "rfc8445"
+        ],
+        "ms": 193.02,
+        "hits": 0
+      },
+      "one_hop": {
+        "docs": [
+          "rfc5245",
+          "rfc8737",
+          "rfc6455",
+          "rfc8656",
+          "rfc8445"
+        ],
+        "ms": 259.73,
+        "hits": 0,
+        "status": "insufficient_evidence"
+      }
+    },
+    {
+      "id": "rpki_bgpsec_2hop",
+      "anchor": "wb1:rfcs:rfc8205:1:75f9ba45b20e29958e159fc9da2ff2eecf90623e4bd3fceedff51c77a9f049a0:cd394ed432bf2b0d693708bbe81da1fbf2af61a039fe5261ef39c12dde798be3",
+      "naive": {
+        "docs": [
+          "rfc8210",
+          "rfc8737",
+          "rfc6811",
+          "rfc6482",
+          "rfc6376"
+        ],
+        "ms": 89.14,
+        "hits": 1
+      },
+      "linear": {
+        "docs": [
+          "rfc8445",
+          "rfc5245",
+          "rfc8210",
+          "rfc6811",
+          "rfc8737"
+        ],
+        "ms": 251.62,
+        "hits": 0
+      },
+      "one_hop": {
+        "docs": [
+          "rfc6480",
+          "rfc6811",
+          "rfc8445",
+          "rfc5245",
+          "rfc8210"
+        ],
+        "ms": 325.53,
+        "hits": 1,
+        "status": "needs_review"
+      },
+      "two_hops": {
+        "docs": [
+          "rfc6480",
+          "rfc6811",
+          "rfc6482",
+          "rfc8210",
+          "rfc8445"
+        ],
+        "ms": 258.61,
+        "hits": 2,
+        "status": "needs_review"
+      }
+    },
+    {
+      "id": "rpki_origin_val",
+      "anchor": "wb1:rfcs:rfc6811:1:711bc392b6f80066d46026570d708cfe1880f8e4a43dedbc11b73ea6d4536fc9:4f2cb318eedf725b262583022f36cbade3c05146384b922b9f350f313c2c7459",
+      "linear": {
+        "docs": [
+          "rfc8210",
+          "rfc5764",
+          "rfc6960",
+          "rfc6482",
+          "rfc8555"
+        ],
+        "ms": 124.39,
+        "hits": 1
+      },
+      "one_hop": {
+        "docs": [
+          "rfc6480",
+          "rfc6482",
+          "rfc8205",
+          "rfc8210",
+          "rfc5764"
+        ],
+        "ms": 230.92,
+        "hits": 2,
+        "status": "needs_review"
+      },
+      "two_hops": {
+        "docs": [
+          "rfc6480",
+          "rfc6482",
+          "rfc8210",
+          "rfc5764",
+          "rfc6960"
+        ],
+        "ms": 225.17,
+        "hits": 2,
+        "status": "needs_review"
+      },
+      "naive": {
+        "docs": [
+          "rfc5764",
+          "rfc8205",
+          "rfc8555",
+          "rfc6455",
+          "rfc8445"
+        ],
+        "ms": 21.4,
+        "hits": 0
+      }
+    },
+    {
+      "id": "rpki_router_2hop",
+      "anchor": "wb1:rfcs:rfc8210:1:23e3c5cc57847528cd5c18b24e397a00c75f7a917b7869fe1e0fa7c362b6a228:3cd6e2eb66b4fc980896ae2d1d618e9d3d686f52cf875090cf12388be66112b5",
+      "one_hop": {
+        "docs": [
+          "rfc6480",
+          "rfc6811",
+          "rfc8205",
+          "rfc6482",
+          "rfc4271"
+        ],
+        "ms": 302.85,
+        "hits": 3,
+        "status": "needs_review"
+      },
+      "two_hops": {
+        "docs": [
+          "rfc6480",
+          "rfc6482",
+          "rfc6811",
+          "rfc8205",
+          "rfc4271"
+        ],
+        "ms": 229.28,
+        "hits": 3,
+        "status": "needs_review"
+      },
+      "naive": {
+        "docs": [
+          "rfc6811",
+          "rfc6480",
+          "rfc6482",
+          "rfc8205",
+          "rfc8555"
+        ],
+        "ms": 24.76,
+        "hits": 2
+      },
+      "linear": {
+        "docs": [
+          "rfc6811",
+          "rfc6480",
+          "rfc8205",
+          "rfc6482",
+          "rfc4271"
+        ],
+        "ms": 172.94,
+        "hits": 3
+      }
+    },
+    {
+      "id": "rpki_roa",
+      "anchor": "wb1:rfcs:rfc6482:1:3ba3991d3671e98f4848deeb8fdafcfc37cc0ef72875c0d26f7775ba16724766:80de92ce133ff4cbf5e52070ea8a6da6b3c023c55f8d7741565d974732c30a72",
+      "two_hops": {
+        "docs": [
+          "rfc6480",
+          "rfc6811",
+          "rfc8205",
+          "rfc8210",
+          "rfc4271"
+        ],
+        "ms": 238.82,
+        "hits": 1,
+        "status": "needs_review"
+      },
+      "naive": {
+        "docs": [
+          "rfc6811",
+          "rfc6480",
+          "rfc8210",
+          "rfc4271",
+          "rfc5280"
+        ],
+        "ms": 39.38,
+        "hits": 1
+      },
+      "linear": {
+        "docs": [
+          "rfc6811",
+          "rfc6480",
+          "rfc8210",
+          "rfc4271",
+          "rfc8205"
+        ],
+        "ms": 191.39,
+        "hits": 1
+      },
+      "one_hop": {
+        "docs": [
+          "rfc6480",
+          "rfc6811",
+          "rfc8210",
+          "rfc4271",
+          "rfc8205"
+        ],
+        "ms": 270.59,
+        "hits": 1,
+        "status": "needs_review"
+      }
+    },
+    {
+      "id": "ssh_rsa_sha2_2hop",
+      "anchor": "wb1:rfcs:rfc8332:1:c7e5d3bd6e445ad3472fdcab4d9c59bf22e0da383370ccc88782ebf7c5409e1c:791c8175defc254125a19b439a739015dcf35bd9a69e0f15957817237e00729e",
+      "naive": {
+        "docs": [
+          "rfc8308",
+          "rfc4253",
+          "rfc8461",
+          "rfc4252",
+          "rfc6480"
+        ],
+        "ms": 32.14,
+        "hits": 2
+      },
+      "linear": {
+        "docs": [
+          "rfc8308",
+          "rfc4253",
+          "rfc4251",
+          "rfc4252",
+          "rfc4254"
+        ],
+        "ms": 205.4,
+        "hits": 3
+      },
+      "one_hop": {
+        "docs": [
+          "rfc8308",
+          "rfc4253",
+          "rfc4251",
+          "rfc4252",
+          "rfc4254"
+        ],
+        "ms": 265.88,
+        "hits": 3,
+        "status": "needs_review"
+      },
+      "two_hops": {
+        "docs": [
+          "rfc8308",
+          "rfc4253",
+          "rfc4251",
+          "rfc4252",
+          "rfc4254"
+        ],
+        "ms": 248.81,
+        "hits": 3,
+        "status": "needs_review"
+      }
+    },
+    {
+      "id": "ssh_ext_2hop",
+      "anchor": "wb1:rfcs:rfc8308:1:b64b124bae6e27f277d2692118b8b7d65889fefee63abf85a91a9f2f71e24b4d:234fec01cf8a181ddc942d351109ff08192c725a2e30fad316426981802bcfae",
+      "linear": {
+        "docs": [
+          "rfc4252",
+          "rfc8332",
+          "rfc4254",
+          "rfc4253",
+          "rfc4251"
+        ],
+        "ms": 99.9,
+        "hits": 3
+      },
+      "one_hop": {
+        "docs": [
+          "rfc8332",
+          "rfc4252",
+          "rfc4254",
+          "rfc4253",
+          "rfc4251"
+        ],
+        "ms": 233.38,
+        "hits": 3,
+        "status": "needs_review"
+      },
+      "two_hops": {
+        "docs": [
+          "rfc8332",
+          "rfc4252",
+          "rfc4254",
+          "rfc4253",
+          "rfc4251"
+        ],
+        "ms": 196.98,
+        "hits": 3,
+        "status": "needs_review"
+      },
+      "naive": {
+        "docs": [
+          "rfc4254",
+          "rfc4252",
+          "rfc8656",
+          "rfc8332",
+          "rfc4253"
+        ],
+        "ms": 31.29,
+        "hits": 2
+      }
+    },
+    {
+      "id": "ssh_conn_2hop",
+      "anchor": "wb1:rfcs:rfc4254:1:f2d87128e3b7fc0b083d186178b00e86c374d8d657905d96ea3d7a1918e7ace4:1312071d5a85f905c4387ac95d434d10ede73f8fcfd3ba7795637a8f84ed6961",
+      "one_hop": {
+        "docs": [
+          "rfc4252",
+          "rfc4253",
+          "rfc4251",
+          "rfc8332",
+          "rfc8308"
+        ],
+        "ms": 263.31,
+        "hits": 2,
+        "status": "insufficient_evidence"
+      },
+      "two_hops": {
+        "docs": [
+          "rfc4252",
+          "rfc4253",
+          "rfc4251",
+          "rfc8332",
+          "rfc8308"
+        ],
+        "ms": 252.4,
+        "hits": 2,
+        "status": "insufficient_evidence"
+      },
+      "naive": {
+        "docs": [
+          "rfc4253",
+          "rfc4252",
+          "rfc4251",
+          "rfc8332",
+          "rfc3711"
+        ],
+        "ms": 11.89,
+        "hits": 2
+      },
+      "linear": {
+        "docs": [
+          "rfc4252",
+          "rfc4253",
+          "rfc4251",
+          "rfc8332",
+          "rfc8308"
+        ],
+        "ms": 157.9,
+        "hits": 2
+      }
+    },
+    {
+      "id": "dist_icmp",
+      "anchor": "wb1:rfcs:rfc792:1:f3adce8a32c4b82b69b9bb7523ef423794dfb8b42b5886ebd6117591b566b151:2b8858a1a4420a7b7fdd8b391f2a888dcfbfefa591e1f4e34578cb843485e4e5",
+      "two_hops": {
+        "docs": [
+          "rfc5764",
+          "rfc8210",
+          "rfc4251",
+          "rfc7489",
+          "rfc5905"
+        ],
+        "ms": 224.64,
+        "hits": 0,
+        "status": "insufficient_evidence"
+      },
+      "naive": {
+        "docs": [
+          "rfc5905",
+          "rfc9162",
+          "rfc8617",
+          "rfc6962",
+          "rfc8489"
+        ],
+        "ms": 58.2,
+        "hits": 0
+      },
+      "linear": {
+        "docs": [
+          "rfc5764",
+          "rfc8210",
+          "rfc4251",
+          "rfc7489",
+          "rfc5905"
+        ],
+        "ms": 192.62,
+        "hits": 0
+      },
+      "one_hop": {
+        "docs": [
+          "rfc5764",
+          "rfc8210",
+          "rfc4251",
+          "rfc7489",
+          "rfc5905"
+        ],
+        "ms": 235.43,
+        "hits": 0,
+        "status": "insufficient_evidence"
+      }
+    },
+    {
+      "id": "dist_deflate",
+      "anchor": "wb1:rfcs:rfc1951:1:6d8aa0cee7e86952263261c13e160a727dd79d69e6385fb64459d6e794234b18:d12b14b3b4c07b47b6dacca1a80317ffad683cc4c600f3b6e8d836ff5d0a5b51",
+      "naive": {
+        "docs": [
+          "rfc4180",
+          "rfc4253",
+          "rfc5905",
+          "rfc5280",
+          "rfc4408"
+        ],
+        "ms": 35.55,
+        "hits": 0
+      },
+      "linear": {
+        "docs": [
+          "rfc4180",
+          "rfc4253",
+          "rfc8308",
+          "rfc4251",
+          "rfc4408"
+        ],
+        "ms": 156.08,
+        "hits": 0
+      },
+      "one_hop": {
+        "docs": [
+          "rfc4180",
+          "rfc4253",
+          "rfc8308",
+          "rfc4251",
+          "rfc4408"
+        ],
+        "ms": 242.94,
+        "hits": 0,
+        "status": "insufficient_evidence"
+      },
+      "two_hops": {
+        "docs": [
+          "rfc4180",
+          "rfc4253",
+          "rfc8308",
+          "rfc4251",
+          "rfc4408"
+        ],
+        "ms": 223.11,
+        "hits": 0,
+        "status": "insufficient_evidence"
+      }
+    },
+    {
+      "id": "dist_htcpcp",
+      "anchor": "wb1:rfcs:rfc2324:1:b9c65f3463ad752f65078e6388943f77e2e43612e27d3186b746746dcea8018c:396998f8ed7b1391d2f3697979dfe5a8da3c8b4e135f46cb57cd87d672bbb305",
+      "linear": {
+        "docs": [
+          "rfc8555",
+          "rfc4251",
+          "rfc6962",
+          "rfc5245",
+          "rfc8461"
+        ],
+        "ms": 127.2,
+        "hits": 0
+      },
+      "one_hop": {
+        "docs": [
+          "rfc8555",
+          "rfc4251",
+          "rfc6962",
+          "rfc5245",
+          "rfc8461"
+        ],
+        "ms": 240.24,
+        "hits": 0,
+        "status": "insufficient_evidence"
+      },
+      "two_hops": {
+        "docs": [
+          "rfc8555",
+          "rfc4251",
+          "rfc6962",
+          "rfc5245",
+          "rfc8461"
+        ],
+        "ms": 207.29,
+        "hits": 0,
+        "status": "insufficient_evidence"
+      },
+      "naive": {
+        "docs": [
+          "rfc4251",
+          "rfc5245",
+          "rfc792",
+          "rfc6962",
+          "rfc9162"
+        ],
+        "ms": 57.29,
+        "hits": 0
+      }
+    },
+    {
+      "id": "dist_csv",
+      "anchor": "wb1:rfcs:rfc4180:1:848122c820b6a30b7ee8894d055a968509fb3c5d7c4a46f38df2f3ad08aff767:08624eefe4f6291483af96c20d5a4b8126d93f6f42a4a10f6534cd3b699a40b9",
+      "one_hop": {
+        "docs": [
+          "rfc8308",
+          "rfc4253",
+          "rfc6376",
+          "rfc8737",
+          "rfc4252"
+        ],
+        "ms": 249.06,
+        "hits": 0,
+        "status": "insufficient_evidence"
+      },
+      "two_hops": {
+        "docs": [
+          "rfc8308",
+          "rfc4253",
+          "rfc6376",
+          "rfc8737",
+          "rfc4252"
+        ],
+        "ms": 221.06,
+        "hits": 0,
+        "status": "insufficient_evidence"
+      },
+      "naive": {
+        "docs": [
+          "rfc8308",
+          "rfc792",
+          "rfc8555",
+          "rfc8332",
+          "rfc8737"
+        ],
+        "ms": 19.41,
+        "hits": 0
+      },
+      "linear": {
+        "docs": [
+          "rfc8308",
+          "rfc4253",
+          "rfc6376",
+          "rfc8737",
+          "rfc4252"
+        ],
+        "ms": 186.05,
+        "hits": 0
+      }
+    },
+    {
+      "id": "dist_ntp",
+      "anchor": "wb1:rfcs:rfc5905:1:7e44e85a9d957418c1cbfa7ecc519b62bb756e5793ef5baf52b695ed5795e734:07d85c40366fba881d2d1643b235b84797b5343486388a6fc3b2118dfab7569c",
+      "two_hops": {
+        "docs": [
+          "rfc2324",
+          "rfc4271",
+          "rfc5280",
+          "rfc8210",
+          "rfc4251"
+        ],
+        "ms": 304.3,
+        "hits": 0,
+        "status": "insufficient_evidence"
+      },
+      "naive": {
+        "docs": [
+          "rfc2324",
+          "rfc4271",
+          "rfc4253",
+          "rfc6811",
+          "rfc3711"
+        ],
+        "ms": 47.51,
+        "hits": 0
+      },
+      "linear": {
+        "docs": [
+          "rfc2324",
+          "rfc4271",
+          "rfc5280",
+          "rfc8210",
+          "rfc4251"
+        ],
+        "ms": 205.54,
+        "hits": 0
+      },
+      "one_hop": {
+        "docs": [
+          "rfc2324",
+          "rfc4271",
+          "rfc5280",
+          "rfc8210",
+          "rfc4251"
+        ],
+        "ms": 299.11,
+        "hits": 0,
+        "status": "insufficient_evidence"
+      }
+    },
+    {
+      "id": "dist_ws",
+      "anchor": "wb1:rfcs:rfc6455:1:d52565755483e1a54d29dbdf0442f9b9d0899c29b2a269f85fcabcd639af29be:fa941e932921191973752c41a894569a7631ada8e7e0b3bc7aa3ed2c0ebb26bd",
+      "naive": {
+        "docs": [
+          "rfc6376",
+          "rfc8737",
+          "rfc8332",
+          "rfc5280",
+          "rfc4251"
+        ],
+        "ms": 125.68,
+        "hits": 0
+      },
+      "linear": {
+        "docs": [
+          "rfc6376",
+          "rfc5245",
+          "rfc8737",
+          "rfc5764",
+          "rfc8332"
+        ],
+        "ms": 298.59,
+        "hits": 0
+      },
+      "one_hop": {
+        "docs": [
+          "rfc6376",
+          "rfc5245",
+          "rfc8737",
+          "rfc5764",
+          "rfc8332"
+        ],
+        "ms": 368.65,
+        "hits": 0,
+        "status": "insufficient_evidence"
+      },
+      "two_hops": {
+        "docs": [
+          "rfc6376",
+          "rfc5245",
+          "rfc8737",
+          "rfc5764",
+          "rfc8332"
+        ],
+        "ms": 382.57,
+        "hits": 0,
+        "status": "insufficient_evidence"
+      }
+    }
+  ]
+}
