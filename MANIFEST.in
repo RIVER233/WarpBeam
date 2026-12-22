@@ -17,3 +17,5 @@ include examples/bge_local.py
 include skills/warpbeam-canvas/SKILL.md
 include examples/agent_memory.py examples/external_hits.py examples/local_evidence.py examples/portable_asset.py
 include examples/derived_evidence.py examples/history.py
+include scripts/rfc_retrieval.py scripts/rfc_tasks.json
+include docs/benchmarks/rfc-retrieval.json docs/benchmarks/rc2-storage.json

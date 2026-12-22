@@ -43,6 +43,19 @@
 | 文献与多模态处理流程 | 可选本地 PDF 文本提取、离线结构化导入，或配置 [MinerU、Docling Serve、Mistral OCR](docs/guides/document-quality.md)。通过派生记录[追溯表格、图片区域和视频片段](examples/derived_evidence.py)。内容摘要可核验字节，提取过程和语义仍需复核。 |
 | LightRAG、Microsoft GraphRAG、Neo4j 等外部索引 | [SourceMap](examples/external_hits.py) 将外部命中标识映射回当前授权和版次下的引文。示例使用合成的 LightRAG `/query/data` 响应。其他系统需由宿主提供标识映射，未内置实时同步。 |
 
+## 什么时候值得多查一跳？
+
+在 36 篇 RFC 上，从同一段原文出发，每种方法最多返回另外 5 篇文档。LightRAG 向量检索响应最快。与 WarpBeam 自身的线性检索相比，一跳多找到 6 个目标，第二跳又多找到 2 个。
+
+| 检索方式 | 找到的目标文档 | 找齐全部目标的题数 | 耗时中位数 |
+| --- | ---: | ---: | ---: |
+| LightRAG naive 向量检索 | 24/37 | 9/18 | 18 毫秒 |
+| WarpBeam 线性检索 | 25/37 | 11/18 | 161 毫秒 |
+| WarpBeam 一跳 | 31/37 | 13/18 | 395 毫秒 |
+| WarpBeam 两跳 | 33/37 | 14/18 | 506 毫秒 |
+
+这是一次本地 CPU 实测，双方均未调用大模型。计时从已知原文段落开始，只衡量找文档的效果。LightRAG 只测了向量检索路径。判断文档能否支持结论，还需核对原文和适用条件。[方法、失败案例与原始结果](docs/benchmarks/retrieval.md) · [交付前核对报告](docs/guides/reports.md)
+
 ## 在自己的资料上试一试
 
 文本核心仅需 Python 3.11–3.13 与 SQLite FTS5，无第三方运行时依赖。获取源码后，可先用临时库离线重放论文引文、权限切换和撤回影响。

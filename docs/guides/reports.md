@@ -9,10 +9,24 @@ and never prints a bearer token. Update one source. The review list contains
 
 For an offline install, copy a verified wheel to the target machine, activate
 a clean Python 3.11–3.13 environment and run
-`python -m pip install --no-index ./warpbeam-0.1.0-py3-none-any.whl`.
+`python -m pip install --no-index ./warpbeam-0.2.0rc2-py3-none-any.whl`.
 Check `warpbeam --pretty doctor` and run `warpbeam --pretty demo --report`.
 The wheel contains the demo. The HTML page and example scripts ship in the
 checkout and source archive.
+
+## Before sending a draft · 交付前核对
+
+Take one consequential sentence from the draft. For “the measured 4 ms meets the 5 ms limit”, record both the test and the applicable specification. Keep the measured value as a separate claim. If the specification changes, the measurement can still stand while the comparison needs review. Run the [offline example](../../examples/impact.py) with `python -B examples/impact.py` from the repository root.
+
+提交报告前，挑一句一旦写错就会改变决策的话。对“实测 4 ms，符合 5 ms 上限”，把实测和规范分别登记，再让合规判断依赖两者。逐项回答以下问题。
+
+| 问题 | 如何核对 | 可能的结论 |
+| --- | --- | --- |
+| 原文还能定位吗？ | 用当前读者授权回读原句、单位、表头和版次。外部命中先做[来源映射](../../examples/external_hits.py)。 | 能找到“5 ms”，但它只适用于室温。 |
+| 解释获得认可了吗？ | 查[审阅记录](library.md)和适用条件，保留异议。 | 审阅人接受室温解释，对高温外推仍有异议。 |
+| 主张成立吗？ | 核对试验条件和独立证据，列出能推翻结论的观察。 | 4 ms 来自室温试验，高温合规仍缺实测。 |
+
+一次性核查可以到此为止。若结果会被复用，再[固定交付依据](history.md)。把文献管理器导出的材料或工程仓库中的规范接入时，保留原系统的稳定标识、版次和原件。可先用[原位读取](../../examples/local_evidence.py)或[受管导入](library.zh-CN.md)。读取许可不自动授予写回、批准关系或向其他服务发送正文的权限。
 
 ## Capture
 

@@ -28,6 +28,7 @@ Choose a task · 按任务查找
 | Find evidence · 检索证据 | [BM25, vectors and fusion](guides/projection.md) · [批量检索与增量索引](guides/projection.zh-CN.md) |
 | Explore and review · 探索与审阅 | [对话图谱](guides/canvas.zh-CN.md) · [Agent 辅助发现](guides/assisted-discovery.zh-CN.md) · [Quoted findings](guides/library.md#submit-once-and-review-independently) |
 | Exchange knowledge · 交换知识 | [Notebook revisions](guides/agent-memory.md) · [Portable records](../examples/portable_asset.py) · [External indexes](../examples/external_hits.py) |
+| Compare retrieval · 检索实测 | [RFC tasks, latency and limitations · RFC 任务、延迟和限制](benchmarks/retrieval.md) |
 | Recheck work · 复核成果 | [Report dependencies](guides/reports.md) · [Edition changes](guides/editions.md) · [文献与标准换版](guides/editions.zh-CN.md) |
 | Inspect history · 历史复核 | [Delivery pins and source recovery · 交付依据与来源回放](guides/history.md) · [Synthetic example](../examples/history.py) |
 

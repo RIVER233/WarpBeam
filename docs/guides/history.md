@@ -21,6 +21,21 @@ The pin binds the vault manifest, asset digest and optional note ID. It cannot a
 
 交付时另存快照、封装记录和返回的 `pin`。记录可以含多来源、条件、单位和异议。若登记了图笔记，两次都传同一 `--note ID`。原引用无法定位或笔记没有固定在已认可的审阅版本时，固定失败。复核返回两侧的核验结果。查看 `current.audit.review` 找受影响主张，`current.audit.current` 找仍可定位的依据，`links` 对照审阅版本。仅改判也会触发复核。退出码 5 表示需要复核，其他错误也不能视为通过。结论是否成立仍由研究者判断。原位外部对象需回到宿主核验，备份不保存其原件。
 
+### A corrected unit and a future edition · 单位修正与新版生效
+
+A report compares a measured delay with a limit extracted from a specification. Start with the delivered record. Check the table, the review decision and the effective date separately. A source replay alone cannot reconstruct an unrecorded interpretation.
+
+一份验收报告引用了规范 A 的表格和独立试验 B。提取器把微秒识别成了毫秒。原 PDF 的摘要没变，审阅人随后撤回了对换算的认可，新版规范将在下月生效。接手时可以逐项复核。
+
+| 变化 | 去哪里查 | 对报告的影响 |
+| --- | --- | --- |
+| 提取单位改正 | 对照[派生记录](../../examples/derived_evidence.py)、原表位置和旧提取结果 | 重算用到该数值的判断。若旧表未留存，标明无法复现当时的换算。 |
+| 审阅意见改变 | 若交付时固定了笔记，比较两侧的审阅版本和异议 | 原句仍可定位。采用该解释的结论需要重新审阅。 |
+| 试验 B 没变 | 按当前权限回读试验记录和条件 | 保留测量结果。仅凭测量无法决定是否合规。 |
+| 规范 A 发布新版 | 核对[项目采用时间](editions.zh-CN.md)与报告适用日期 | 把下月要复核的判断单列，避免用新标准改写旧报告。 |
+
+这是人工复核示例。系统只能追踪已登记的依赖。仅需回答“交付时用了什么”时，先保存交付记录与固定凭据。确有重建来源的需求且允许留存旧内容时，再启用下节的日志。
+
 ## 2. Retain publications · 按需保留发布历史
 
 Only enable this on an existing managed domain where retaining old content is permitted. It stores additional copies of new source payloads, including PDFs, in SQLite. Withdrawal removes the live text from search but retains journal bytes. Backups include that journal. Do not enable it on a domain that requires erasure on withdrawal.

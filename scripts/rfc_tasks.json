@@ -1,0 +1,397 @@
+{
+  "files": {
+    "rfc1951.txt": {
+      "bytes": 36944,
+      "sha256": "5ebf4b5b7fe1c3a0c0ab9aa3ac8c0f3853a7dc484905e76e03b0b0f301350009"
+    },
+    "rfc2324.txt": {
+      "bytes": 19610,
+      "sha256": "b11329c3fd6dbe9dddcb8dd90f18a4bf441858a6b5bfaccae5f91e5c7d2b3596"
+    },
+    "rfc3711.txt": {
+      "bytes": 134270,
+      "sha256": "dc58e15fd6f450cd64eb38105362e52e78701ed995b05bf80ca12bb0c3a9c324"
+    },
+    "rfc4180.txt": {
+      "bytes": 12931,
+      "sha256": "5d9ec035aa40c0108362cb767c9e2d08c30f7225cb2a4715f484cb13c29b5f21"
+    },
+    "rfc4251.txt": {
+      "bytes": 71750,
+      "sha256": "23a5052796d29edc2f0ff4f5be557df244544d129cfc26ed51971a6485eff4ef"
+    },
+    "rfc4252.txt": {
+      "bytes": 34268,
+      "sha256": "a36b882cf77b107335d49921b5e955b4ba78e253205dfbce5096ebc0e78bdf14"
+    },
+    "rfc4253.txt": {
+      "bytes": 68263,
+      "sha256": "b471173305154f6c66facffcf7a4a25fc5c32765cb30542120be6c20a88f1ed3"
+    },
+    "rfc4254.txt": {
+      "bytes": 50338,
+      "sha256": "bfc727e9350067eaa49edeecc3d32f1e3518dd57cf3c36ceed02177156c5703f"
+    },
+    "rfc4271.txt": {
+      "bytes": 222702,
+      "sha256": "98b851146abcd56ecbb398dd1a818bcde2dcac6fde3d901c423d988f86eaab76"
+    },
+    "rfc4408.txt": {
+      "bytes": 105009,
+      "sha256": "419579cd26d78d1626276bc31e0e15b629c6d64cc05f2eeef2e606269d3546d6"
+    },
+    "rfc5245.txt": {
+      "bytes": 285120,
+      "sha256": "d0a8b1bc60c63f451cd5f0c170ccc174c44f9f07fe1d0f969579e0aadf571076"
+    },
+    "rfc5280.txt": {
+      "bytes": 352580,
+      "sha256": "a2f2628c0a83b873fc4786abd921f9b2c02395954b655d190bf16b831633345d"
+    },
+    "rfc5764.txt": {
+      "bytes": 60590,
+      "sha256": "52a16add6006166ac3bff7898d46289b5e0b132843a19d09bd10edc59b1bab1c"
+    },
+    "rfc5905.txt": {
+      "bytes": 241096,
+      "sha256": "8b7abd903c60202e2953ee012fefa6916666c3b0c71825c748cdd262024fb268"
+    },
+    "rfc6376.txt": {
+      "bytes": 176999,
+      "sha256": "00ae1e26aa19e0b8a6087435a524d23e824e2c31ebd62544dd714923bf8553f0"
+    },
+    "rfc6455.txt": {
+      "bytes": 162067,
+      "sha256": "765775326aee0ecca9b04bde3fd1f52932d498e33e34e428bd61b8a24da0fa3b"
+    },
+    "rfc6480.txt": {
+      "bytes": 62127,
+      "sha256": "e0e23a18c0e40ed96c4a169b7323c4157230bb9b1b8906aa4871b8a713921e3e"
+    },
+    "rfc6482.txt": {
+      "bytes": 15745,
+      "sha256": "c4d8f774df6a76eacd6c0c020f717314f762ed789a24015ceb843a5b3e3777d0"
+    },
+    "rfc6811.txt": {
+      "bytes": 20082,
+      "sha256": "05d3b68f6750fd1c6090a9132212a31bad711e513765c47ce6f8fe10fd1e68e5"
+    },
+    "rfc6960.txt": {
+      "bytes": 82037,
+      "sha256": "7e63ffa1ea2ce2737d9aaf895a63776e9105ddbdfc97b8ae4029e3e825b4cdea"
+    },
+    "rfc6962.txt": {
+      "bytes": 55048,
+      "sha256": "08fdf31c10b9f20872a65c027a9fe8cee27280f930120784241a57de744752af"
+    },
+    "rfc7208.txt": {
+      "bytes": 144189,
+      "sha256": "3cca3f2551f50d24a7b6423a7451d285df077863dab4bb261080ee87844f2d5b"
+    },
+    "rfc7489.txt": {
+      "bytes": 162707,
+      "sha256": "1ac7c343cb45cad1b597a0fee05b66c80adcd0e55a2312df8c300762456d9a1b"
+    },
+    "rfc792.txt": {
+      "bytes": 29186,
+      "sha256": "58714393ded142bacf188d7e8977eef98f4110c4c87ac94595f750df5664c2c6"
+    },
+    "rfc8205.txt": {
+      "bytes": 115900,
+      "sha256": "bb190974d0d8ea1cfa523d9ec3d20c0fa32e136b555cbe29e7c14007d40847fe"
+    },
+    "rfc8210.txt": {
+      "bytes": 78467,
+      "sha256": "f2d6905b6c27c81fbcec3767d17b13e8a076f9712868e3c759bcfbe7a4f2149b"
+    },
+    "rfc8308.txt": {
+      "bytes": 29204,
+      "sha256": "c7d36121bcd0f242af19d660a3bbafb3c829d78df6f32fbd3e5c71a408e0ce8c"
+    },
+    "rfc8332.txt": {
+      "bytes": 17873,
+      "sha256": "b194d8da7a5b07cf6763954b687fb2380565c8277d52c105a8eacdf00ffc44d9"
+    },
+    "rfc8445.txt": {
+      "bytes": 239713,
+      "sha256": "60bb913e8c8b2007f284105eef2faa2ea7e359dd4b73d7992557b3b11180065e"
+    },
+    "rfc8461.txt": {
+      "bytes": 59461,
+      "sha256": "31296488efa6ce89fb3a8a26a17ffe3b75f9379acc709aa5f82af6c9ae71283e"
+    },
+    "rfc8489.txt": {
+      "bytes": 166237,
+      "sha256": "3a1c97ec36576fda83b5f39fbe1d033c6c0b934e2209a29bb21b9ace57ef4289"
+    },
+    "rfc8555.txt": {
+      "bytes": 196903,
+      "sha256": "a40983bbf91f2bd3a976d1c16520aa4418c02ba6d6f1ddcaf772881f823b2497"
+    },
+    "rfc8617.txt": {
+      "bytes": 70573,
+      "sha256": "8eca988e695d12350ce1f5bf79c6ebf62037a26832a9c95c39d89b8779e43304"
+    },
+    "rfc8656.txt": {
+      "bytes": 222692,
+      "sha256": "271f4386bcf95cf94a31710dda6816a89cefdc2557581451e6a36d79b93b12b0"
+    },
+    "rfc8737.txt": {
+      "bytes": 19497,
+      "sha256": "d8b5604a01e762f4e8eb6650b05b94c5ee9646b4c2c46b6a87bfbcb64bd122bc"
+    },
+    "rfc9162.txt": {
+      "bytes": 128266,
+      "sha256": "a0e432ce7580c99fcc8faf0cf3f6191f9ce6b4864f949158e020d4ecb295081f"
+    }
+  },
+  "tasks": [
+    {
+      "id": "pkix_tls_alpn_2hop",
+      "family": "pkix",
+      "start": "rfc8737",
+      "query": "ALPN",
+      "targets": [
+        "rfc8555",
+        "rfc5280"
+      ],
+      "kind": "two_hop"
+    },
+    {
+      "id": "pkix_ct2_obsolete",
+      "family": "pkix",
+      "start": "rfc9162",
+      "query": "Certificate Transparency",
+      "targets": [
+        "rfc6962",
+        "rfc5280"
+      ],
+      "kind": "obsoletes"
+    },
+    {
+      "id": "pkix_ocsp",
+      "family": "pkix",
+      "start": "rfc6960",
+      "query": "Online Certificate Status",
+      "targets": [
+        "rfc5280"
+      ],
+      "kind": "one_hop"
+    },
+    {
+      "id": "pkix_acme",
+      "family": "pkix",
+      "start": "rfc8555",
+      "query": "Automatic Certificate Management",
+      "targets": [
+        "rfc5280",
+        "rfc6960"
+      ],
+      "kind": "two_hop"
+    },
+    {
+      "id": "email_arc_2hop",
+      "family": "email_auth",
+      "start": "rfc8617",
+      "query": "Authenticated Received Chain",
+      "targets": [
+        "rfc7489",
+        "rfc6376",
+        "rfc7208"
+      ],
+      "kind": "two_hop"
+    },
+    {
+      "id": "email_dmarc",
+      "family": "email_auth",
+      "start": "rfc7489",
+      "query": "DMARC",
+      "targets": [
+        "rfc7208",
+        "rfc6376"
+      ],
+      "kind": "one_hop"
+    },
+    {
+      "id": "email_spf_obsolete",
+      "family": "email_auth",
+      "start": "rfc7208",
+      "query": "Sender Policy Framework",
+      "targets": [
+        "rfc4408"
+      ],
+      "kind": "obsoletes"
+    },
+    {
+      "id": "email_mtasts",
+      "family": "email_auth",
+      "start": "rfc8461",
+      "query": "Strict Transport Security",
+      "targets": [
+        "rfc5280"
+      ],
+      "kind": "cross_family_normative"
+    },
+    {
+      "id": "webrtc_turn_2hop",
+      "family": "webrtc",
+      "start": "rfc8656",
+      "query": "Traversal Using Relays",
+      "targets": [
+        "rfc8489",
+        "rfc8445"
+      ],
+      "kind": "two_hop"
+    },
+    {
+      "id": "webrtc_ice_obsolete",
+      "family": "webrtc",
+      "start": "rfc8445",
+      "query": "Interactive Connectivity Establishment",
+      "targets": [
+        "rfc5245",
+        "rfc8489"
+      ],
+      "kind": "obsoletes"
+    },
+    {
+      "id": "webrtc_dtls_srtp",
+      "family": "webrtc",
+      "start": "rfc5764",
+      "query": "DTLS",
+      "targets": [
+        "rfc3711"
+      ],
+      "kind": "one_hop"
+    },
+    {
+      "id": "rpki_bgpsec_2hop",
+      "family": "rpki",
+      "start": "rfc8205",
+      "query": "BGPsec",
+      "targets": [
+        "rfc4271",
+        "rfc6480",
+        "rfc6482"
+      ],
+      "kind": "two_hop"
+    },
+    {
+      "id": "rpki_origin_val",
+      "family": "rpki",
+      "start": "rfc6811",
+      "query": "Prefix Origin Validation",
+      "targets": [
+        "rfc4271",
+        "rfc6480",
+        "rfc6482"
+      ],
+      "kind": "two_hop"
+    },
+    {
+      "id": "rpki_router_2hop",
+      "family": "rpki",
+      "start": "rfc8210",
+      "query": "RPKI to Router",
+      "targets": [
+        "rfc6811",
+        "rfc6480",
+        "rfc4271"
+      ],
+      "kind": "two_hop"
+    },
+    {
+      "id": "rpki_roa",
+      "family": "rpki",
+      "start": "rfc6482",
+      "query": "Route Origin Authorizations",
+      "targets": [
+        "rfc6480"
+      ],
+      "kind": "one_hop"
+    },
+    {
+      "id": "ssh_rsa_sha2_2hop",
+      "family": "ssh",
+      "start": "rfc8332",
+      "query": "RSA",
+      "targets": [
+        "rfc4253",
+        "rfc4252",
+        "rfc4251"
+      ],
+      "kind": "two_hop"
+    },
+    {
+      "id": "ssh_ext_2hop",
+      "family": "ssh",
+      "start": "rfc8308",
+      "query": "Extension Negotiation",
+      "targets": [
+        "rfc4253",
+        "rfc4252",
+        "rfc4251"
+      ],
+      "kind": "two_hop"
+    },
+    {
+      "id": "ssh_conn_2hop",
+      "family": "ssh",
+      "start": "rfc4254",
+      "query": "Connection Protocol",
+      "targets": [
+        "rfc4253",
+        "rfc4251"
+      ],
+      "kind": "two_hop"
+    },
+    {
+      "id": "dist_icmp",
+      "family": "distractors",
+      "start": "rfc792",
+      "query": "Internet Control Message",
+      "targets": [],
+      "kind": "zero_path"
+    },
+    {
+      "id": "dist_deflate",
+      "family": "distractors",
+      "start": "rfc1951",
+      "query": "DEFLATE",
+      "targets": [],
+      "kind": "zero_path"
+    },
+    {
+      "id": "dist_htcpcp",
+      "family": "distractors",
+      "start": "rfc2324",
+      "query": "Coffee",
+      "targets": [],
+      "kind": "zero_path"
+    },
+    {
+      "id": "dist_csv",
+      "family": "distractors",
+      "start": "rfc4180",
+      "query": "MIME Type",
+      "targets": [],
+      "kind": "zero_path"
+    },
+    {
+      "id": "dist_ntp",
+      "family": "distractors",
+      "start": "rfc5905",
+      "query": "Network Time Protocol",
+      "targets": [],
+      "kind": "zero_path"
+    },
+    {
+      "id": "dist_ws",
+      "family": "distractors",
+      "start": "rfc6455",
+      "query": "WebSocket",
+      "targets": [],
+      "kind": "zero_path"
+    }
+  ]
+}

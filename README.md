@@ -43,6 +43,19 @@ An engineer records **4 ms** of latency against a **5 ms** limit. A reviewer poi
 | Papers and multimodal pipelines | Optional local PDF text extraction, offline structured imports and [configured MinerU, Docling Serve or Mistral OCR](docs/guides/document-quality.md). [Trace a table, image region or video segment](examples/derived_evidence.py) through supplied derivation records. A digest verifies bytes. The extraction and interpretation still need checking. |
 | LightRAG, Microsoft GraphRAG, Neo4j and other indexes | [SourceMap](examples/external_hits.py) maps external IDs to scoped, revision-bound citations. The example uses a synthetic LightRAG `/query/data` response. Other stores require host-provided ID mappings. There is no built-in live synchronization. |
 
+## When does a second hop help?
+
+On 36 RFCs, each method started from the same passage and returned up to five other documents. LightRAG’s vector search had the lowest median latency. WarpBeam found six more targets with one hop than with its own linear search, then two more with a second hop.
+
+| Retrieval method | Target documents found | All targets found | Median time |
+| --- | ---: | ---: | ---: |
+| LightRAG naive vector search | 24/37 | 9/18 tasks | 18 ms |
+| WarpBeam linear search | 25/37 | 11/18 tasks | 161 ms |
+| WarpBeam with one hop | 31/37 | 13/18 tasks | 395 ms |
+| WarpBeam with two hops | 33/37 | 14/18 tasks | 506 ms |
+
+One local CPU run, with no LLM calls. Counts measure document discovery. Timing covers retrieval from a known anchor and excludes answer generation. The LightRAG comparison covers its vector path only. [Methods, misses and raw results](docs/benchmarks/retrieval.md) · [Check a draft before sharing](docs/guides/reports.md)
+
 ## Try it offline
 
 The text core uses Python 3.11–3.13 and SQLite FTS5 with no third-party runtime dependencies. After checkout, replay paper citations, changes in reader access and the impact of a withdrawal using temporary libraries.
