@@ -368,11 +368,12 @@ def _provenance_step(src_doc, cand):
     )
 
 
-def _provenance_neighbors(db, domain, visible, doc_id, anchor_ref=None):
+def _provenance_neighbors(db, domain, visible, prepared, anchor_ref):
     """Return ordered provenance-backed 1-hop steps (direct citation or matched definition, no homonyms)."""
     from . import candidates
 
-    found = candidates.discover_locked(db, domain, visible, ref=anchor_ref, limit=25)
+    doc_id = candidates._anchor_doc(db, domain, visible, anchor_ref)
+    found = candidates._rank(db, domain, prepared, doc_id, anchor_ref)
     blocked = {
         (c["target_doc"] if c["source_doc"] == doc_id else c["source_doc"])
         for c in found["excluded_homonyms"]
@@ -434,13 +435,15 @@ def investigate(home, token, ref, provider=None, *, owner_domain=None, limit=3, 
         hop1 = {}
         hop2 = {}
         if structural and hops >= 1:
-            hop1 = _provenance_neighbors(db, domain, visible, src.doc_id, anchor_ref=ref)
+            from . import candidates
+            prepared = candidates._visible_buckets(db, domain, visible)
+            hop1 = _provenance_neighbors(db, domain, visible, prepared, ref)
             if hops >= 2 and hop1:
-                for b_doc, step1 in list(hop1.items())[:5]:
+                for step1 in list(hop1.values())[:5]:
                     b_check = retrieval._resolve(db, step1["to_ref"], domain, "investigate")
                     if b_check["status"] != "ok":
                         continue
-                    for c_doc, step2 in _provenance_neighbors(db, domain, visible, b_doc, anchor_ref=step1["to_ref"]).items():
+                    for c_doc, step2 in _provenance_neighbors(db, domain, visible, prepared, step1["to_ref"]).items():
                         if c_doc == src.doc_id or c_doc in hop1 or c_doc in hop2:
                             continue
                         hop2[c_doc] = [step1, step2]

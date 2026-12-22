@@ -1,6 +1,9 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
+
+from warpbeam import candidates
 
 from warpbeam import (WarpBeam, UnauthorizedError, ValidationError, StaleEvidenceError,
                       WarpBeamError, graph)
@@ -164,7 +167,9 @@ class EvidenceTest(unittest.TestCase):
         h1 = reader.investigate(start_ref, limit=3, hops=1)
         self.assertIn("rfc7489", [x["doc_id"] for x in h1["results"]])
         self.assertNotIn("rfc7208", [x["doc_id"] for x in h1["results"]])
-        h2 = reader.investigate(start_ref, limit=3, hops=2)
+        with patch.object(candidates, "_load_visible_signals", wraps=candidates._load_visible_signals) as load:
+            h2 = reader.investigate(start_ref, limit=3, hops=2)
+            self.assertEqual(load.call_count, 1)
         by_doc = {x["doc_id"]: x for x in h2["results"]}
         self.assertIn("rfc7208", by_doc)
         self.assertEqual(by_doc["rfc7208"]["hops"], 2)
@@ -178,6 +183,9 @@ class EvidenceTest(unittest.TestCase):
         lim_h2 = lim_reader.investigate(start_ref, limit=3, hops=2)
         self.assertNotIn("rfc7489", [x["doc_id"] for x in lim_h2["results"]])
         self.assertNotIn("rfc7208", [x["doc_id"] for x in lim_h2["results"] if x["hops"] > 0])
+
+        self.assertEqual(reader.investigate(start_ref, limit=3, hops=2), h2)
+        self.assertEqual(lim_reader.investigate(start_ref, limit=3, hops=2), lim_h2)
 
         # End-to-end lifecycle: assess counterevidence -> save provenance report -> revise/withdraw/revoke -> re-audit!
         target_ref = by_doc["rfc7208"]["ref"]

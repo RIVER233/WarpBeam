@@ -477,6 +477,14 @@ def discover_locked(
     identity(domain)
     if type(limit) is not int or not 1 <= limit <= 25:
         raise SourceError("invalid_arguments")
+    start_doc = _anchor_doc(db, domain, allowed, ref)
+    if query is not None and (not isinstance(query, str) or len(query) > 256):
+        raise SourceError("invalid_arguments")
+
+    return _rank(db, domain, _visible_buckets(db, domain, allowed), start_doc, ref, query, limit, max_fanout)
+
+
+def _anchor_doc(db, domain, allowed, ref):
     start_doc = None
     if ref is not None:
         parsed = Reference.parse(ref)
@@ -485,22 +493,20 @@ def discover_locked(
         if retrieval._resolve(db, ref, domain, "candidates")["status"] != "ok":
             raise SourceError("stale")
         start_doc = parsed.doc_id
-    if query is not None and (not isinstance(query, str) or len(query) > 256):
-        raise SourceError("invalid_arguments")
+    return start_doc
 
+
+def _visible_buckets(db, domain, allowed):
+    """Build once per authorized read transaction. Never share across requests."""
     live, signals = _load_visible_signals(db, domain, allowed)
-    n_docs = len(live)
 
     # Group signals by (kind, sig_key) -> per-doc first representative occurrence
     buckets: dict[tuple[str, str], dict[str, tuple[str, str, str, str]]] = {}
-    doc_defs: dict[tuple[str, str], tuple[str, str, str, str]] = {}
     for doc_id, sref, kind, key, display, quote, detail in signals:
         per_doc = buckets.setdefault((kind, key), {})
         # Prefer "self" anchor for citations or keep first occurrence
         if doc_id not in per_doc or (kind == "citation" and detail == "self" and per_doc[doc_id][3] != "self"):
             per_doc[doc_id] = (sref, display, quote, detail)
-        if kind == "definition":
-            doc_defs[(doc_id, key[4:])] = (sref, display, quote, detail)
 
     # Also allow a document that *mentions* a defined term (via identifier or text match) to link to a doc that defines it!
     defined_terms = {key[4:]: per_doc for (kind, key), per_doc in buckets.items() if kind == "definition"}
@@ -513,15 +519,36 @@ def discover_locked(
             if not needed:
                 continue
             rows = _chunks(db, domain, doc_id, rev)
+            # An ASCII case-insensitive match requires the literal substring.
+            # Unicode case equivalences and word boundaries stay with re.search.
+            folded = [body.lower() if body.isascii() else None for _, _, body in rows]
             for term in needed:
                 pat = patterns[term]
-                for _, chunk_id, body in rows:
+                literal = term.lower() if term.isascii() else None
+                for (_, chunk_id, body), lower in zip(rows, folded):
+                    if literal is not None and lower is not None and literal not in lower:
+                        continue
                     m = pat.search(body)
                     if m:
                         mref = str(Reference(domain, doc_id, rev, sha, chunk_id))
                         buckets[("definition", f"def:{term}")][doc_id] = (mref, m.group(0), _excerpt(body, m.group(0)), "")
                         break
 
+    # Compute corroboration only from the authorized projection. Additional
+    # unrelated documents cannot make a boilerplate co-citation substantive.
+    support = {doc: set() for doc in live}
+    for (kind, key), signals_by_doc in buckets.items():
+        if kind not in ("identifier", "definition") or key.split(":", 1)[-1] in _GENERIC:
+            continue
+        for doc, (_, _, quote, _) in signals_by_doc.items():
+            if not _ADMIN.search(quote):
+                support[doc].add(key)
+    return live, buckets, support
+
+
+def _rank(db, domain, prepared, start_doc, ref, query=None, limit=25, max_fanout=5):
+    live, buckets, support = prepared
+    n_docs = len(live)
     q_norm = _norm(query) if query else ""
     q_tokens = _content_tokens(query) if query else set()
 
@@ -541,18 +568,11 @@ def discover_locked(
     # Priority order: citation > definition > llm_concept > identifier
     kind_rank = {"citation": 4, "definition": 3, "llm_concept": 2, "identifier": 1}
     max_df_id = min(8, max(2, n_docs // 2)) if n_docs >= 4 else n_docs
-    # Compute corroboration only from the authorized projection. Additional
-    # unrelated documents cannot make a boilerplate co-citation substantive.
-    support = {doc: set() for doc in live}
-    for (kind, key), signals_by_doc in buckets.items():
-        if kind not in ("identifier", "definition") or key.split(":", 1)[-1] in _GENERIC:
-            continue
-        for doc, (_, _, quote, _) in signals_by_doc.items():
-            if not _ADMIN.search(quote):
-                support[doc].add(key)
     max_df_llm = (n_docs - 1) if 3 <= n_docs <= 8 else (max(4, n_docs // 2) if n_docs > 8 else n_docs)
 
     for (kind, key), per_doc in sorted(buckets.items(), key=lambda kv: (-kind_rank[kv[0][0]], kv[0][1])):
+        if start_doc is not None and start_doc not in per_doc:
+            continue
         docs = sorted(per_doc)
         if len(docs) < 2:
             continue

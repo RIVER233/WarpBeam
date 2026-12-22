@@ -3,6 +3,9 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
+
+from warpbeam import candidates
 
 from warpbeam import StaleEvidenceError, UnauthorizedError, WarpBeam, llm_extract
 from warpbeam.store import SourceStore
@@ -14,6 +17,17 @@ class CandidateDiscoveryTest(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name)
         self.wb = WarpBeam(self.home)
+
+    def test_definition_prefilter_preserves_regex_semantics(self):
+        live = {doc: (1, "a" * 64) for doc in ("source", "mentions")}
+        signals = [("source", "ref", "definition", "def:token", "token", "token", "")]
+        for body, expected in [("subtoken", False), ("tokens", True), ("ToKeN", True),
+                               ("toKen", True), ("文token", False), ("absent", False)]:
+            with self.subTest(body=body), patch.object(
+                candidates, "_load_visible_signals", return_value=(live, signals)
+            ), patch.object(candidates, "_chunks", return_value=[(0, "c1", body)]):
+                _, buckets, _ = candidates._visible_buckets(None, "net", None)
+                self.assertEqual("mentions" in buckets["definition", "def:token"], expected)
 
     def test_citations_definitions_homonym_and_scope_isolation(self):
         self.wb.ingest_text(
