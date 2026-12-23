@@ -95,7 +95,7 @@ python -B scripts/reproduce.py
 python -B scripts/reproduce.py --full > results.json
 ```
 
-The [recorded run](../benchmarks/mcp1.json) used `0.2.0rc1+s2.mcp1`, [runtime baseline 377a42a](https://github.com/RIVER233/WarpBeam-MCP/tree/377a42a4516b07c8910b9563a50a1822ff210ba4/src/warpbeam), on Ubuntu under WSL, Linux temporary storage, Core i7-14700F, CPython 3.12.3 and SQLite 3.45.1. The writer reported `journal_mode=delete`, `synchronous=2` and 4,096-byte pages. Use the checkout containing the runner and JSON together. The runtime stayed unchanged.
+The [recorded run](../benchmarks/mcp1.json) used `0.2.0rc1+s2.mcp1`, [runtime baseline 377a42a](https://github.com/RIVER233/WarpBeam/tree/377a42a4516b07c8910b9563a50a1822ff210ba4/src/warpbeam), on Ubuntu under WSL, Linux temporary storage, Core i7-14700F, CPython 3.12.3 and SQLite 3.45.1. The writer reported `journal_mode=delete`, `synchronous=2` and 4,096-byte pages. Use the checkout containing the runner and JSON together. The runtime stayed unchanged.
 
 Compare `version` and `source_sha256` first. The [runner](../../scripts/reproduce.py) hashes normalized Python sources under `src/warpbeam` in path order. Check `passed` and compare `read_sha256` at each size. That digest covers one full search response for each grant width, including rank, text, reference and snapshot. All three runs agreed per size. `explain` contains the SQL and full plan. `runs` and `races` hold individual samples. Expect timer values, plans and thread schedules to vary.
 

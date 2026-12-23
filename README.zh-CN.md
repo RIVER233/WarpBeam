@@ -1,6 +1,6 @@
 ![WarpBeam MCP](docs/images/warpbeam.svg)
 
-[English](README.md) · [安装与授权](docs/setup.zh-CN.md) · [常见问题](docs/faq.zh-CN.md) · [所有指南](docs/README.md) · [Apache-2.0](LICENSE) · [![自动测试](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml)
+[English](README.md) · [安装与授权](docs/setup.zh-CN.md) · [常见问题](docs/faq.zh-CN.md) · [所有指南](docs/README.md) · [Apache-2.0](LICENSE) · [![自动测试](https://github.com/RIVER233/WarpBeam/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/RIVER233/WarpBeam/actions/workflows/check.yml)
 
 # 让下一位接手的人，知道当初为什么这样判断
 
@@ -61,8 +61,8 @@
 文本核心仅需 Python 3.11–3.13 与 SQLite FTS5，无第三方运行时依赖。获取源码后，可先用临时库离线重放论文引文、权限切换和撤回影响。
 
 ```sh
-git clone https://github.com/RIVER233/WarpBeam-MCP.git
-cd WarpBeam-MCP
+git clone https://github.com/RIVER233/WarpBeam.git
+cd WarpBeam
 python -B examples/evidence.py --check
 ```
 

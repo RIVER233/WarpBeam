@@ -63,7 +63,7 @@ python -B scripts/reproduce.py
 python -B scripts/reproduce.py --full > results.json
 ```
 
-实测版本 `0.2.0rc1+s2.mcp1`，运行时代码与 [377a42a](https://github.com/RIVER233/WarpBeam-MCP/tree/377a42a4516b07c8910b9563a50a1822ff210ba4/src/warpbeam) 一致。复现请使用含脚本和样本的同一提交。环境为 WSL 中的 Ubuntu、Linux 临时目录、Core i7-14700F、CPython 3.12.3、SQLite 3.45.1。写连接实测 `journal_mode=delete`、`synchronous=2`、页大小 4,096 字节。
+实测版本 `0.2.0rc1+s2.mcp1`，运行时代码与 [377a42a](https://github.com/RIVER233/WarpBeam/tree/377a42a4516b07c8910b9563a50a1822ff210ba4/src/warpbeam) 一致。复现请使用含脚本和样本的同一提交。环境为 WSL 中的 Ubuntu、Linux 临时目录、Core i7-14700F、CPython 3.12.3、SQLite 3.45.1。写连接实测 `journal_mode=delete`、`synchronous=2`、页大小 4,096 字节。
 
 先核对 `version` 和 `source_sha256`，后者按路径顺序计算 `src/warpbeam` 下规范化 Python 源码的摘要。再核对 `passed` 与同规模下的 `read_sha256`。读取摘要覆盖每种授权范围的一次完整响应，包括排序、原文、引用和快照。本次同规模三轮结果一致。`runs` 和 `races` 保留每次计时。执行计划、调度和耗时会随环境变化。
 

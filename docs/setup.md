@@ -1,6 +1,6 @@
 # Install, grant access and import a document
 
-[Download RC2 and SHA256SUMS](https://github.com/RIVER233/WarpBeam-MCP/releases/tag/v0.2.0rc2). For an offline text install, verify the wheel, activate a fresh Python 3.11–3.13 environment and run `python -m pip install --no-index --no-deps ./warpbeam-0.2.0rc2-py3-none-any.whl`.
+[Download RC2 and SHA256SUMS](https://github.com/RIVER233/WarpBeam/releases/tag/v0.2.0rc2). For an offline text install, verify the wheel, activate a fresh Python 3.11–3.13 environment and run `python -m pip install --no-index --no-deps ./warpbeam-0.2.0rc2-py3-none-any.whl`.
 
 [FAQ](faq.md) · [Evidence notebooks](guides/agent-memory.md) · [Python example](../examples/agent_memory.py)
 
@@ -8,7 +8,7 @@
 
 ## Agent deployment
 
-> Install https://github.com/RIVER233/WarpBeam-MCP in a dedicated Python environment. Create a private library outside the checkout. Start with a read-only profile for this client. Show the tools and verify the connection with list_documents. Leave uploads and paid parsing disabled.
+> Install https://github.com/RIVER233/WarpBeam in a dedicated Python environment. Create a private library outside the checkout. Start with a read-only profile for this client. Show the tools and verify the connection with list_documents. Leave uploads and paid parsing disabled.
 
 The installing agent needs local command access. A client limited to MCP tools needs a trusted launcher to set up the connection first.
 
@@ -26,8 +26,8 @@ These commands install the text preview from public main. Use Git and Python 3.1
 **Linux, macOS or WSL**
 
 ```sh
-git clone https://github.com/RIVER233/WarpBeam-MCP.git
-cd WarpBeam-MCP
+git clone https://github.com/RIVER233/WarpBeam.git
+cd WarpBeam
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install .
@@ -36,8 +36,8 @@ python -m pip install .
 **Windows PowerShell**
 
 ```powershell
-git clone https://github.com/RIVER233/WarpBeam-MCP.git
-Set-Location WarpBeam-MCP
+git clone https://github.com/RIVER233/WarpBeam.git
+Set-Location WarpBeam
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install .

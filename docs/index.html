@@ -75,10 +75,10 @@ footer{padding:28px 0 42px;color:var(--muted);font-size:13.5px}
   <div class="wrap nav">
     <div class="brand"><b>WarpBeam MCP</b><span class="ver">preview</span></div>
     <nav class="nav-links" aria-label="Primary">
-      <a id="setup-guide" href="https://github.com/RIVER233/WarpBeam-MCP/blob/main/docs/setup.md" data-en="Setup" data-zh="部署指南">Setup</a>
-      <a id="faq-guide" href="https://github.com/RIVER233/WarpBeam-MCP/blob/main/docs/faq.md" data-en="FAQ" data-zh="常见问题">FAQ</a>
+      <a id="setup-guide" href="https://github.com/RIVER233/WarpBeam/blob/main/docs/setup.md" data-en="Setup" data-zh="部署指南">Setup</a>
+      <a id="faq-guide" href="https://github.com/RIVER233/WarpBeam/blob/main/docs/faq.md" data-en="FAQ" data-zh="常见问题">FAQ</a>
       <a href="#install" data-en="Install" data-zh="交互安装">Install</a>
-      <a href="https://github.com/RIVER233/WarpBeam-MCP" data-en="GitHub" data-zh="GitHub 仓库">GitHub</a>
+      <a href="https://github.com/RIVER233/WarpBeam" data-en="GitHub" data-zh="GitHub 仓库">GitHub</a>
       <button id="lang" type="button" class="lang-btn">中文</button>
     </nav>
   </div>
@@ -136,7 +136,7 @@ footer{padding:28px 0 42px;color:var(--muted);font-size:13.5px}
 
 <footer>
   <div class="wrap">
-    WarpBeam MCP · Apache-2.0 · Local-first SQLite evidence engine · <a href="https://github.com/RIVER233/WarpBeam-MCP">RIVER233/WarpBeam-MCP</a>
+    WarpBeam MCP · Apache-2.0 · Local-first SQLite evidence engine · <a href="https://github.com/RIVER233/WarpBeam">RIVER233/WarpBeam</a>
   </div>
 </footer>
 
@@ -153,13 +153,13 @@ function buildCommands() {
   const extra = state.profile === "pdf" ? "[pdf]" : "";
   let install = "";
   if (state.source === "git") {
-    const pkg = extra ? `"warpbeam${extra} @ git+https://github.com/RIVER233/WarpBeam-MCP.git@main"` : "git+https://github.com/RIVER233/WarpBeam-MCP.git@main";
+    const pkg = extra ? `"warpbeam${extra} @ git+https://github.com/RIVER233/WarpBeam.git@main"` : "git+https://github.com/RIVER233/WarpBeam.git@main";
     install = `${py} -m venv .venv\n${act}\n${pip} install ${pkg}`;
   } else if (state.source === "wheel") {
     install = `${py} -m venv .venv\n${act}\n${pip} install --no-index --pre --find-links . "warpbeam${extra}"`;
   } else {
     const spec = extra ? `".${extra}"` : ".";
-    install = `git clone https://github.com/RIVER233/WarpBeam-MCP.git\ncd WarpBeam-MCP\n${py} -m venv .venv\n${act}\n${pip} install ${spec}`;
+    install = `git clone https://github.com/RIVER233/WarpBeam.git\ncd WarpBeam\n${py} -m venv .venv\n${act}\n${pip} install ${spec}`;
   }
 
   const noteEn = "Register the returned stdio command and arguments in your client. Reload and call list_documents. The reader sees the entire papers domain for one hour.";
@@ -176,7 +176,7 @@ function syncUI() {
   });
   for (const guide of ["setup", "faq"]) {
     document.getElementById(guide + "-guide").href =
-      "https://github.com/RIVER233/WarpBeam-MCP/blob/main/docs/" + guide + (lang === "zh" ? ".zh-CN.md" : ".md");
+      "https://github.com/RIVER233/WarpBeam/blob/main/docs/" + guide + (lang === "zh" ? ".zh-CN.md" : ".md");
   }
   const { cmd, note } = buildCommands();
   document.getElementById("cmd-out").textContent = cmd;

@@ -3,7 +3,7 @@
 [Reference · 接口与架构](../README.md#reference) · [Setup](../setup.md) · [常见问题](../faq.zh-CN.md)
 
 The matrix below is the historical dev6 run on Linux, starting from dev5.
-See the historical [RC2 audit](../history/release-audit.md) and [archived release plan](../history/public-release.md). For current checks see [GitHub Actions](https://github.com/RIVER233/WarpBeam-MCP/actions).
+See the historical [RC2 audit](../history/release-audit.md) and [archived release plan](../history/public-release.md). For current checks see [GitHub Actions](https://github.com/RIVER233/WarpBeam/actions).
 
 ## P1 · Contract baseline
 

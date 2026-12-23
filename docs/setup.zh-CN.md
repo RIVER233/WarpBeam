@@ -1,6 +1,6 @@
 # 安装、授权与首次入库
 
-[下载 RC2 与 SHA256SUMS](https://github.com/RIVER233/WarpBeam-MCP/releases/tag/v0.2.0rc2)。离线安装文本核心时，先核对 wheel 摘要，激活独立的 Python 3.11–3.13 环境，然后运行 `python -m pip install --no-index --no-deps ./warpbeam-0.2.0rc2-py3-none-any.whl`。
+[下载 RC2 与 SHA256SUMS](https://github.com/RIVER233/WarpBeam/releases/tag/v0.2.0rc2)。离线安装文本核心时，先核对 wheel 摘要，激活独立的 Python 3.11–3.13 环境，然后运行 `python -m pip install --no-index --no-deps ./warpbeam-0.2.0rc2-py3-none-any.whl`。
 
 [常见问题](faq.zh-CN.md) · [跨会话记忆](guides/agent-memory.md) · [Python 示例](../examples/agent_memory.py)
 
@@ -8,7 +8,7 @@
 
 ## Agent 部署
 
-> 请从 https://github.com/RIVER233/WarpBeam-MCP 安装 WarpBeam，使用独立的 Python 环境，在仓库外建私有资料库。先为当前客户端配置只读权限，列出可用工具，用 list_documents 验证连接。不要上传资料或启用付费解析。
+> 请从 https://github.com/RIVER233/WarpBeam 安装 WarpBeam，使用独立的 Python 环境，在仓库外建私有资料库。先为当前客户端配置只读权限，列出可用工具，用 list_documents 验证连接。不要上传资料或启用付费解析。
 
 负责部署的 Agent 需要可信的本地命令执行权限。只能调用 MCP 的客户端，首次接入需要由可信宿主完成。
 
@@ -26,8 +26,8 @@
 **Linux、macOS 或 WSL**
 
 ```sh
-git clone https://github.com/RIVER233/WarpBeam-MCP.git
-cd WarpBeam-MCP
+git clone https://github.com/RIVER233/WarpBeam.git
+cd WarpBeam
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install .
@@ -36,8 +36,8 @@ python -m pip install .
 **Windows PowerShell**
 
 ```powershell
-git clone https://github.com/RIVER233/WarpBeam-MCP.git
-Set-Location WarpBeam-MCP
+git clone https://github.com/RIVER233/WarpBeam.git
+Set-Location WarpBeam
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install .

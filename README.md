@@ -1,6 +1,6 @@
 ![WarpBeam MCP](docs/images/warpbeam.svg)
 
-[简体中文](README.zh-CN.md) · [Setup](docs/setup.md) · [FAQ](docs/faq.md) · [Guides](docs/README.md) · [Apache-2.0](LICENSE) · [![CI](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/RIVER233/WarpBeam-MCP/actions/workflows/check.yml)
+[简体中文](README.zh-CN.md) · [Setup](docs/setup.md) · [FAQ](docs/faq.md) · [Guides](docs/README.md) · [Apache-2.0](LICENSE) · [![CI](https://github.com/RIVER233/WarpBeam/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/RIVER233/WarpBeam/actions/workflows/check.yml)
 
 # Give the next researcher a way to check your work
 
@@ -61,8 +61,8 @@ One local CPU run, with no LLM calls. Counts measure document discovery. Timing 
 The text core uses Python 3.11–3.13 and SQLite FTS5 with no third-party runtime dependencies. After checkout, replay paper citations, changes in reader access and the impact of a withdrawal using temporary libraries.
 
 ```sh
-git clone https://github.com/RIVER233/WarpBeam-MCP.git
-cd WarpBeam-MCP
+git clone https://github.com/RIVER233/WarpBeam.git
+cd WarpBeam
 python -B examples/evidence.py --check
 ```
 
