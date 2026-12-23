@@ -1,4 +1,5 @@
 """Real stdio -> local IPC -> owner tests, no model or network service."""
+from concurrent.futures import ThreadPoolExecutor
 import importlib.util
 import json
 import os
@@ -95,6 +96,29 @@ class BrokerTest(unittest.TestCase):
         self.agent("pause", self.key)
         self.agent("resume", self.key)
         self.invoke(entry, self.second, denied=True)
+
+    def test_capacity_and_readiness(self):
+        name = host_broker.channel(self.home)
+        with self.assertRaisesRegex(SourceError, "broker_running"):
+            host_broker.Broker(self.home).start()
+        self.assertTrue(host_broker.responsive(name))
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            jobs = [pool.submit(self.invoke, self.pair["stdio"], self.first, query="Azurelamp")
+                    for _ in range(4)]
+            for job in jobs:
+                self.assertEqual(job.result()["results"][0]["doc_id"], "A")
+        # Hold all available permits: readiness remains independent of reader slots.
+        held = 0
+        try:
+            while self.broker.sessions.acquire(False):
+                held += 1
+            self.assertGreater(held, 0)
+            self.assertTrue(host_broker.responsive(name))
+            self.invoke(self.pair["stdio"], self.first, denied=True)
+        finally:
+            for _ in range(held):
+                self.broker.sessions.release()
+        self.assertTrue(self.invoke(self.pair["stdio"], self.first, query="Azurelamp")["results"])
 
     def test_snapshot_and_inactive_config(self):
         out = self.root / "snapshot"

@@ -6,7 +6,7 @@ from pathlib import Path
 import shutil
 import sys
 
-from . import clients, host_broker, pairing
+from . import clients, host_broker, pairing, user_service
 from .contracts import SourceError
 from .store import SourceStore
 
@@ -38,14 +38,28 @@ class HostPanel:
         import tkinter as tk
         from tkinter import ttk
         self.owner, self.home = owner, owner.home
-        self.broker = None
+        self.service = {}
         self.rows = {}
         self.tab = tab = ttk.Frame(owner.book, padding=14)
         owner.book.add(tab, text="  宿主与动态授权  ")
         bar = ttk.Frame(tab)
         bar.pack(fill="x")
         self.status = tk.StringVar(value="尚未连接")
-        ttk.Label(bar, textvariable=self.status, style="Muted.TLabel").pack(side="right")
+        limits = ttk.Frame(bar)
+        limits.pack(side="right")
+        ttk.Label(limits, text="并发上限", style="Muted.TLabel").pack(side="left", padx=6)
+        self.capacity = tk.StringVar(value=str(user_service.DEFAULT_LIMIT))
+        self.capacity_box = ttk.Combobox(limits, textvariable=self.capacity, width=5,
+                                         values=[4, 8, 16, 32, 64, 128, 256], state="readonly")
+        self.capacity_box.pack(side="left")
+        service_bar = ttk.Frame(tab, style="Card.TFrame", padding=(10, 6))
+        service_bar.pack(fill="x", pady=(9, 3))
+        ttk.Label(service_bar, textvariable=self.status, style="Card.TLabel").pack(side="left", padx=4)
+        controls = ttk.Frame(service_bar, style="Card.TFrame")
+        controls.pack(side="right")
+        self.login_button = owner.button(controls, "登录自启", lambda: self.control("enable"))
+        self.power_button = owner.button(controls, "启动", self.power)
+        self.remove_button = owner.button(controls, "移除服务", lambda: self.control("disable"))
         owner.button(bar, "＋ 连接宿主", self.create, "Primary.TButton")
         owner.button(bar, "刷新", owner.refresh)
         self.tree = owner.table(tab, ("宿主", "项目", "知识域", "只读文档", "最近使用", "无操作到期", "状态"), 6)
@@ -75,31 +89,59 @@ class HostPanel:
             owner.button(actions, "撤销", self.revoke, "Danger.TButton")]
         self.hint = tk.StringVar()
         ttk.Label(tab, textvariable=self.hint, style="Muted.TLabel", wraplength=830).pack(anchor="w", pady=9)
-        owner.root.bind("<Destroy>", self.close, add="+")
-
-    def close(self, event):
-        if event.widget == self.owner.root and self.broker:
-            self.broker.close()
-            self.broker = None
 
     def run(self, action, **values):
         return pairing.command(self.home, Namespace(action=action, **values))
 
-    def start(self):
-        if not self.broker:
-            self.broker = host_broker.Broker(self.home).start()
-        self.status.set("● 本机代理运行中   ·   可最小化窗口，关闭后断开")
+    def power(self):
+        self.control("stop" if self.service.get("running") else "start")
+
+    def control(self, action):
+        prompts = {
+            "enable": "在当前账户登录时自动启动本库的授权代理？关闭窗口后继续运行。",
+            "start": "启动本库的后台代理？关闭窗口后继续运行，不改变登录自启设置。",
+            "stop": "停止本库的后台代理并断开所有宿主？登录自启设置保持不变。",
+            "disable": "停止并移除本库的用户服务？已配对的授权保留，可单独撤销。",
+        }
+        if self.confirm("本机授权服务", prompts[action]):
+            capacity = int(self.capacity.get()) if action in ("start","enable") else None
+            user_service.manage(self.home, action, capacity)
+            self.owner.refresh()
+
+    def service_status(self):
+        try:
+            state = self.service = user_service.manage(self.home, "status")
+        except SourceError:
+            self.service = {}
+            self.status.set("无法确认服务状态 · 请检查用户服务管理器")
+            for btn in (self.login_button, self.power_button, self.remove_button):
+                btn.configure(state="disabled")
+            return
+        managed, live, login = state["installed"], state["running"], state["autostart"]
+        external = live and not managed
+        if managed:
+            self.capacity.set(str(state["capacity"]))
+        self.capacity_box.configure(state="disabled" if managed or external else "readonly")
+        self.power_button.configure(text="停止" if live else "启动",
+                                    state="disabled" if external else "normal")
+        self.login_button.configure(text="已开启自启" if login else "开启登录自启",
+                                    state="disabled" if login or external else "normal")
+        self.remove_button.configure(state="normal" if managed else "disabled")
+        if external:
+            self.status.set("外部代理正在运行 · 请从原终端管理")
+        elif managed:
+            mode = "后台运行中" if live else "已停止"
+            startup = "登录自启" if login else "手动启动"
+            self.status.set(f"本机服务   ·   {mode}   ·   {startup}   ·   关闭窗口不影响运行")
+        else:
+            self.status.set("本机服务未启用   ·   仅用于验证宿主的动态授权")
 
     def refresh(self):
         prev = self.tree.selection()
         rows = self.run("pairs")["pairs"]
         self.rows = {r["id"]:r for r in rows}
         self.tree.delete(*self.tree.get_children())
-        if any(r["host"] and r["state"] == "active" for r in rows):
-            try:
-                self.start()
-            except (OSError, SourceError):
-                self.status.set("本窗口未启动代理 · 检查其他实例或本机依赖")
+        self.service_status()
         for r in sorted(rows, key=lambda x: (x["state"] != "active", -x["last_used"])):
             self.tree.insert("", "end", iid=r["id"], tags=(r["state"],), values=(
                 ("↳ " if r["parent"] else "") + r["agent"], r["project"], r["domain"],
@@ -332,6 +374,13 @@ class HostPanel:
         populate()
         foot = ttk.Frame(top)
         foot.grid(row=row+2, column=0, columnspan=3, sticky="ew", pady=(12,0))
+        if not current:
+            autostart = tk.BooleanVar(top, value=self.service.get("autostart", False)
+                                      or not self.service.get("installed"))
+            if not self.service.get("running") or self.service.get("installed"):
+                ttk.Checkbutton(foot, text="登录时启动，关闭窗口后保持运行", variable=autostart,
+                                state="disabled" if self.service.get("autostart") else "normal").pack(side="right")
+
         def submit():
             remember()
             docs = sorted(chosen)
@@ -363,12 +412,22 @@ class HostPanel:
                 text = (f'{target.get()} · {domain.get()} · {values["days"]} 天\n'
                         + values["host_exe"] + "\n" + (values["host_script"] or "")
                         + "\n只读：" + ", ".join(docs) + "\n" + policy + "\n仅批准可信程序。")
+                external = self.service.get("running") and not self.service.get("installed")
+                if not external:
+                    text += ("\n启用当前账户的登录自启服务。" if autostart.get()
+                             else "\n启动后台服务，不新增登录触发器。")
                 if not self.confirm("确认程序和范围", text):
                     return
-                self.start()
                 result = self.run("pair", **values, doc=docs, expected_host=spec,
                                   expected_target=dest)
                 key = result["id"]
+                if not external:
+                    try:
+                        user_service.manage(self.home, "enable" if autostart.get() else "start",
+                                            int(self.capacity.get()))
+                    except SourceError:
+                        self.run("unpair", id=key)
+                        raise
             top.destroy()
             self.finish(key, "已保存。可注册到 Codex 或复制配置，重连后生效。")
         self.owner.button(foot, "核对并保存", submit, "Primary.TButton")

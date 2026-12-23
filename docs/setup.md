@@ -10,7 +10,21 @@
 
 Open `warpbeam --home LIB gui` and choose the first tab. On Windows install this branch with `python -m pip install ".[desktop]"` for pywin32 and psutil. The published v0.2.0 wheel predates this feature. Use a separate library on each operating system.
 
-Select the executable launching MCP and up to 128 document IDs. For Node, also select the absolute entry script. Check the program paths before granting access. Register Codex or copy the generated configuration. Keep the window running or run `warpbeam --home LIB broker` in a separate owner terminal. Use only one broker per library.
+Select the executable launching MCP and up to 128 document IDs. For Node, also select the absolute entry script. Check the program paths before granting access. Register Codex or copy the generated configuration. Confirm login startup during pairing or enable it later on the host tab. The broker runs independently after the window closes. Existing pairings do not silently opt in.
+
+### Per-user service
+
+Windows uses Task Scheduler with the current user's interactive token. Linux uses systemd --user. On WSL the Linux user manager must start. Windows sign-in alone does not launch the distribution. Stopping WSL stops the broker.
+
+```sh
+warpbeam --home LIB service enable --capacity 32
+warpbeam --home LIB service status
+warpbeam --home LIB service restart
+```
+
+Use `start` to run without adding a login trigger. Use `stop` to preserve the trigger or `disable` to remove the service. Neither action revokes grants. Configure 1–256 sessions per library at installation, default 32. Remove and re-enable to change capacity. Keep the trusted Python installation and library in stable locations. Disable before moving them. Conflicting service definitions require manual review.
+
+An owner can pass `--enable-service` to `agent setup NAME`. The existing profile remains a fixed grant and survives independent service setup failure. A separate pairing still requires consent. If the platform supervisor is unavailable, run `warpbeam --home LIB broker` in a separate owner terminal.
 
 Replace CODEX_EXE, NODE_EXE and DSH_JS with absolute paths. Omit the final three options to disable delegation.
 

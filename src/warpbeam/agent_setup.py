@@ -27,6 +27,8 @@ def configure(commands):
     setup.add_argument("name")
     setup.add_argument("--domain",default="papers")
     setup.add_argument("--role",choices=("reader","reviewer","imports","library"),default="reader")
+    setup.add_argument("--enable-service", action="store_true",
+                       help="start a user login service for verified pairs, independent of this profile")
     setup.add_argument("--restore")
     setup.add_argument("--folder")
     setup.add_argument("--backups")
@@ -95,7 +97,15 @@ def dispatch(home, args):
         return pairing.command(home, args)
     if args.action in ("setup","health","prune-profiles"):
         from . import lifecycle
-        return lifecycle.run(home,args)
+        result = lifecycle.run(home,args)
+        if getattr(args, "enable_service", False):
+            from .user_service import manage
+            try:
+                result["service"] = manage(home, "enable")
+            except SourceError as exc:
+                # Setup has committed. Preserve the profile and report the independent failure.
+                result["service"] = {"error": str(exc)}
+        return result
     if args.action == "guide":
         return dict(schema="agent-guide/1", prefix=["warpbeam","--home","ABSOLUTE_LIBRARY"],
                     setup="agent setup NAME --domain papers --role reader|reviewer|imports|library [--restore BACKUP] [--codex-config PATH]",

@@ -26,6 +26,12 @@ Verified readers use a local owner broker. Linux uses Unix socket peer credentia
 
 This is a local launcher check. It does not authenticate the human, an individual workspace, every imported dependency or a particular model. It cannot defend against a compromised host, arbitrary code with the owner's privileges, process manipulation, or a malicious program running within a trusted launcher. Use separate OS accounts or a sandbox for untrusted agents. The legacy `--trust-local` mode trusts the whole local account. The broker has no remote HTTP interface.
 
+## Local login service
+
+The owner explicitly installs one broker for each library. The Windows task runs at limited privilege using an interactive token. The Linux user unit sets NoNewPrivileges, a private umask and AF_UNIX only. Command arguments are separate from the executable. The launcher uses isolated Python, no shell, fixed module names and a library path check. Never install a login service from an interpreter, package directory or library writable by an untrusted party. A compromised owner account can replace its own programs or services.
+
+Service administration is available only in the local owner CLI and panel. The broker only accepts a bounded health probe and the existing verified MCP protocol. It provides no generic process launcher, registration command or remote control listener. Capacity controls concurrent sessions, not CPU, RAM, query cost or malicious local denial of service. A document or model output cannot authorize a new login service through MCP. Keep the owner shell outside the agent sandbox.
+
 ## Supported versions
 
 For the current WarpBeam release (`v0.2.0`), include the installed version and Git commit in reports. Historical release notes describe earlier builds.

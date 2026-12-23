@@ -137,7 +137,13 @@ def parser():
     bridge = commands.add_parser("bridge", help="stdio adapter for a verified host")
     bridge.add_argument("channel")
     bridge.add_argument("binding")
-    commands.add_parser("broker", help="serve verified local hosts until interrupted")
+    from .user_service import ACTIONS, DEFAULT_LIMIT
+    service = commands.add_parser("service", help="control the current user's local reader broker")
+    service.add_argument("action", choices=ACTIONS)
+    service.add_argument("--capacity", type=int, help="maximum simultaneous sessions at installation (1–256)")
+    broker = commands.add_parser("broker", help="serve verified local hosts until interrupted")
+    broker.add_argument("--capacity", type=int, default=DEFAULT_LIMIT)
+    broker.add_argument("--library-id", help=argparse.SUPPRESS)
     commands.add_parser("gui", help="configure parsers, clients and permissions")
     mcp = commands.add_parser("mcp", help="run an MCP tools server on stdio")
     mcp.add_argument("--discovery", action="store_true", help="offer discovery/1 to reader grants")
@@ -157,6 +163,8 @@ def run(args):
     if args.command == "agent":
         from . import agent_setup
         result = agent_setup.dispatch(home,args)
+        if getattr(args, "enable_service", False) and "error" in result["service"]:
+            return result, 3
         return result, 3 if args.action=="health" and not result["ok"] else 0
     if args.command == "history":
         from . import history
@@ -264,11 +272,20 @@ def run(args):
             print("WarpBeam: verified host unavailable", file=sys.stderr)
             return None, 6
         return None, 0
+    if args.command == "service":
+        from .user_service import manage
+        return manage(home, args.action, args.capacity), 0
     if args.command == "broker":
-        from .host_broker import Broker
-        broker = Broker(home).start()
+        from .host_broker import Broker, channel
+        from .user_service import limit
+        if args.library_id and (args.library_id != channel(home)
+                                or not (home/"sources.sqlite").is_file()
+                                or (home/"sources.sqlite").is_symlink()):
+            raise SourceError("service_conflict")
+        broker = Broker(home, limit(args.capacity)).start()
         try:
             broker.closed.wait()
+            raise SourceError("service_listener_failed")
         except KeyboardInterrupt:
             pass
         finally:

@@ -30,6 +30,13 @@ PALETTE = {
 }
 
 ERROR_GUIDANCE = {
+    "service_conflict": "系统服务定义与当前安装不符。为保护已有配置，已停止操作。请从原安装检查服务。",
+    "service_manager_error": "无法访问用户服务。请检查 Windows 任务计划程序或 Linux 用户级 systemd。",
+    "capacity_changed": "并发上限已变更。请先刷新；调整上限需要移除服务后重新启用。",
+    "service_timeout": "代理未按时响应。请刷新检查状态，再检查系统服务日志。",
+    "unsafe_service_path": "安装或数据库路径包含不安全的字符，或配置目录权限不符合要求。",
+    "invalid_capacity": "并发上限应为 1 到 256 之间的整数。",
+    "service_interpreter": "此环境缺少后台 Python 解释器。请从完整的安装环境启动。",
     "invalid_host": "请选择可信的宿主可执行文件。委派目标需与宿主不同。",
     "host_required": "请选择实际启动 MCP 的程序。脚本启动器请指定解释器和入口脚本。",
     "host_script_required": "请同时选择 Node 程序和实际的入口脚本。",

@@ -11,9 +11,24 @@
 用包含本改动的安装版本执行 `warpbeam --home LIB gui`，进入「宿主与动态授权」。Windows 在源码目录执行 `python -m pip install ".[desktop]"`。已发布的 v0.2.0 轮包还没有这个入口。见[桌面配置与连接](guides/desktop.md)。
 
 1. 点击「连接宿主」，核对实际启动 MCP 的程序，选择项目标识、知识域和文档。使用 Node 的 DSH 必须同时选择 node 和入口脚本。转授默认关闭。确需转授时再核对接收程序与脚本。
-2. 确认后选择「注册到 Codex」或「复制配置」。重载宿主。保持窗口运行，可最小化。没有桌面时在所有者终端单独运行 `warpbeam --home LIB broker`。同一库只运行一个代理。
+2. 确认后选择「注册到 Codex」或「复制配置」。重载宿主。首次配对时核对「登录时启动」。确认后代理独立运行，关闭窗口不影响访问。已有配对可在面板点「开启登录自启」。未勾选时只启动本次后台服务。
 3. 只读范围限定为 1–128 个文档 ID，涵盖这些文档的新版本。配对最长 30 天，连续 7 天未使用需重新配对。十分钟短期凭据按需换发。暂停和修改范围都会中止现有访问并撤销子授权。恢复后请重连。撤销配对后请一并移除宿主端的旧配置。
 4. 授权过的主宿主可调用 `library_grant_reader` 向指定接收程序转授单篇只读权限，最长 15 分钟。使用 `agent dsh-patch PROFILE` 导出临时子配置。任务结束调用 `library_revoke_reader`。接收方不能继续转授或扩大范围。
+
+### 管理后台代理
+
+Windows 需要安装 desktop 可选依赖，使用当前账户的任务计划程序。WSL 需要可用的用户级 systemd，先运行 `systemctl --user is-system-running` 检查环境。自启发生在对应 Linux 用户管理器启动时；仅登录 Windows 不保证唤起 WSL，关闭发行版后服务也会停止。请将虚拟环境、程序和库保存在受信的稳定路径，不要在临时目录长期部署。
+
+```sh
+warpbeam --home LIB service enable --capacity 32
+warpbeam --home LIB service status
+warpbeam --home LIB service restart
+```
+
+- `enable` 先启动并检查健康状态，再允许登录时启动。`start` 仅启动，不新增登录触发器。`stop` 停止本次运行，保留自启设置。`disable` 停止并移除服务，保留配对和资料。要撤销权限，请单独解除配对。
+- 容量按资料库独立配置，默认 32，范围 1–256。满载时拒绝新增会话，管理检查另有保留名额。调整上限需先移除服务再重新启用，现有连接会中断。
+- 初次部署可给 `agent setup NAME` 添加 `--enable-service`。它保留原有固定授权语义，动态配对仍需单独确认。若返回 service.error，已完成的客户端配置仍保留。
+- 管理器不可用时可在单独终端手动执行 `warpbeam --home LIB broker`。迁移库或更换 Python 环境前，请先从原环境停用旧服务。系统中同名配置不匹配时拒绝接管。
 
 命令行示例中的 CODEX_EXE、NODE_EXE 和 DSH_JS 是本机程序及入口脚本的绝对路径。无需转授时去掉最后三个选项。
 

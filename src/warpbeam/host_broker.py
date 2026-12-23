@@ -56,7 +56,7 @@ def _peer(conn):
         # Windows venv redirects through its own python.exe. Only accept the
         # exact local redirector and the isolated WarpBeam bridge command.
         if (parent and sys.prefix != sys.base_prefix
-                and Path(parent.exe()) == Path(sys.executable)
+                and Path(parent.exe()) == Path(sys.executable).with_name("python.exe")
                 and parent.username() == user
                 and parent.cmdline()[1:5] == ["-I", "-m", "warpbeam.cli", "bridge"]
                 and proc.cmdline()[1:] == parent.cmdline()[1:]):
@@ -110,7 +110,20 @@ def _address(name):
 
 
 def command(home, key):
-    return [sys.executable, "-I", "-m", "warpbeam.cli", "bridge", channel(home), key]
+    exe = Path(sys.executable)
+    if os.name == "nt":
+        exe = exe.with_name("python.exe")
+    return [str(exe), "-I", "-m", "warpbeam.cli", "bridge", channel(home), key]
+
+
+def responsive(name):
+    """A data-free readiness request. There are no IPC lifecycle commands."""
+    try:
+        with Client(_address(name)) as conn:
+            conn.send_bytes(b"?health")
+            return conn.poll(.5) and conn.recv_bytes(8) == b"ready"
+    except (EOFError, OSError, ValueError):
+        return False
 
 
 def bridge(name, key):
@@ -137,11 +150,13 @@ def bridge(name, key):
 
 
 class Broker:
-    def __init__(self, home):
+    def __init__(self, home, capacity=32):
         self.home = home.resolve()
         self.address = _address(channel(home))
         self.closed = threading.Event()
-        self.slots = threading.BoundedSemaphore(32)
+        self.slots = threading.BoundedSemaphore(capacity + 8)
+        self.sessions = threading.BoundedSemaphore(capacity)
+        self.instance = None
         self.listener = None
 
     def start(self):
@@ -149,12 +164,25 @@ class Broker:
             return self
         if os.name == "nt":
             try:
-                import win32pipe, psutil
+                import win32pipe, psutil, win32event, win32api
+                self.instance = win32event.CreateMutex(None, False, "Local\\WarpBeam-" + channel(self.home))
+                if win32api.GetLastError() == 183:
+                    self.instance.Close()
+                    self.instance = None
+                    raise SourceError("broker_running")
             except ImportError:
                 raise SourceError("broker_dependencies") from None
         elif not sys.platform.startswith("linux"):
             raise SourceError("broker_dependencies")
-        elif os.path.lexists(self.address):
+        else:
+            lock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            try:
+                lock.bind("\0warpbeam-" + str(os.getuid()) + "-" + channel(self.home))
+            except OSError:
+                lock.close()
+                raise SourceError("broker_running") from None
+            self.instance = lock
+        if os.name != "nt" and os.path.lexists(self.address):
             if not stat.S_ISSOCK(os.lstat(self.address).st_mode):
                 raise SourceError("unsafe_credential_store")
             try:
@@ -171,6 +199,7 @@ class Broker:
             try:
                 conn = self.listener.accept()
             except (OSError, ValueError):
+                self.closed.set()
                 return
             if self.closed.is_set() or not self.slots.acquire(False):
                 conn.close()
@@ -186,16 +215,27 @@ class Broker:
             except OSError:
                 pass
             self.listener.close()
+        if self.instance is not None:
+            self.instance.Close() if os.name == "nt" else self.instance.close()
+            self.instance = None
 
     def _serve(self, conn):
         from .mcp import Session, error
         from .pairing import Reader
         from .service import Service, decode, MAX_FRAME
         reader = None
+        admitted = False
         try:
             if not conn.poll(5):
                 return
-            key = conn.recv_bytes(32).decode("ascii")
+            raw_key = conn.recv_bytes(32)
+            if raw_key == b"?health":
+                conn.send_bytes(b"ready")
+                return
+            admitted = self.sessions.acquire(False)
+            if not admitted:
+                return
+            key = raw_key.decode("ascii")
             clients.server_name(key)
             with SourceStore(self.home, readonly=True).connect() as db:
                 row = db.execute("SELECT host FROM host_bindings WHERE id=?", (key,)).fetchone()
@@ -230,5 +270,7 @@ class Broker:
         finally:
             conn.close()
             self.slots.release()
+            if admitted:
+                self.sessions.release()
             if reader:
                 reader.close()
