@@ -6,24 +6,25 @@
 
 [Overview](../README.md) · [简体中文](setup.zh-CN.md)
 
-## Optional local reader pairing (development version)
+## Verified host pairing (development branch)
 
-The published 0.2.0 wheel predates this feature. Use an installation built from this source. From a trusted owner terminal, replace LIB, the project label and document IDs with your own values.
+Open `warpbeam --home LIB gui` and choose the first tab. On Windows install this branch with `python -m pip install ".[desktop]"` for pywin32 and psutil. The published v0.2.0 wheel predates this feature. Use a separate library on each operating system.
+
+Select the executable launching MCP and up to 128 document IDs. For Node, also select the absolute entry script. Check the program paths before granting access. Register Codex or copy the generated configuration. Keep the window running or run `warpbeam --home LIB broker` in a separate owner terminal. Use only one broker per library.
+
+Replace CODEX_EXE, NODE_EXE and DSH_JS with absolute paths. Omit the final three options to disable delegation.
 
 ```sh
-warpbeam --home LIB agent pair Codex --project lab --domain papers --doc A --doc B --days 30 --delegate-to DSH
+warpbeam --home LIB agent pair Codex --project lab --domain papers --doc A --doc B --host-exe CODEX_EXE --delegate-to DSH --delegate-exe NODE_EXE --delegate-script DSH_JS
 warpbeam --home LIB agent pairs
 warpbeam --home LIB agent pair-config ID --target Codex
 ```
 
-Use the returned id for ID. Configure a trusted launcher once with the stdio entry, or merge the returned toml field into Codex. Use `--target DSH` for a DSH patch. These commands leave existing host settings intact. Keep secrets out of chat.
+The grant covers new revisions of the selected IDs for up to 30 days with a seven-day idle limit. Ten-minute leases renew on demand. A preapproved `library_grant_reader` handoff allows one document for up to 900 seconds. Generate a DSH patch with `agent dsh-patch PROFILE`. Children cannot delegate. Close a task with `library_revoke_reader`.
 
-- Pairing covers 1–128 selected IDs, including later revisions. Other documents stay excluded. The maximum lifetime is 30 days with a seven-day idle limit. An active stdio process renews its ten-minute lease on demand during the final two minutes. Startup, tool listing and ping do not extend idle time.
-- Omit `--delegate-to DSH` to disable handoff. With this option Codex can call `library_grant_reader` for a single selected document for up to 900 seconds. Deliver the resulting `agent dsh-patch PROFILE` launch through a trusted channel. End the task with `library_revoke_reader`. Child readers cannot delegate.
-- Preview a full replacement with `agent rescope ID --doc A --doc C`. Check the differences and append `--confirm DIGEST` to the same command. A stale preview requires a new review. Changes leave the original expiry intact.
-- Use `agent pause ID`, `agent resume ID` or `agent unpair ID`. Pause and scope changes invalidate existing connections and children. Reconnect after resume. Retry unpair from the original owner account if cleanup_pending is set. Snapshots exclude pairing records.
+Preview the replacement list with `agent rescope ID --doc A --doc C`, then append `--confirm DIGEST`. Use `agent pause ID`, `agent resume ID` and `agent unpair ID`. Pause or rescope invalidates current sessions and children. Reconnect after resume. Remove obsolete host configuration separately. If cleanup_pending is set, retry unpair as the original owner.
 
-**Trust boundary.** Windows requires win32cred from pywin32. POSIX stores a plaintext pairing secret under the owner's `~/.warpbeam-pairs` (0700 directory, 0600 files). Protect the account and backups. Host, project and recipient names are labels. A process with the same unrestricted OS account can exercise owner authority. Isolate untrusted agents from the launcher, secret store, library and CLI. Pairing grants no management, outbound upload, spending or review rights. Existing fixed-duration profiles keep their original behavior.
+See [security boundaries](../SECURITY.md). Re-pair after program updates. Existing unverified bindings require explicit replacement. The compatibility flag `--trust-local` omits process verification and requires a fully trusted environment.
 
 ## Agent deployment
 

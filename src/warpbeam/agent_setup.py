@@ -121,6 +121,13 @@ def dispatch(home, args):
     if args.action=="connect" and args.delegate_readers and not args.manage_library:
         raise SourceError("invalid_grant")
     if args.action == "dsh-patch":
+        with SourceStore(home, readonly=True).connect() as db:
+            bound = (db.execute("SELECT 1 FROM sqlite_master WHERE name='host_bindings'").fetchone()
+                     and db.execute("SELECT 1 FROM host_bindings WHERE id=?", (args.id,)).fetchone())
+        if bound:
+            from . import pairing
+            from argparse import Namespace
+            return pairing.command(home, Namespace(action="pair-config", id=args.id, target="DSH"))
         spec = inspect_reader(home,args.id)["stdio"]
         return [dict(insert=[dict(id="warpbeam-stdio",name="@deepseek-ai/dsh-mcp-client",
                                   config=dict(transport="stdio",serverName="warpbeam",failOnStartupError=True,**spec))])]

@@ -37,7 +37,7 @@ class Pairing(unittest.TestCase):
         wb = WarpBeam(self.home)
         wb.ingest_text("lab", "a", 1, "Auroracell measurement.")
         wb.ingest_text("lab", "b", 1, "Hiddenlamp private.")
-        self.args = ("pair", "Codex", "--domain", "lab", "--project", "demo", "--doc", "a")
+        self.args = ("pair", "Codex", "--trust-local", "--domain", "lab", "--project", "demo", "--doc", "a")
         self.result = self.agent(*self.args, "--delegate-to", "DSH")
         self.key = self.result["id"]
         self.svc = Service(self.home, pool=True)

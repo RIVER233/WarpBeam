@@ -134,6 +134,10 @@ def parser():
     read.add_argument("--limit", type=int, default=5)
     commands.add_parser("describe", help="describe the read interface")
     commands.add_parser("explore", help="probe unsupported graph traversal")
+    bridge = commands.add_parser("bridge", help="stdio adapter for a verified host")
+    bridge.add_argument("channel")
+    bridge.add_argument("binding")
+    commands.add_parser("broker", help="serve verified local hosts until interrupted")
     commands.add_parser("gui", help="configure parsers, clients and permissions")
     mcp = commands.add_parser("mcp", help="run an MCP tools server on stdio")
     mcp.add_argument("--discovery", action="store_true", help="offer discovery/1 to reader grants")
@@ -252,6 +256,24 @@ def run(args):
         params = {k: getattr(args, k) for k in fields if getattr(args, k) is not None}
         body, _, code = Service(home, args.trace).call(args.command, params)
         return body, code
+    if args.command == "bridge":
+        from .host_broker import bridge
+        try:
+            bridge(args.channel, args.binding)
+        except (OSError, EOFError, SourceError):
+            print("WarpBeam: verified host unavailable", file=sys.stderr)
+            return None, 6
+        return None, 0
+    if args.command == "broker":
+        from .host_broker import Broker
+        broker = Broker(home).start()
+        try:
+            broker.closed.wait()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            broker.close()
+        return None, 0
     if args.command == "gui":
         from .panel import launch
         launch(home.resolve())

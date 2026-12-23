@@ -108,6 +108,19 @@ def dispatch(home,token,key,domain,name,args):
         grant=access.issue_locked(db,agent,domain,"reader",[],expires,[doc],False)
         child=grant["id"]
         db.execute("INSERT INTO reader_delegations VALUES(?,?,?)",(child,key,now))
+        if paired:
+            route = db.execute("SELECT recipient FROM host_bindings WHERE id=?", (key,)).fetchone()
+            if route:
+                if not route[0]:
+                    raise SourceError("denied")
+                from . import host_broker
+                db.execute("""INSERT INTO reader_pairs(id,project,home,proof,last_used)
+                              SELECT ?,project,home,proof,? FROM reader_pairs WHERE id=?""",
+                           (child, now, key))
+                db.execute("INSERT INTO host_bindings VALUES(?,?,NULL,?)", (child,route[0],key))
+                exe,*argv=host_broker.command(home,child)
+                return dict(profile=child,agent=agent,domain=domain,doc=doc,expires=expires,
+                            stdio=dict(command=exe,args=argv))
     if paired:
         try:
             (home / "profiles").mkdir(mode=0o700, exist_ok=True)

@@ -20,10 +20,11 @@ Only trusted profiles with explicit `--role reviewer` may decide another agentâ€
 
 ## Desktop profiles
 
-The [desktop panel](docs/guides/desktop.md) stores plaintext launch credentials inside
-the private home. Protect this directory and backups with owner-only filesystem
-permissions. A client with owner shell access can run privileged commands.
-Grant IDs in snippets identify local launch profiles. They are not bearer tokens.
+The [desktop panel](docs/guides/desktop.md) separates fixed profiles and renewable readers. Fixed launch profiles can hold plaintext secrets inside the library. Protect the owner account, its library and backups.
+
+Verified readers use a local owner broker. Linux uses Unix socket peer credentials. Windows uses the named pipe client PID. The broker checks the OS user, direct launcher process and approved executable path and SHA-256 at connection time. Node entry scripts also require an exact path and digest. The Windows Python virtual environment redirector is accepted only for the matching isolated bridge invocation. Each active connection is tied to the observed process lifetime. Updated binaries or scripts require new approval on reconnect. Owner secrets use Windows Credential Manager or owner-only POSIX files in `~/.warpbeam-pairs`. Keep the owner terminal and these secrets inaccessible to untrusted code.
+
+This is a local launcher check. It does not authenticate the human, an individual workspace, every imported dependency or a particular model. It cannot defend against a compromised host, arbitrary code with the owner's privileges, process manipulation, or a malicious program running within a trusted launcher. Use separate OS accounts or a sandbox for untrusted agents. The legacy `--trust-local` mode trusts the whole local account. The broker has no remote HTTP interface.
 
 ## Supported versions
 

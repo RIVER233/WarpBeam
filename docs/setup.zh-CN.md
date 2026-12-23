@@ -6,24 +6,26 @@
 
 [返回首页](../README.zh-CN.md) · [English](setup.md)
 
-## 可选的本机只读配对（开发版）
+## 宿主与动态授权（开发分支）
 
-已发布的 0.2.0 轮包不含此命令。使用包含本改动的安装版本。在可信的所有者终端执行，先将库路径、项目名和文档 ID 替换为自己的值。日常固定时长的 `agent connect` 和 `agent setup` 不变。
+用包含本改动的安装版本执行 `warpbeam --home LIB gui`，进入「宿主与动态授权」。Windows 在源码目录执行 `python -m pip install ".[desktop]"`。已发布的 v0.2.0 轮包还没有这个入口。见[桌面配置与连接](guides/desktop.md)。
+
+1. 点击「连接宿主」，核对实际启动 MCP 的程序，选择项目标识、知识域和文档。使用 Node 的 DSH 必须同时选择 node 和入口脚本。转授默认关闭。确需转授时再核对接收程序与脚本。
+2. 确认后选择「注册到 Codex」或「复制配置」。重载宿主。保持窗口运行，可最小化。没有桌面时在所有者终端单独运行 `warpbeam --home LIB broker`。同一库只运行一个代理。
+3. 只读范围限定为 1–128 个文档 ID，涵盖这些文档的新版本。配对最长 30 天，连续 7 天未使用需重新配对。十分钟短期凭据按需换发。暂停和修改范围都会中止现有访问并撤销子授权。恢复后请重连。撤销配对后请一并移除宿主端的旧配置。
+4. 授权过的主宿主可调用 `library_grant_reader` 向指定接收程序转授单篇只读权限，最长 15 分钟。使用 `agent dsh-patch PROFILE` 导出临时子配置。任务结束调用 `library_revoke_reader`。接收方不能继续转授或扩大范围。
+
+命令行示例中的 CODEX_EXE、NODE_EXE 和 DSH_JS 是本机程序及入口脚本的绝对路径。无需转授时去掉最后三个选项。
 
 ```sh
-warpbeam --home LIB agent pair Codex --project lab --domain papers --doc A --doc B --days 30 --delegate-to DSH
+warpbeam --home LIB agent pair Codex --project lab --domain papers --doc A --doc B --host-exe CODEX_EXE --delegate-to DSH --delegate-exe NODE_EXE --delegate-script DSH_JS
 warpbeam --home LIB agent pairs
 warpbeam --home LIB agent pair-config ID --target Codex
 ```
 
-将 ID 替换成配对返回的 id。第一次将返回的 stdio 启动参数交给可信宿主，或将 pair-config 返回的 toml 字段合并到 Codex 配置。DSH 自己作为配对方时使用 `--target DSH` 获取补丁。命令不改写宿主配置。不要将凭据粘入对话。
+以 `agent rescope ID --doc A --doc C` 预览完整替换，确认后追加 `--confirm DIGEST`。另有 `agent pause ID`、`agent resume ID`、`agent unpair ID`。如显示 cleanup_pending，请在原账户重试解除。备份不继承配对。
 
-- 只允许清单中的 1–128 个文档 ID，涵盖这些 ID 的新版，不自动包含其他文档。配对最长 30 天，连续 7 天无实际使用需重新配对。进程内凭据最长 10 分钟，有请求且剩余不超过 2 分钟时换发。仅启动、列工具或 ping 不延长空闲期限。
-- 不需要转授时去掉 `--delegate-to DSH`。开启后可让 Codex 用 `library_grant_reader` 为 DSH 签发单篇、最长 900 秒的一跳只读 profile。用 `agent dsh-patch PROFILE` 导出该临时启动配置，任务完成后调用 `library_revoke_reader`。配置交接须经可信启动器，接收方名称只限制签发标签。
-- 修改清单先运行 `agent rescope ID --doc A --doc C`，核对新增、移除和受影响的会话，再在同一命令后加 `--confirm DIGEST`。清单是完整替换。版次或授权状态改变后重新预览。变更不会延长有效期。
-- 使用 `agent pause ID` 暂停、`agent resume ID` 恢复、`agent unpair ID` 永久解除。暂停或变更清单会撤销子授权和存量连接的访问权限。恢复后重连，原子授权保持失效。若显示 cleanup_pending，请在原所有者环境再次解除以清理本机凭据。备份恢复不继承配对。
-
-**边界**　只适用于可信本机宿主。Windows 需要 pywin32 提供的 win32cred，缺失时拒绝配对。Ubuntu 将配对秘密放在所有者私有的 `~/.warpbeam-pairs` 文件中，目录 0700、文件 0600，属于明文，需保护账户及备份。项目和宿主名称用于管理，不能证明调用进程身份。拥有同一账户任意命令执行能力的进程可能使用这些权限。不可信 Agent 需独立系统账户或沙箱，不能访问启动器、配对目录、库和所有者 CLI。配对不开放管理、上传、付费或审阅能力。
+**信任边界**　Linux 用本机 Unix socket，Windows 用命名管道。代理依据操作系统报告的进程、账户、程序路径和文件摘要核对启动方。更新程序后请重新配对。相同程序的不同项目或不同会话仍属同一程序身份。不要让不可信代理访问所有者终端、数据库、启动器或凭据。Windows 使用系统凭据库，Ubuntu 使用所有者私有的明文文件 `~/.warpbeam-pairs`。旧配对不自动升级，显式 `--trust-local` 仅供完全可信的旧环境使用，跳过程序身份验证。详见[安全边界](../SECURITY.md)。
 
 ## Agent 部署
 

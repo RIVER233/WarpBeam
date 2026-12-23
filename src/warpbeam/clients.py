@@ -210,10 +210,20 @@ def _read_toml_config(cfg):
     return raw, parsed
 
 
-def register(home, key, target, path=None, *, graph=False, binding=None):
-    load(home, key)
+def register(home, key, target, path=None, *, graph=False, binding=None, paired=False):
     name = server_name(binding or key)
-    entry = _entry(home, key, target)
+    if paired:
+        from . import pairing
+        if target != "Codex" or graph or binding != key:
+            raise SourceError("invalid_target")
+        with SourceStore(home, readonly=True).connect() as db:
+            item = next((p for p in pairing._pairs(db) if p["id"] == key), None)
+        if not item or item["state"] != "active":
+            raise SourceError("profile_inactive")
+        entry = item["stdio"]
+    else:
+        load(home, key)
+        entry = _entry(home, key, target)
     if graph:
         entry["args"].append("--graph")
     cfg = _resolve_path(target, path)

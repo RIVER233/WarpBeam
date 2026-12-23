@@ -30,6 +30,16 @@ PALETTE = {
 }
 
 ERROR_GUIDANCE = {
+    "invalid_host": "请选择可信的宿主可执行文件。委派目标需与宿主不同。",
+    "host_required": "请选择实际启动 MCP 的程序。脚本启动器请指定解释器和入口脚本。",
+    "host_script_required": "请同时选择 Node 程序和实际的入口脚本。",
+    "select_documents": "请选取 1 到 128 篇文档。",
+    "credential_unavailable": "无法访问凭据。请核对系统账户和凭据库，Windows 需要 pywin32。",
+    "empty_library": "请先向资料库导入文档，再选择要共享的范围。",
+    "scope_changed": "范围或文档版本已变化，请刷新后重新核对。",
+    "broker_dependencies": "此系统暂不支持本机代理，Windows 需要 pywin32 和 psutil。",
+    "broker_running": "本机代理已启动，请使用原窗口。",
+    "invalid_event": "项目标识限字母、数字、点、下划线和短横线，需以字母或数字开头。",
     "invalid_identity": "名称格式无效：Agent、知识域和文档 ID 仅支持 ASCII 字母、数字及 . _ -（不能含空格或路径字符），长度 1–128。",
     "invalid_grant": "授权参数无效：请确认角色为 reader 或 manager，有效期为 1–1440 分钟，文档 ID 不超过 128 个。",
     "invalid_ttl": "有效期无效：请输入 1–1440 之间的整数（单位：分钟）。",
@@ -100,6 +110,14 @@ class Panel:
         style = ttk.Style(root)
         if "clam" in style.theme_names():
             style.theme_use("clam")
+        if root.tk.call("tk", "windowingsystem") == "win32":
+            from tkinter import font
+            for name in ("TkDefaultFont", "TkTextFont", "TkHeadingFont"):
+                font.nametofont(name).configure(family="Microsoft YaHei UI", size=10)
+        style.configure("TNotebook", borderwidth=0, background=PALETTE["canvas"])
+        style.configure("TNotebook.Tab", padding=(12, 8), borderwidth=0)
+        style.map("TNotebook.Tab", background=[("selected","#d7efeb"),("!selected","#e9eef0")],
+                  foreground=[("selected","#065d58"),("!selected",PALETTE["muted"])])
         style.configure("TFrame", background=PALETTE["canvas"])
         style.configure("Card.TFrame", background=PALETTE["surface"])
         style.configure("TLabel", background=PALETTE["canvas"], foreground=PALETTE["ink"])
@@ -108,8 +126,13 @@ class Panel:
         style.configure("CardMuted.TLabel", background=PALETTE["surface"], foreground=PALETTE["muted"])
         style.configure("Treeview", rowheight=29, background=PALETTE["surface"],
                         fieldbackground=PALETTE["surface"], foreground=PALETTE["ink"])
-        style.configure("Treeview.Heading", padding=(8, 6))
-        style.configure("TButton", padding=(10, 6))
+        style.configure("Treeview", borderwidth=0, rowheight=34)
+        style.map("Treeview", background=[("selected","#daf1ed")], foreground=[("selected","#0b514e")])
+        style.configure("Treeview.Heading", padding=(8, 7), relief="flat", background="#e9eff2",
+                        foreground="#385561", borderwidth=0)
+        style.configure("TButton", padding=(11, 7), relief="flat", background="#e3ecef",
+                        foreground=PALETTE["ink"], borderwidth=0)
+        style.map("TButton", background=[("active","#d0e3e8")],foreground=[("disabled","#778992")])
         style.configure("Primary.TButton", padding=(12, 6),
                         background=PALETTE["accent"], foreground=PALETTE["brand_fg"])
         style.map("Primary.TButton",
@@ -127,7 +150,7 @@ class Panel:
         head_left.pack(side="left", fill="x", expand=True)
         tk.Label(head_left, text="WarpBeam  ·  配置与权限",
                  bg=PALETTE["brand_bg"], fg=PALETTE["brand_fg"],
-                 font=("TkDefaultFont", 15, "bold")).pack(anchor="w")
+                 font=("Microsoft YaHei UI", 15, "bold")).pack(anchor="w")
         tk.Label(head_left, text=f"知识库目录：{home}",
                  bg=PALETTE["brand_bg"], fg=PALETTE["brand_sub"]).pack(anchor="w", pady=(2, 0))
         self.summary_var = tk.StringVar(root, value="有效授权 0 · 待审批 0")
@@ -138,7 +161,9 @@ class Panel:
         self.book.pack(fill="both", expand=True, padx=16, pady=12)
         grants = ttk.Frame(self.book, padding=12)
         review = ttk.Frame(self.book, padding=12)
-        self.book.add(grants, text="  授权与客户端连接  ")
+        from .host_panel import HostPanel
+        self.hosts = HostPanel(self)
+        self.book.add(grants, text="  固定授权  ")
         self.book.add(review, text="  待审批 (0)  ")
         self.review_tab = review
         self._parser_tab()
@@ -383,7 +408,9 @@ class Panel:
             table.delete(*table.get_children())
         self.set_text(self.output, "")
         active_count = 0
-        grant_rows = access.listings(self.home)
+        pairs = self.hosts.refresh()
+        active_count = sum(p["state"]=="active" for p in pairs.values())
+        grant_rows = [g for g in access.listings(self.home) if g["id"] not in pairs]
         for g in grant_rows:
             if g["revoked"]:
                 state, tag = "已撤销", "revoked"

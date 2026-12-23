@@ -14,6 +14,7 @@ authors = [{name = "river233"}]
 dependencies = []
 
 [project.optional-dependencies]
+desktop = ["pywin32>=306; sys_platform == 'win32'", "psutil>=5.9; sys_platform == 'win32'"]
 pdf = ["pypdf==7.0.1"]
 
 [project.urls]

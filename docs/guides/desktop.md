@@ -12,7 +12,7 @@ Windows 客户端使用 Windows Python，WSL 内的 DSH 使用 Linux Python。
 ```powershell
 py -3.12 -m venv "$HOME\.warpbeam-env"
 $python = "$HOME\.warpbeam-env\Scripts\python.exe"
-& $python -m pip install .
+& $python -m pip install ".[desktop]"
 & $python -m warpbeam.cli --home "$HOME\.warpbeam" gui
 ```
 
@@ -26,13 +26,19 @@ python3 -m venv "$HOME/.warpbeam-env"
 "$HOME/.warpbeam-env/bin/warpbeam" --home "$HOME/.warpbeam" gui
 ```
 
+## 宿主与动态授权（开发分支）
+
+在原有「配置与权限」窗口点「连接宿主」，选取程序、项目和文档。默认不允许转授。可按 ID 筛选，单次最多显示 500 条，筛选时保留已勾选项。选好后核对范围，点击「注册到 Codex」或「复制配置」。转授给 DSH 时同时指定实际 node 和入口脚本。启动器有包装脚本时，请核对真正启动 MCP 的程序。
+
+保持面板运行或改用本机 `broker` 命令。更新程序后可点「检查程序」核对，再重新配对。「刷新」会重新读取配对、子授权和到期状态。暂停、修改范围或撤销后，旧连接停止工作。原有固定时长凭据在「固定授权」中管理。详见[授权流程](../setup.zh-CN.md)。
+
 ## 文档解析
 
 在同一 `--home` 下打开 `gui`，选择「文档解析」。支持内置解析、MinerU、Docling Serve 和 Mistral OCR。切换服务后核对地址与模式，按需填写密钥并保存。已有密钥不会回填到输入框。更换地址或服务会清除旧密钥，保存不会上传文件。详见[文件确认与额度](document-quality.md)。
 
 图谱、管理和复核使用 [Agent 配置](library.zh-CN.md)。面板里的 manager 是传统的单次写入申请角色，与 `agent setup --role library` 的整库管理能力不同。
 
-## 连接和验收
+## 固定授权与验收
 
 1. 空库没有可搜索的内容。要使用虚构数据，在首次打开面板前，把最后一条命令的
    `gui` 换成 `demo` 在空目录初始化，然后执行原命令。保留虚拟环境和库的位置。
