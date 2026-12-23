@@ -53,7 +53,7 @@
   <circle cx="810" cy="160" r="107" fill="url(#halo)"/>
   <path d="M745 160Q808 158 810 114Q812 158 875 160Q812 162 810 207Q808 162 745 160" fill="#f0fffb"/>
   <path d="M72 74h28m-14-14v28M72 230h28m-14-14v28" fill="none" stroke="#82e7d2" stroke-width="2"/>
-  <text x="121" y="81" fill="#83decf" font-family="monospace" font-size="19" letter-spacing="4">MCP   /   PYTHON   /   SQLITE</text>
+  <text x="121" y="81" fill="#83decf" font-family="monospace" font-size="19" letter-spacing="4">SQLITE   /   PYTHON   /   MCP</text>
   <text x="69" y="184" font-family="DejaVu Sans,Arial,sans-serif" font-size="76" font-weight="bold" letter-spacing="-5" fill="#f2fff8">Warp<tspan fill="#8df5db">Beam</tspan></text>
   <rect x="120" y="225" width="328" height="8" fill="url(#ticks)"/>
   <circle cx="471" cy="228" r="4" fill="#ffbc73"/>

@@ -1,12 +1,98 @@
 """SQLite FTS5 projection. All operations use the caller's transaction."""
 import hashlib
 import json
+import re
 from itertools import groupby
 
 from . import hybrid
 from .contracts import identity, SourceError
 from .contracts.evidence import Reference, resolution
 from .ingestion import MAX_CHUNKS, chunk_digest, terms
+
+_DOMAIN_TABLE_RE = re.compile(r"^fts_d_[0-9a-f]{16}$")
+
+
+def _domain_table(domain):
+    return "fts_d_" + hashlib.sha256(domain.encode("utf-8")).hexdigest()[:16]
+
+
+def _has_domain_meta(db):
+    return db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='domain_meta'").fetchone() is not None
+
+
+def _ensure_domain_fts(db, domain):
+    db.execute("""CREATE TABLE IF NOT EXISTS domain_meta (
+        domain TEXT PRIMARY KEY, table_name TEXT NOT NULL UNIQUE,
+        generation INTEGER NOT NULL, doc_count INTEGER NOT NULL
+    ) WITHOUT ROWID""")
+    row = db.execute("SELECT table_name FROM domain_meta WHERE domain=?", (domain,)).fetchone()
+    if row and _DOMAIN_TABLE_RE.fullmatch(row[0]):
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (row[0],)).fetchone():
+            return row[0]
+    tbl = _domain_table(domain)
+    db.execute(f"CREATE VIRTUAL TABLE IF NOT EXISTS {tbl} USING fts5(tokens)")
+    # Always purge any residual rows before backfilling so orphaned tables never poison BM25 IDF.
+    db.execute(f"DELETE FROM {tbl}")
+    existing = db.execute("SELECT count(*) FROM indexed WHERE domain=?", (domain,)).fetchone()[0]
+    if existing:
+        db.execute(f"""INSERT INTO {tbl}(rowid, tokens)
+            SELECT p.rowid, p.tokens FROM passages p
+            JOIN heads h ON p.domain=h.source_id AND p.doc_id=h.doc_id AND p.revision=h.revision
+            WHERE p.domain=? AND h.payload IS NOT NULL""", (domain,))
+    db.execute("""INSERT INTO domain_meta VALUES(?,?,1,?)
+        ON CONFLICT(domain) DO UPDATE SET table_name=excluded.table_name,
+        generation=domain_meta.generation+1, doc_count=excluded.doc_count""",
+               (domain, tbl, existing))
+    return tbl
+
+
+def _sync_connection_cache(db):
+    """Invalidate per-connection caches whenever SQLite PRAGMA data_version advances."""
+    dv = db.execute("PRAGMA data_version").fetchone()[0]
+    if getattr(db, "wb_data_version", None) != dv:
+        if hasattr(db, "wb_snapshot_cache"):
+            db.wb_snapshot_cache.clear()
+        if hasattr(db, "wb_domain_fts_cache"):
+            db.wb_domain_fts_cache.clear()
+        if hasattr(db, "wb_scoped_key"):
+            db.wb_scoped_key = None
+        db.wb_data_version = dv
+    return dv
+
+
+def _domain_fts_ready(db, domain):
+    """Return verified per-domain FTS5 table name for unrestricted reads, '' if empty, None to fallback."""
+    if _restricted(db):
+        return None
+    dcache = getattr(db, "wb_domain_fts_cache", None)
+    dv = _sync_connection_cache(db) if dcache is not None else None
+    if dcache is not None and (dv, domain) in dcache:
+        return dcache[(dv, domain)]
+
+    def _finish(result):
+        if dcache is not None:
+            if len(dcache) >= 64:
+                dcache.clear()
+            dcache[(dv, domain)] = result
+        return result
+
+    if not _has_domain_meta(db):
+        return _finish(None)
+    row = db.execute("SELECT table_name, doc_count FROM domain_meta WHERE domain=?", (domain,)).fetchone()
+    actual_docs = db.execute("SELECT count(*) FROM indexed WHERE domain=?", (domain,)).fetchone()[0]
+    if not row:
+        return _finish("" if actual_docs == 0 else None)
+    tbl, count = row
+    # Guard against mixed-version writers or partial corruption: counts must agree with indexed.
+    if count != actual_docs:
+        return _finish(None)
+    if actual_docs == 0:
+        return _finish("")
+    if not _DOMAIN_TABLE_RE.fullmatch(tbl):
+        return _finish(None)
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (tbl,)).fetchone():
+        return _finish(None)
+    return _finish(tbl)
 
 
 def initialized(db):
@@ -45,17 +131,35 @@ def clear_index(db, key):
         return
     head = db.execute("SELECT revision,digest FROM indexed WHERE domain=? AND doc_id=?", key).fetchone()
     bounds = _range(db, key, head[0]) if head else None
+    domain_tbl = None
+    if _has_domain_meta(db):
+        row = db.execute("SELECT table_name FROM domain_meta WHERE domain=?", (key[0],)).fetchone()
+        if row and _DOMAIN_TABLE_RE.fullmatch(row[0]):
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (row[0],)).fetchone():
+                domain_tbl = row[0]
     if bounds and _complete(db, key, *head, bounds):
+        if domain_tbl:
+            rids = [r[0] for r in db.execute(
+                """SELECT rowid FROM passages WHERE rowid BETWEEN ? AND ?
+                   AND domain=? AND doc_id=? AND revision=?""", (*bounds, *key, head[0]))]
+            db.executemany(f"DELETE FROM {domain_tbl} WHERE rowid=?", ((rid,) for rid in rids))
         db.execute("""DELETE FROM passages WHERE rowid BETWEEN ? AND ?
             AND domain=? AND doc_id=? AND revision=?""", (*bounds, *key, head[0]))
     else:
+        if domain_tbl:
+            rids = [r[0] for r in db.execute(
+                "SELECT rowid FROM passages WHERE domain=? AND doc_id=?", key)]
+            db.executemany(f"DELETE FROM {domain_tbl} WHERE rowid=?", ((rid,) for rid in rids))
         db.execute("DELETE FROM passages WHERE domain=? AND doc_id=?", key)
     if _ranges(db):
         db.execute("DELETE FROM passage_ranges WHERE domain=? AND doc_id=?", key)
     for extra_tbl in ("passage_assets", "parsed_documents", "parsed_media", "parsed_media_links", "parse_history"):
         if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (extra_tbl,)).fetchone():
             db.execute(f"DELETE FROM {extra_tbl} WHERE domain=? AND doc_id=?", key)
-    db.execute("DELETE FROM indexed WHERE domain=? AND doc_id=?", key)
+    deleted = db.execute("DELETE FROM indexed WHERE domain=? AND doc_id=?", key).rowcount
+    if domain_tbl:
+        db.execute("UPDATE domain_meta SET generation=generation+1, doc_count=MAX(0, doc_count-?) WHERE domain=?",
+                   (deleted, key[0]))
 
 
 def projection_digest(passages):
@@ -74,11 +178,14 @@ def write_index(db, event, passages):
         domain TEXT, doc_id TEXT, revision INTEGER, first_id INTEGER, last_id INTEGER,
         PRIMARY KEY(domain,doc_id)) WITHOUT ROWID""")
     # Record a range only if SQLite actually assigned consecutive rowids.
+    domain_tbl = _ensure_domain_fts(db, event.source_id)
     first = None
     contiguous = True
     for ordinal, p in enumerate(passages):
+        token_str = " ".join(terms(p.text))
         slot = db.execute("INSERT INTO passages VALUES(?,?,?,?,?,?,?,?)",
-                          (" ".join(terms(p.text)), *key, ordinal, p.chunk_id, p.page, p.text)).lastrowid
+                          (token_str, *key, ordinal, p.chunk_id, p.page, p.text)).lastrowid
+        db.execute(f"INSERT INTO {domain_tbl}(rowid, tokens) VALUES(?,?)", (slot, token_str))
         if ordinal == 0:
             first = slot
         contiguous = contiguous and slot == first + ordinal
@@ -122,6 +229,8 @@ def write_index(db, event, passages):
                 db.execute("INSERT OR REPLACE INTO parsed_media_links VALUES(?,?,?,?,?)", (*key, ordinal, ikey))
     digest = projection_digest(passages)
     db.execute("INSERT INTO indexed VALUES(?,?,?,?)", (*key, digest))
+    db.execute("UPDATE domain_meta SET generation=generation+1, doc_count=doc_count+1 WHERE domain=?",
+               (event.source_id,))
 
 
 def passage_counts(db, domain):
@@ -177,12 +286,30 @@ def _visible_index(db, domain):
 
 
 def snapshot(db, domain=None):
+    cache = getattr(db, "wb_snapshot_cache", None)
+    cache_key = None
+    if cache is not None:
+        # CachedConnection is exclusively opened with ?mode=ro so main cannot mutate locally;
+        # PRAGMA data_version catches every external write (do not key on total_changes, which
+        # increments on TEMP table inserts like temp.permitted).
+        dv = _sync_connection_cache(db)
+        scope_key = getattr(db, "wb_scope_key", None) if _restricted(db) else None
+        if not _restricted(db) or scope_key is not None:
+            cache_key = (dv, domain, scope_key)
+            hit = cache.get(cache_key)
+            if hit is not None:
+                return hit
     digest = hashlib.sha256(b"lexical/1")
     if initialized(db):
         for event, chunks in _visible_index(db, domain):
             digest.update(event.encode())
             digest.update(chunks.encode())
-    return digest.hexdigest()
+    value = digest.hexdigest()
+    if cache is not None and cache_key is not None:
+        if len(cache) >= 64:
+            cache.clear()
+        cache[cache_key] = value
+    return value
 
 
 def _copy_scoped(db, domain):
@@ -258,11 +385,27 @@ def lexical_hits(db, words, domain, limit):
     if domain is None:
         source, rank = "passages p", "passages"
     else:
-        # A WHERE filter alone still uses global BM25 statistics. Rebuild only
-        # the allowed tokens in memory for this small-corpus preview.
-        db.execute("CREATE VIRTUAL TABLE temp.scoped USING fts5(tokens)")
-        _copy_scoped(db, domain)
-        source, rank = "scoped JOIN passages p ON scoped.rowid=p.rowid", "scoped"
+        domain_tbl = _domain_fts_ready(db, domain)
+        if domain_tbl == "":
+            return []
+        if domain_tbl is not None:
+            # Per-domain persistent FTS5 table: strictly isolated BM25 IDF with zero copy.
+            source, rank = f"{domain_tbl} JOIN passages p ON {domain_tbl}.rowid=p.rowid", domain_tbl
+        else:
+            # Restricted allowlist or legacy pre-upgrade DB: build isolated in-memory FTS5.
+            scope_key = getattr(db, "wb_scope_key", None) if _restricted(db) else None
+            dv = _sync_connection_cache(db) if scope_key is not None else None
+            want_key = (dv, domain, scope_key) if scope_key is not None else None
+            if (want_key is not None and getattr(db, "wb_scoped_key", None) == want_key
+                    and db.execute("SELECT 1 FROM sqlite_temp_master WHERE type='table' AND name='scoped'").fetchone()):
+                source, rank = "scoped JOIN passages p ON scoped.rowid=p.rowid", "scoped"
+            else:
+                db.execute("DROP TABLE IF EXISTS temp.scoped")
+                db.execute("CREATE VIRTUAL TABLE temp.scoped USING fts5(tokens)")
+                _copy_scoped(db, domain)
+                if want_key is not None and hasattr(db, "wb_scoped_key"):
+                    db.wb_scoped_key = want_key
+                source, rank = "scoped JOIN passages p ON scoped.rowid=p.rowid", "scoped"
     rows = db.execute(f"""SELECT h.event,p.chunk_id,p.page,p.body,p.ordinal,bm25({rank})
             FROM {source} JOIN heads h ON p.domain=h.source_id
                 AND p.doc_id=h.doc_id AND p.revision=h.revision

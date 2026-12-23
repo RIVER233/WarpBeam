@@ -16,10 +16,10 @@ WarpBeam `0.1` prioritizes **verifiable correctness, zero runtime dependencies, 
 
 ## 2. Retrieval and indexing
 
-- **Per-domain BM25 isolation cost ($O(N_{\text{domain}})$):** Domain-scoped lexical searches build a connection-local `temp.scoped` FTS5 table over live permitted rows so unauthorized domains never affect BM25 IDF statistics. The [systems benchmark](systems.md) measures up to 100,000 short documents. Full-domain queries still rebuild the visible corpus.
-- **Snapshot computation cost:** Each read computes `snapshot_id` by hashing ordered live metadata rows in the visible scope.
-- **CJK tokenization:** Contiguous Han character runs are indexed as exact-order FTS5 character phrases (zero third-party tokenizer dependency). Queries require exact adjacency within a contiguous Han run (space-separate multi-word concepts when needed). No stemming or synonym expansion is enabled in default lexical mode.
-- **Fixed passage splitting:** Paragraphs split into page-local passages up to 1,000 characters without overlap; queries spanning a passage boundary may miss.
+- **Per-domain & restricted BM25 isolation:** Unrestricted domain reads query dedicated per-domain FTS5 tables (`fts_d_*`) with zero copy and zero cross-domain IDF bleed, while restricted document-allowlist grants build a connection-local `temp.scoped` FTS5 table (reused within a persistent session while `PRAGMA data_version` is unchanged). See [rc2-storage.json](../benchmarks/rc2-storage.json) and [acl-isolation.json](../benchmarks/acl-isolation.json).
+- **Snapshot computation cost:** A cold connection computes `snapshot_id` by hashing ordered live metadata rows in the visible scope (~60–80 ms at 100k docs) to preserve byte-identical `agent/1` contracts; persistent `Service` connections cache the verified digest across unchanged `PRAGMA data_version`.
+- **CJK & lexical boundaries:** Core `agent/1` `lexical` mode preserves exact contiguous Han character order (frozen contract). Higher-level document/passage retrieval (`search_documents`, `search_passages`, `investigate`) uses zero-dependency CJK 2-grams and SQLite `porter` stemming without external tokenizers.
+- **Sliding-window passage splitting:** Long prose paragraphs (> 1,000 chars) split into `≤ 1,000`-char chunks with up to 128-character word-boundary overlap so boundary-crossing phrases remain searchable while short paragraphs (`≤ 1,000` chars) keep unchanged `chunk_id` digests.
 - **References cutoff heuristic:** A standalone `References` or `参考文献` heading truncates the remainder of a document during extraction; appendices placed after references are omitted.
 - **PDF limits:** Optional `pypdf==7.0.1` extracts embedded text layers only. Scanned PDFs (no OCR), complex multi-column reading order, tables, figures, and malformed glyph maps are unsupported or rejected by quality checks.
 

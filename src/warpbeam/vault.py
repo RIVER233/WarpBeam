@@ -51,6 +51,11 @@ def check(path, *, snapshot=False):
         if "memory_records" in tables:
             from .memory import verify_history
             verify_history(db)
+        if "domain_meta" in tables:
+            import re
+            for tbl, in db.execute("SELECT table_name FROM domain_meta"):
+                if not re.fullmatch(r"fts_d_[0-9a-f]{16}", tbl) or tbl not in tables:
+                    raise SourceError("invalid_database")
         if "external_parse_cache" in tables:
             for sha, blob in db.execute("SELECT digest,result FROM external_parse_cache"):
                 if sha and (not blob or intake.sha(blob) != sha):

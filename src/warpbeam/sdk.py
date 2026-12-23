@@ -121,6 +121,15 @@ class ScopedReader:
         self._token = token
         self._service = service.Service(self._home, trace=trace)
 
+    def close(self) -> None:
+        self._service.close()
+
+    def __enter__(self) -> ScopedReader:
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        self.close()
+
     def __repr__(self) -> str:
         return f"ScopedReader(home={str(self._home)!r})"
 

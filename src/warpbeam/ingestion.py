@@ -274,9 +274,18 @@ def _parts(text, kind="text"):
         while start < len(text):
             end = min(start + 1000, len(text))
             if end < len(text):
-                end = max(text.rfind(" ", start+500, end), 0) or end
-            yield text[start:end].strip()
-            start = end
+                split = text.rfind(" ", start + 500, end)
+                if split > start:
+                    end = split
+            chunk = text[start:end].strip()
+            if chunk:
+                yield chunk
+            if end >= len(text):
+                break
+            overlap = max(end - 128, start + 1)
+            snap = text.find(" ", overlap, end)
+            next_start = snap + 1 if 0 <= snap < end - 24 else overlap
+            start = next_start if next_start > start else end
 
 
 def extract(media_type, payload, *, inspection=None):

@@ -217,9 +217,27 @@ def read_view(db, grant):
         with inplace.view(db, grant) as view:
             yield view
     else:
-        if grant["documents"] is not None:
-            restrict_reads(db, grant["documents"])
-        yield db, None
+        restricted = grant["documents"] is not None
+        scope_key = (grant["id"], tuple(grant["documents"])) if restricted else None
+        # Purge residual temp.scoped immediately if switching grants or moving to an unrestricted grant.
+        prev_scoped = getattr(db, "wb_scoped_key", None)
+        if prev_scoped is not None and prev_scoped[2] != scope_key:
+            db.execute("DROP TABLE IF EXISTS temp.scoped")
+            db.wb_scoped_key = None
+        try:
+            if restricted:
+                restrict_reads(db, grant["documents"])
+                if hasattr(db, "wb_scope_key"):
+                    db.wb_scope_key = scope_key
+            elif hasattr(db, "wb_scope_key"):
+                db.wb_scope_key = None
+            yield db, None
+        finally:
+            if hasattr(db, "wb_scope_key"):
+                db.wb_scope_key = None
+            if restricted:
+                db.execute("DROP VIEW IF EXISTS temp.heads")
+                db.execute("DROP TABLE IF EXISTS temp.permitted")
 
 
 def target(db, domain, action, doc, base, text):

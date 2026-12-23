@@ -36,7 +36,7 @@ Choose a task · 按任务查找
 
 - **Integrate · 集成** — [Python SDK](reference/sdk.md) · [中文 SDK](reference/sdk.zh-CN.md) · [CLI, HTTP and MCP](reference/interfaces.md) · [Access](reference/access.md)
 - **Contracts · 契约** — [Source events](reference/source.md) · [Evidence](reference/evidence.md) · [Storage](reference/storage.md) · [存储接口](reference/storage.zh-CN.md) · [Compatibility](reference/compatibility.md)
-- **Engineering · 工程** — [Architecture](reference/architecture.md) · [SQLite measurements](reference/systems.md) · [性能与恢复](reference/systems.zh-CN.md) · [Raw data](benchmarks/mcp1.json)
+- **Engineering · 工程** — [Architecture](reference/architecture.md) · [SQLite measurements](reference/systems.md) · [性能与恢复](reference/systems.zh-CN.md) · [Storage JSON](benchmarks/rc2-storage.json) · [ACL isolation JSON](benchmarks/acl-isolation.json) · [Living-corpus JSON](benchmarks/living-corpus.json) · [MCP/WAL/recall JSON](benchmarks/mcp-wal-recall.json)
 - **Operations · 运维** — [Security](../SECURITY.md) · [Limitations](reference/limitations.md) · [Support](../SUPPORT.md) · [Contributing](../CONTRIBUTING.md)
 
 ## Research

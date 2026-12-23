@@ -1,6 +1,6 @@
 # Support Policy
 
-The [MCP preview](README.md) targets a single trusted workstation. Back up your library before upgrading.
+[WarpBeam](README.md) targets a single trusted workstation. Back up your library before upgrading.
 
 ## What CI checks
 

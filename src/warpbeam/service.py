@@ -1,14 +1,17 @@
 """The shared agent surface. Transports own framing only."""
 import json
+import os
 import sqlite3
 import sys
-from contextlib import closing
+import threading
+import weakref
+from contextlib import closing, contextmanager
 from time import perf_counter_ns
 
 from . import __version__, access, hybrid, retrieval
 from .contracts import SourceError, identity, unique_keys
 from .contracts.evidence import EXIT, Reference
-from .store import SourceStore
+from .store import CachedConnection, HEADS, SourceStore
 
 MAX_FRAME = 65536
 TEXT = {"type": "string"}
@@ -68,12 +71,113 @@ def validate(name, args):
         identity(args["domain"])
 
 
+def _close_pool(lock, pool):
+    with lock:
+        for conn, _ in pool.values():
+            try:
+                conn.close()
+            except sqlite3.Error:
+                pass
+        pool.clear()
+
+
 class Service:
     def __init__(self, home, trace=False):
         self.store = SourceStore(home, readonly=True)
         self.trace = trace
         self.cache_owner = None
         self.agent_vectors = None
+        self._pool_lock = threading.Lock()
+        self._ro_pool = {}
+        self._finalizer = weakref.finalize(self, _close_pool, self._pool_lock, self._ro_pool)
+
+    def close(self):
+        self._finalizer()
+
+    @contextmanager
+    def _read_connection(self):
+        """Per-thread persistent read-only connection, invalidated on file replacement or error."""
+        path = self.store.home / "sources.sqlite"
+        try:
+            st = os.stat(path)
+        except OSError:
+            with closing(sqlite3.connect(":memory:")) as db:
+                db.execute(HEADS)
+                db.execute("PRAGMA query_only=ON")
+                yield db
+            return
+        file_key = (st.st_dev, st.st_ino) if st.st_ino else (st.st_dev, st.st_size, st.st_mtime_ns)
+        tid = threading.get_ident()
+        stale_conns = []
+        with self._pool_lock:
+            entry = self._ro_pool.get(tid)
+            if len(self._ro_pool) > 8:
+                live_tids = {t.ident for t in threading.enumerate()}
+                for dead_tid in [k for k in self._ro_pool if k not in live_tids and k != tid]:
+                    stale_conns.append(self._ro_pool.pop(dead_tid)[0])
+        for old_conn in stale_conns:
+            try:
+                old_conn.close()
+            except sqlite3.Error:
+                pass
+        db = None
+        if entry is not None:
+            conn, cached_key = entry
+            if cached_key == file_key:
+                db = conn
+            else:
+                with self._pool_lock:
+                    self._ro_pool.pop(tid, None)
+                try:
+                    conn.close()
+                except sqlite3.Error:
+                    pass
+        if db is None:
+            db = sqlite3.connect(
+                path.resolve().as_uri() + "?mode=ro",
+                uri=True,
+                timeout=5.0,
+                factory=CachedConnection,
+            )
+            db.execute("PRAGMA trusted_schema=OFF")
+            db.execute("PRAGMA busy_timeout=5000")
+            db.execute("PRAGMA temp_store=MEMORY")
+            with self._pool_lock:
+                self._ro_pool[tid] = (db, file_key)
+        broken = False
+        succeeded = False
+        try:
+            yield db
+            succeeded = True
+        except sqlite3.Error:
+            broken = True
+            raise
+        finally:
+            if broken:
+                with self._pool_lock:
+                    if self._ro_pool.get(tid, (None, None))[0] is db:
+                        self._ro_pool.pop(tid, None)
+                try:
+                    db.close()
+                except sqlite3.Error:
+                    pass
+            elif db.in_transaction:
+                try:
+                    if succeeded:
+                        db.commit()
+                    else:
+                        db.rollback()
+                        db.execute("DROP TABLE IF EXISTS temp.scoped")
+                        if hasattr(db, "wb_scoped_key"):
+                            db.wb_scoped_key = None
+                except sqlite3.Error:
+                    with self._pool_lock:
+                        if self._ro_pool.get(tid, (None, None))[0] is db:
+                            self._ro_pool.pop(tid, None)
+                    try:
+                        db.close()
+                    except sqlite3.Error:
+                        pass
 
     def agent_call(self, token, name, args):
         return self._dispatch(name, args, token=token, local=False)
@@ -123,60 +227,75 @@ class Service:
         return body, http, code
 
     def agent_request(self, token, name, args):
-        with self.store.connect() as db:
-            db.execute("BEGIN")
-            if name in access.WRITES:
-                grant = access.authorize(db, token)
-                if grant["role"] != "manager":
-                    raise SourceError("denied")
-            else:
-                grant = access.authorize(db, token, allow_files=True)
-            validate(name, args)
-            if name not in access.WRITES:
-                if name in ("describe", "explore"):
-                    body = self.execute(name, args)
-                    if grant.get("in_place"):
-                        from . import inplace
-                        body.update(in_place=True, modes=["lexical"], object_mib=grant["object_mib"],
-                                    registered_objects=inplace.registered_objects(db, grant))
-                    if grant["role"] == "manager":
-                        body.update(read_only=False, direct=grant["direct"])
-                        body["operations"].extend(access.WRITES)
-                    return body
-                domain = grant["domain"]
-                if args.get("domain", domain) != domain:
-                    if name in ("resolve", "read"):
-                        return {"schema": name + "/1", "status": "denied", "http_status": 403}
-                    raise SourceError("denied")
-                allowed = grant["documents"]
-                if allowed is not None and name in ("read", "resolve"):
-                    try:
-                        ref = Reference.parse(args["ref"])
-                    except SourceError:
-                        return {"schema": name + "/1", "status": "unresolved", "http_status": 422}
-                    if ref.domain != domain or ref.doc_id not in allowed:
-                        return {"schema": name + "/1", "status": "denied", "http_status": 403}
-                if grant.get("in_place") and args.get("mode", "lexical") != "lexical":
-                    raise SourceError("invalid_mode")
-                with access.read_view(db, grant) as (view, gaps):
-                    if name == "search":
-                        if self.cache_owner != grant["id"]:
-                            self.agent_vectors = hybrid.VectorCache()
-                            self.cache_owner = grant["id"]
-                        result = retrieval.search(view, args["query"], domain, args.get("limit", 10),
-                                                  args.get("mode", "lexical"), self.agent_vectors, False)
-                        if gaps is not None:
-                            result["gaps"] = gaps
-                        return result
-                    if name == "resolve":
-                        return retrieval.resolve(view, args["ref"], domain)
-                    return retrieval.read(view, args["ref"], domain,
-                                          args.get("offset", 0), args.get("limit", 5))
+        try:
+            with self._read_connection() as db:
+                db.execute("BEGIN")
+                try:
+                    if name in access.WRITES:
+                        grant = access.authorize(db, token)
+                        if grant["role"] != "manager":
+                            raise SourceError("denied")
+                    else:
+                        grant = access.authorize(db, token, allow_files=True)
+                except SourceError:
+                    # Purge any resident scoped tokens immediately on failed/revoked auth.
+                    if getattr(db, "wb_scoped_key", None) is not None:
+                        db.execute("DROP TABLE IF EXISTS temp.scoped")
+                        db.wb_scoped_key = None
+                    raise
+                validate(name, args)
+                if name not in access.WRITES:
+                    if name in ("describe", "explore"):
+                        body = self.execute(name, args)
+                        if grant.get("in_place"):
+                            from . import inplace
+                            body.update(in_place=True, modes=["lexical"], object_mib=grant["object_mib"],
+                                        registered_objects=inplace.registered_objects(db, grant))
+                        if grant["role"] == "manager":
+                            body.update(read_only=False, direct=grant["direct"])
+                            body["operations"].extend(access.WRITES)
+                        return body
+                    domain = grant["domain"]
+                    if args.get("domain", domain) != domain:
+                        if name in ("resolve", "read"):
+                            return {"schema": name + "/1", "status": "denied", "http_status": 403}
+                        raise SourceError("denied")
+                    allowed = grant["documents"]
+                    if allowed is not None and name in ("read", "resolve"):
+                        try:
+                            ref = Reference.parse(args["ref"])
+                        except SourceError:
+                            return {"schema": name + "/1", "status": "unresolved", "http_status": 422}
+                        if ref.domain != domain or ref.doc_id not in allowed:
+                            return {"schema": name + "/1", "status": "denied", "http_status": 403}
+                    if grant.get("in_place") and args.get("mode", "lexical") != "lexical":
+                        raise SourceError("invalid_mode")
+                    with access.read_view(db, grant) as (view, gaps):
+                        if name == "search":
+                            with self._pool_lock:
+                                if self.cache_owner != grant["id"]:
+                                    self.agent_vectors = hybrid.VectorCache()
+                                    self.cache_owner = grant["id"]
+                                vec_cache = self.agent_vectors
+                            result = retrieval.search(view, args["query"], domain, args.get("limit", 10),
+                                                      args.get("mode", "lexical"), vec_cache, False)
+                            if gaps is not None:
+                                result["gaps"] = gaps
+                            return result
+                        if name == "resolve":
+                            return retrieval.resolve(view, args["ref"], domain)
+                        return retrieval.read(view, args["ref"], domain,
+                                              args.get("offset", 0), args.get("limit", 5))
+        except SourceError:
+            raise
 
         # Never create a database for an unauthenticated request. Recheck the
         # grant after acquiring the same lock used by owner revocation.
         path = (self.store.home / "sources.sqlite").resolve().as_uri()
-        with closing(sqlite3.connect(path + "?mode=rw", uri=True)) as db, db:
+        with closing(sqlite3.connect(path + "?mode=rw", uri=True, timeout=5.0)) as db, db:
+            db.execute("PRAGMA trusted_schema=OFF")
+            db.execute("PRAGMA busy_timeout=5000")
+            db.execute("PRAGMA synchronous=FULL")
             db.execute("BEGIN IMMEDIATE")
             access.install(db)
             return access.submit(db, access.authorize(db, token), name, args)

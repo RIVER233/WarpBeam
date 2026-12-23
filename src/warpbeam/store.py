@@ -2,6 +2,7 @@
 import hashlib
 import json
 import sqlite3
+import time
 from contextlib import closing, contextmanager
 from pathlib import Path
 
@@ -31,6 +32,18 @@ def read_object(root: Path, digest: str) -> bytes:
     return data
 
 
+class CachedConnection(sqlite3.Connection):
+    """SQLite connection carrying per-connection snapshot/scoped caches tied to PRAGMA data_version."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.wb_snapshot_cache = {}
+        self.wb_domain_fts_cache = {}
+        self.wb_data_version = None
+        self.wb_scope_key = None
+        self.wb_scoped_key = None
+
+
 class SourceStore:
     def __init__(self, home: Path, *, vectors=None, readonly=False):
         self.readonly = readonly
@@ -42,18 +55,38 @@ class SourceStore:
         if self.readonly:
             path = self.home / "sources.sqlite"
             if path.exists():
-                with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+                with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=5.0)) as db:
+                    db.execute("PRAGMA trusted_schema=OFF")
+                    db.execute("PRAGMA busy_timeout=5000")
                     db.execute("PRAGMA temp_store=MEMORY")
                     yield db
                 return
             # Preserve empty-home search semantics without creating local state.
             with closing(sqlite3.connect(":memory:")) as db:
+                db.execute("PRAGMA trusted_schema=OFF")
                 db.execute(HEADS)
                 db.execute("PRAGMA query_only=ON")
                 yield db
             return
         self.home.mkdir(parents=True, exist_ok=True)
-        with closing(sqlite3.connect(self.home / "sources.sqlite")) as db:
+        db_path = self.home / "sources.sqlite"
+        is_new = not db_path.exists()
+        with closing(sqlite3.connect(db_path, timeout=5.0)) as db:
+            db.execute("PRAGMA trusted_schema=OFF")
+            db.execute("PRAGMA busy_timeout=5000")
+            db.execute("PRAGMA synchronous=FULL")
+            if is_new:
+                for attempt in range(8):
+                    try:
+                        if db.execute("PRAGMA journal_mode").fetchone()[0].lower() != "wal":
+                            db.execute("PRAGMA journal_mode=WAL")
+                        break
+                    except sqlite3.OperationalError as exc:
+                        if "locked" not in str(exc).lower() and "busy" not in str(exc).lower():
+                            raise
+                        if attempt == 7:
+                            raise
+                        time.sleep(0.01 * (attempt + 1))
             db.execute(HEADS)
             with db:
                 yield db

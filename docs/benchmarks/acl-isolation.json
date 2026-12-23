@@ -1,0 +1,61 @@
+{
+  "schema": "acl-isolation-bench/1",
+  "version": "0.2.0rc2",
+  "source_sha256": "5a25640554db96423a71c5d65ada2b23c284a5031318831132eefb40bc096581",
+  "python": "3.13.11",
+  "sqlite": "3.51.0",
+  "probes": [
+    {
+      "probe": "cross_domain_idf_side_channel",
+      "hidden_docs_injected": 200,
+      "post_filter_global_fts": {
+        "bm25_max_drift": 2.920018,
+        "idf_side_channel_leaked": true,
+        "snapshot_changed": null,
+        "content_leaks": 0
+      },
+      "warpbeam": {
+        "bm25_max_drift": 0.0,
+        "idf_side_channel_leaked": false,
+        "order_preserved": true,
+        "snapshot_identical": true,
+        "content_leaks": 0
+      }
+    },
+    {
+      "probe": "same_domain_allowlist_idf_side_channel",
+      "unauthorized_same_domain_docs": 200,
+      "post_filter_global_fts": {
+        "bm25_max_drift": 1.58126,
+        "idf_side_channel_leaked": true,
+        "content_leaks": 0
+      },
+      "warpbeam": {
+        "bm25_max_drift": 0.0,
+        "idf_side_channel_leaked": false,
+        "snapshot_identical": true,
+        "content_leaks": 0
+      }
+    },
+    {
+      "probe": "topk_postfilter_budget_starvation",
+      "authorized_relevant_docs": 5,
+      "unauthorized_distractors": 50,
+      "post_filter_topk20_recall": "0/5",
+      "post_filter_topk50_recall": "0/5",
+      "warpbeam_scoped_recall": "5/5",
+      "warpbeam_leaks": 0
+    },
+    {
+      "probe": "hidden_bridge_graph_isolation",
+      "full_reader_discovered": [
+        "rfc6480",
+        "rfc8205"
+      ],
+      "restricted_reader_discovered": [],
+      "restricted_status": "insufficient_evidence",
+      "hidden_doc_leaked_anywhere": false,
+      "hidden_bridge_leaks": 0
+    }
+  ]
+}

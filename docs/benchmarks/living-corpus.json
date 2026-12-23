@@ -1,0 +1,45 @@
+{
+  "schema": "living-corpus-bench/1",
+  "version": "0.2.0rc2",
+  "source_sha256": "5a25640554db96423a71c5d65ada2b23c284a5031318831132eefb40bc096581",
+  "python": "3.13.11",
+  "methodology_note": "WarpBeam executes live SQLite/editions APIs (with explicit reviewer-registered cross-document edition relations via editions.select); baselines are deterministic rule-based models representing whole-repo HEAD, per-file history, chunk content-hash KV, and Jaccard>=0.60 auto-rebind.",
+  "cases": 32,
+  "substantive_total": 16,
+  "controls_total": 16,
+  "cross_doc_substantive": 5,
+  "identical_restore_total": 3,
+  "warpbeam_audit_p50_ms": 5.158,
+  "systems": {
+    "whole_repo_git_head": {
+      "sub_miss": 0,
+      "false_high": 16,
+      "cross_miss": 0,
+      "restore_miss": 0
+    },
+    "git_per_file": {
+      "sub_miss": 5,
+      "false_high": 6,
+      "cross_miss": 5,
+      "restore_miss": 0
+    },
+    "content_hash_kv": {
+      "sub_miss": 8,
+      "false_high": 0,
+      "cross_miss": 5,
+      "restore_miss": 3
+    },
+    "similarity_auto_rebind": {
+      "sub_miss": 14,
+      "false_high": 0,
+      "cross_miss": 5,
+      "restore_miss": 3
+    },
+    "warpbeam": {
+      "sub_miss": 0,
+      "false_high": 0,
+      "cross_miss": 0,
+      "restore_miss": 0
+    }
+  }
+}

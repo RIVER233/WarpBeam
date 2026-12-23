@@ -1,6 +1,6 @@
 # 安装、授权与首次入库
 
-[下载 RC2 与 SHA256SUMS](https://github.com/RIVER233/WarpBeam/releases/tag/v0.2.0rc2)。离线安装文本核心时，先核对 wheel 摘要，激活独立的 Python 3.11–3.13 环境，然后运行 `python -m pip install --no-index --no-deps ./warpbeam-0.2.0rc2-py3-none-any.whl`。
+[下载 v0.2.0 与 SHA256SUMS](https://github.com/RIVER233/WarpBeam/releases/tag/v0.2.0)。离线安装文本核心时，先核对 wheel 摘要，激活独立的 Python 3.11–3.13 环境，然后运行 `python -m pip install --no-index --no-deps ./warpbeam-0.2.0-py3-none-any.whl`。
 
 [常见问题](faq.zh-CN.md) · [跨会话记忆](guides/agent-memory.md) · [Python 示例](../examples/agent_memory.py)
 

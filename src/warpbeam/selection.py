@@ -40,19 +40,36 @@ def select(query, groups, tokens, lengths, cosine, baseline, stop, *, bounded=Tr
     return _fit(groups, scores, lengths, sum(lengths[i] for i in baseline))
 
 
+def _norm_tok(word):
+    """Lightweight, zero-dep English morphological stem for passage overlap scoring."""
+    if len(word) <= 3 or not word.isascii() or not word.isalpha():
+        return word
+    if len(word) > 4 and word.endswith("ies"):
+        return word[:-3] + "y"
+    if len(word) > 4 and word.endswith(("sses", "shes", "ches", "xes", "zes")):
+        return word[:-2]
+    if word.endswith("s") and not word.endswith(("ss", "us", "is")):
+        return word[:-1]
+    if len(word) > 5 and word.endswith("ing"):
+        return word[:-3]
+    if len(word) > 4 and word.endswith("ed"):
+        return word[:-2]
+    return word
+
+
 def _values(query, groups, tokens, cosine, stop):
-    words = [w for w in _tokens(query) if w not in stop]
+    words = [_norm_tok(w) for w in _tokens(query) if w not in stop]
     if not words or not groups:
         return {}
     keys = set(words)
     pairs = set(zip(words, words[1:]))
-    clauses = [set(_tokens(part)) & keys for part in _SPLIT.split(query)]
+    clauses = [{_norm_tok(w) for w in _tokens(part)} & keys for part in _SPLIT.split(query)]
     clauses = [c for c in clauses if len(c) >= 2] or [keys]
     df = Counter()
     matches, phrases = {}, {}
     for group in groups:
         for i in group:
-            seq = tokens[i]
+            seq = [_norm_tok(w) for w in tokens[i]]
             matches[i] = keys.intersection(seq)
             df.update(matches[i])
             phrases[i] = pairs.intersection(zip(seq, seq[1:]))
@@ -88,12 +105,13 @@ def shortlist(query, groups, tokens, lengths, cosine, baseline, stop):
     first = _fit(groups, scores, lengths, sum(lengths[i] for i in baseline))
     # Float64 kernels may differ at the last bit for identical passages.
     scores = {i: round(score, 9) for i, score in scores.items()}
-    clauses = [set(_tokens(part)) - stop for part in _SPLIT.split(query)]
+    clauses = [{_norm_tok(w) for w in _tokens(part)} - stop for part in _SPLIT.split(query)]
     clauses = [c for c in clauses if len(c) >= 2]
     output = []
     for old, group in zip(first, groups, strict=True):
         def priority(i):
-            focus = max((len(clause.intersection(tokens[i]))/sqrt(len(clause))
+            normed = {_norm_tok(w) for w in tokens[i]}
+            focus = max((len(clause.intersection(normed))/sqrt(len(clause))
                          for clause in clauses), default=0.)
             return scores[i] + 3*focus
         candidates = sorted((i for i in group if i != old), key=priority, reverse=True)

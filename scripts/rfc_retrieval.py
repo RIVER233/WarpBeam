@@ -69,7 +69,7 @@ def _norm_encode(bge: BGE, texts: list[str], role: str) -> np.ndarray:
     return arr / norms
 
 
-async def compare(root, corpus, bge):
+async def compare(root, corpus, bge, *, rounds=5):
     if lightrag.__version__ != "1.5.9rc2":
         raise RuntimeError("Private vector API requires lightrag-hku 1.5.9rc2")
     manifest = json.loads(Path(__file__).with_name("rfc_tasks.json").read_text())
@@ -108,19 +108,49 @@ async def compare(root, corpus, bge):
         record = dict(id=task["id"], anchor=ref)
         offset = i % len(names)
         for name in names[offset:] + names[:offset]:
-            start = perf_counter()
-            if name == "naive":
-                query = text[:4096]
-                hits = await _get_vector_context(query, store, QueryParam(mode="naive", chunk_top_k=50,
-                    enable_rerank=False), query_embedding=_norm_encode(bge, [query], "query")[0])
-                docs = list(dict.fromkeys(h["file_path"] for h in hits if h["file_path"] != task["start"]))[:5]
-            else:
-                answer = reader.investigate(ref, bge, limit=5, structural=name!="linear", hops=2 if name=="two_hops" else 1)
-                docs = [row["doc_id"] for row in answer["results"]]
-            elapsed = round((perf_counter() - start)*1000, 2)
-            if len(set(docs)) != len(docs) or task["start"] in docs or len(docs)>5:
-                raise ValueError("inconsistent document budget")
-            record[name] = dict(docs=docs, ms=elapsed, hits=len(set(docs).intersection(task["targets"])))
+            timings = []
+            encode_timings = []
+            docs = []
+            answer = None
+            # 1 warm-up + N timed rounds to eliminate single-run CPU scheduling jitter
+            for r_idx in range(-1, rounds):
+                start = perf_counter()
+                enc_ms = 0.0
+                if name == "naive":
+                    query = text[:4096]
+                    t_enc = perf_counter()
+                    qvec = _norm_encode(bge, [query], "query")[0]
+                    enc_ms = (perf_counter() - t_enc) * 1000
+                    hits = await _get_vector_context(query, store, QueryParam(mode="naive", chunk_top_k=50,
+                        enable_rerank=False), query_embedding=qvec)
+                    docs = list(dict.fromkeys(h["file_path"] for h in hits if h["file_path"] != task["start"]))[:5]
+                else:
+                    orig_encode = bge.encode
+                    def timed_encode(texts, *, role="query"):
+                        nonlocal enc_ms
+                        t_e = perf_counter()
+                        res = orig_encode(texts, role=role)
+                        enc_ms += (perf_counter() - t_e) * 1000
+                        return res
+                    bge.encode = timed_encode
+                    try:
+                        answer = reader.investigate(ref, bge, limit=5, structural=name!="linear", hops=2 if name=="two_hops" else 1)
+                    finally:
+                        bge.encode = orig_encode
+                    docs = [row["doc_id"] for row in answer["results"]]
+                elapsed = (perf_counter() - start) * 1000
+                if len(set(docs)) != len(docs) or task["start"] in docs or len(docs) > 5:
+                    raise ValueError("inconsistent document budget")
+                if r_idx >= 0:
+                    timings.append(elapsed)
+                    encode_timings.append(enc_ms)
+            med_total = round(float(np.median(timings)), 2)
+            med_enc = round(float(np.median(encode_timings)), 2)
+            record[name] = dict(
+                docs=docs, ms=med_total, encode_ms=med_enc,
+                engine_ms=round(max(0.0, med_total - med_enc), 2),
+                hits=len(set(docs).intersection(task["targets"])),
+            )
             if name in ("one_hop", "two_hops"):
                 record[name]["status"] = answer["status"]
         results.append(record)
@@ -128,19 +158,28 @@ async def compare(root, corpus, bge):
     summary = {}
     for name in names:
         times = [r[name]["ms"] for r in results]
-        summary[name] = dict(hits=sum(r[name]["hits"] for r in results),
-            complete=sum(bool(t["targets"]) and r[name]["hits"]==len(t["targets"])
-                         for r,t in zip(results, manifest["tasks"], strict=True)),
-            p50_ms=round(float(np.median(times)),2), p95_ms=round(float(np.percentile(times,95)),2))
+        enc_times = [r[name]["encode_ms"] for r in results]
+        eng_times = [r[name]["engine_ms"] for r in results]
+        summary[name] = dict(
+            hits=sum(r[name]["hits"] for r in results),
+            complete=sum(bool(t["targets"]) and r[name]["hits"] == len(t["targets"])
+                         for r, t in zip(results, manifest["tasks"], strict=True)),
+            p50_ms=round(float(np.median(times)), 2),
+            p95_ms=round(float(np.percentile(times, 95)), 2),
+            encode_p50_ms=round(float(np.median(enc_times)), 2),
+            engine_p50_ms=round(float(np.median(eng_times)), 2),
+            rounds=rounds,
+        )
     return dict(warpbeam=__version__, source_sha256=fingerprint(), python=sys.version.split()[0],
                 dependencies={k: version(k) for k in ("lightrag-hku","numpy","tokenizers","onnxruntime","nano-vectordb")},
-                passages=len(rows), summary=summary, tasks=results)
+                passages=len(rows), rounds=rounds, summary=summary, tasks=results)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("corpus", type=Path)
     parser.add_argument("model", type=Path)
+    parser.add_argument("--rounds", type=int, default=5)
     args = parser.parse_args()
     with TemporaryDirectory() as tmp:
-        print(json.dumps(asyncio.run(compare(Path(tmp), args.corpus, BGE(args.model))), indent=2))
+        print(json.dumps(asyncio.run(compare(Path(tmp), args.corpus, BGE(args.model), rounds=args.rounds)), indent=2))

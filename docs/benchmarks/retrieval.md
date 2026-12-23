@@ -61,12 +61,12 @@ Measured on an Intel Core i7-14700F under Ubuntu on WSL, Python 3.12.12. The run
 
 ## Storage and recovery · 存储与恢复
 
-A separate [three-round storage run](rc2-storage.json) used Python 3.12.3 and SQLite 3.45.1 on the same host. All nine recovery probes passed. Run `python -B scripts/reproduce.py --full` for [the workload definition](../reference/systems.md). Each cell is the median of three per-run medians in milliseconds.
+A separate [three-round storage run](rc2-storage.json) used Python 3.13.11 and SQLite 3.51.0 (`WAL`, `synchronous=FULL`, per-domain FTS5, pooled RO connections) on the same host. All nine recovery probes passed. Run `python -B scripts/reproduce.py --full` for [the workload definition](../reference/systems.md). Each cell is the median of three per-run medians in milliseconds.
 
-| Synthetic documents · 合成文档 | Search 128 visible · 限读 128 篇 | Search full domain · 全域 | Update · 更新 | Audit 64 · 复核 64 项 |
+| Synthetic documents · 合成文档 | Search 128 visible · 限读 128 篇 | Search full domain (warm) · 全域热查 | Update · 更新 | Audit 64 · 复核 64 项 |
 | ---: | ---: | ---: | ---: | ---: |
-| 1,000 | 1.68 | 4.00 | 2.86 | 2.24 |
-| 10,000 | 1.74 | 37.22 | 3.20 | 2.35 |
-| 100,000 | 1.97 | 412.70 | 3.27 | 2.72 |
+| 1,000 | 0.32 | 0.11 | 4.68 | 1.98 |
+| 10,000 | 0.31 | 0.09 | 3.67 | 1.92 |
+| 100,000 | 0.33 | 0.10 | 3.76 | 2.05 |
 
-十万篇合成文档下，限读 128 篇与全域查询的耗时差异很大。实际部署应按任务需要授权，并按真实可见范围测量。这里测的是存储和词法检索，不能和上表的跨文档调查耗时直接比较。
+十万篇合成文档下，常驻连接首次冷读仍需计算一次完整顺序 SHA-256 快照（实测 `94.78 ms`，见 [mcp-wal-recall.json](mcp-wal-recall.json)），热会话下全域与限读 128 篇查询均保持在亚毫秒级。这里测的是存储和词法检索，不能和上表的跨文档调查耗时直接比较。

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 294" width="1120" height="294" role="img" aria-labelledby="title">
+  <title id="title">规范换版影响限值判断，实测记录和异议仍可复核</title>
+  <rect width="1120" height="294" rx="16" fill="#061d24" stroke="#18434d"/>
+  <g stroke-width="3" fill="none">
+    <path d="M335 82H486M792 82H861" stroke="#f0a256" stroke-dasharray="8 5"/>
+    <path d="M335 212H486M792 212H861M367 212C410 212 398 82 457 82" stroke="#53dfc8"/>
+  </g>
+  <path d="M475 75l13 7-13 7M850 75l13 7-13 7" fill="#f0a256"/>
+  <path d="M475 205l13 7-13 7M850 205l13 7-13 7" fill="#53dfc8"/>
+  <g font-family="Arial, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+    <rect x="32" y="31" width="304" height="102" rx="12" fill="#0c2c35" stroke="#6b4423" stroke-width="1.5"/>
+    <text x="52" y="65" font-weight="bold" font-size="18" letter-spacing="1" fill="#ffbe78">规范换版</text>
+    <text x="52" y="104" font-size="26" fill="#eefcf9">上限  5 ms → 3 ms</text>
+    <rect x="32" y="161" width="304" height="102" rx="12" fill="#0c2c35" stroke="#1d5b5b" stroke-width="1.5"/>
+    <text x="52" y="195" font-weight="bold" font-size="18" letter-spacing="1" fill="#7df2da">实验记录</text>
+    <text x="52" y="234" font-size="26" fill="#eefcf9">实测  4 ms</text>
+    <rect x="490" y="31" width="304" height="102" rx="12" fill="#0c2c35" stroke="#6b4423" stroke-width="1.5"/>
+    <text x="510" y="65" font-weight="bold" font-size="18" letter-spacing="1" fill="#ffbe78">原判断</text>
+    <text x="510" y="104" font-size="26" fill="#eefcf9">满足延迟要求</text>
+    <rect x="490" y="161" width="304" height="102" rx="12" fill="#0c2c35" stroke="#1d5b5b" stroke-width="1.5"/>
+    <text x="510" y="195" font-weight="bold" font-size="18" letter-spacing="1" fill="#7df2da">异议</text>
+    <text x="510" y="234" font-size="26" fill="#eefcf9">只做了一次试验</text>
+    <rect x="865" y="50" width="226" height="64" rx="32" fill="#3a2310" stroke="#7d4f24" stroke-width="1.5"/>
+    <rect x="865" y="180" width="226" height="64" rx="32" fill="#0b3a38" stroke="#1f6b67" stroke-width="1.5"/>
+    <g text-anchor="middle" font-size="21" font-weight="bold">
+      <text x="978" y="90" fill="#ffca8a">需要复核</text>
+      <text x="978" y="220" fill="#8df5db">依据仍有效</text>
+    </g>
+  </g>
+</svg>

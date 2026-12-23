@@ -27,7 +27,7 @@ Grant IDs in snippets identify local launch profiles. They are not bearer tokens
 
 ## Supported versions
 
-For the MCP preview, include the installed version and Git commit in reports. Historical release notes describe earlier builds.
+For the current WarpBeam release (`v0.2.0`), include the installed version and Git commit in reports. Historical release notes describe earlier builds.
 
 ## Reporting a vulnerability
 

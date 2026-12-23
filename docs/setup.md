@@ -1,6 +1,6 @@
 # Install, grant access and import a document
 
-[Download RC2 and SHA256SUMS](https://github.com/RIVER233/WarpBeam/releases/tag/v0.2.0rc2). For an offline text install, verify the wheel, activate a fresh Python 3.11–3.13 environment and run `python -m pip install --no-index --no-deps ./warpbeam-0.2.0rc2-py3-none-any.whl`.
+[Download v0.2.0 and SHA256SUMS](https://github.com/RIVER233/WarpBeam/releases/tag/v0.2.0). For an offline text install, verify the wheel, activate a fresh Python 3.11–3.13 environment and run `python -m pip install --no-index --no-deps ./warpbeam-0.2.0-py3-none-any.whl`.
 
 [FAQ](faq.md) · [Evidence notebooks](guides/agent-memory.md) · [Python example](../examples/agent_memory.py)
 

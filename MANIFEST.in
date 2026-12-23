@@ -18,4 +18,6 @@ include skills/warpbeam-canvas/SKILL.md
 include examples/agent_memory.py examples/external_hits.py examples/local_evidence.py examples/portable_asset.py
 include examples/derived_evidence.py examples/history.py
 include scripts/rfc_retrieval.py scripts/rfc_tasks.json
+include scripts/bench_acl_isolation.py scripts/bench_living_corpus.py scripts/bench_mcp_and_recall.py
 include docs/benchmarks/ace-mcp.json docs/benchmarks/rfc-retrieval.json docs/benchmarks/rfc-optimized.json docs/benchmarks/rc2-storage.json
+include docs/benchmarks/acl-isolation.json docs/benchmarks/living-corpus.json docs/benchmarks/mcp-wal-recall.json

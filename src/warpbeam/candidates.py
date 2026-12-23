@@ -58,7 +58,7 @@ _EN_DEF_PATTERNS = (
     ),
 )
 _ZH_DEF_RE = re.compile(
-    r"(?:^|(?<=[。！？；\s]))([A-Za-z0-9\u4e00-\u9fff_-]{1,24})\s*(?:是指|指|定义为|表示)([^。！？\n]{4,140}[。！？]?)"
+    r"(?:^|(?<=[。！？；\s]))([A-Za-z0-9\u4e00-\u9fff_-]{1,24}?)\s*(?:是指|定义为|表示|指)([^。！？\n]{4,140}[。！？]?)"
 )
 _TERM_UNIT_RE = re.compile(
     r"\b(?:[A-Z]{2,}[A-Za-z0-9+_-]*|[A-Z][a-z]+[A-Z][A-Za-z0-9]*|"
@@ -90,7 +90,7 @@ _STOP_TERMS = frozenset({
     "keywords", "follow", "state-of-the-art", "end-to-end", "real-time", "large-scale", "open-source",
     "pre-trained", "fine-tuned", "zero-shot", "few-shot", "high-level", "low-level",
 })
-_TOKEN_RE = re.compile(r"[a-z0-9]{2,}|[\u4e00-\u9fff]")
+_TOKEN_RE = re.compile(r"[a-z0-9]{2,}|[\u4e00-\u9fff]+")
 
 
 def _norm(text: str) -> str:
@@ -98,7 +98,15 @@ def _norm(text: str) -> str:
 
 
 def _content_tokens(text: str) -> set[str]:
-    return {t for t in _TOKEN_RE.findall(text.casefold()) if t not in _STOP_TERMS and len(t) >= 2}
+    out: set[str] = set()
+    for t in _TOKEN_RE.findall(text.casefold()):
+        if "一" <= t[0] <= "\u9fff":
+            if len(t) == 1:
+                continue
+            out.update(t[i:i + 2] for i in range(len(t) - 1))
+        elif t not in _STOP_TERMS and len(t) >= 2:
+            out.add(t)
+    return out
 
 
 def _excerpt(text: str, needle: str, radius: int = 120) -> str:
@@ -511,11 +519,11 @@ def _visible_buckets(db, domain, allowed):
     # Also allow a document that *mentions* a defined term (via identifier or text match) to link to a doc that defines it!
     defined_terms = {key[4:]: per_doc for (kind, key), per_doc in buckets.items() if kind == "definition"}
     patterns = {t: (re.compile(r"\b" + re.escape(t) + r"s?\b", re.I) if t.isascii()
-                    else re.compile(re.escape(t))) for t in defined_terms if len(t) >= 4}
+                    else re.compile(re.escape(t))) for t in defined_terms if len(t) >= (4 if t.isascii() else 2)}
     if defined_terms:
         for doc_id, (rev, sha) in live.items():
             # Check if doc_id mentions any defined term not yet in its definition bucket
-            needed = [t for t, per_doc in defined_terms.items() if doc_id not in per_doc and len(t) >= 4]
+            needed = [t for t, per_doc in defined_terms.items() if doc_id not in per_doc and len(t) >= (4 if t.isascii() else 2)]
             if not needed:
                 continue
             rows = _chunks(db, domain, doc_id, rev)

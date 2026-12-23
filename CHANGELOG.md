@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.2.0] · 2026-12-23
+
+First stable `0.2.0` release of **WarpBeam** (renamed from `WarpBeam-MCP` to reflect its SQLite evidence-database core across Python SDK, CLI, loopback HTTP, and MCP stdio).
+
+### Storage, Concurrency & Security Hardening
+- **Per-domain persistent FTS5 partitions (`fts_d_<hash>` + `domain_meta`):** Full-domain lexical reads now query dedicated per-domain FTS5 tables directly (zero copy, zero cross-domain BM25 IDF leakage), with automatic `indexed` count verification and fail-safe fallback to `temp.scoped` on legacy or desynchronized databases. Cuts warm 100k-document full-domain P50 from **`412.70 ms` → `0.10 ms`** (cold first read **`94.78 ms`** preserving byte-identical `agent/1` sequential SHA-256 `snapshot_id`; trade-off: +23% DB size at 100k).
+- **Default SQLite WAL + unconditional `synchronous=FULL` + persistent `Service` RO pool:** Newly created libraries enable `PRAGMA journal_mode=WAL` with concurrent-creation lock retry; every write connection enforces `PRAGMA synchronous=FULL` and `PRAGMA trusted_schema=OFF`. Under 4 independent OS reader processes racing 12 × 80-doc write batches, WAL achieves **`34,747 reads/s`** vs `16,628 reads/s` in `DELETE` mode (**2.09×** throughput) and cuts reader **P99 by 24.7×** (`9.62 ms → 0.39 ms`) with `0` busy errors.
+- **`PRAGMA data_version`-verified caching & fail-closed `temp.scoped` hygiene:** `CachedConnection` caches verified `snapshot_id` and restricted `temp.scoped` projections across unchanged `data_version` (cutting 100k 128-doc scoped search from `1.97 / 4.71 ms` → **`0.33 / 0.58 ms`** P50/P99 and persistent stdio MCP P50 to **`0.20 ms`**), while purging `temp.scoped` immediately on grant switch, auth failure (post-rollback), or revocation.
+- **Resource & backup hygiene:** Added `.close()` and context-manager protocol to `ScopedReader`, dead-thread eviction and locked vector-cache switching in `Service`, clean pool shutdown on `mcp.serve()` exit, and `domain_meta`/`fts_d_*` verification in `vault.check()`.
+
+### Retrieval & Bilingual Recall
+- **128-character word-aligned sliding-window overlap:** Long prose paragraphs (`> 1,000` chars) now overlap up to 128 characters across split boundaries while staying `≤ 1,000` chars and preserving frozen `chunk_id` hashes for all `≤ 1,000`-char paragraphs (boundary-crossing phrase recall `0/6 → 6/6`).
+- **Zero-dependency CJK 2-grams & English inflection overlap:** Upgraded `projection._tokens` to emit CJK character bigrams (`4/4` Top-1 precision vs single-character distractors), added lightweight English morphological normalization in `selection.py`, and fixed greedy `_ZH_DEF_RE` + CJK content-token filtering in `candidates.py` (Chinese cross-doc definition bridges `0 → 3` pairs).
+
+### Benchmarks, Testing & Documentation
+- Added three offline, zero-network benchmark suites and committed raw JSON baselines: `scripts/bench_acl_isolation.py` (`acl-isolation.json`), `scripts/bench_living_corpus.py` (`living-corpus.json`), and `scripts/bench_mcp_and_recall.py` (`mcp-wal-recall.json`), plus `--rounds 5` and `encode_ms`/`engine_ms` breakdown in `scripts/rfc_retrieval.py`.
+- Added 9 dedicated regression & security invariant tests in `tests/test_optimizations.py` (**357/357 tests passing, 0 skipped**, full `verify_dist.py` sdist/wheel audit green).
+- Refreshed bilingual homepages (`README.md`, `README.zh-CN.md`), dark-mode adaptive diagrams (`review-dark.svg`, `review-dark.zh-CN.svg`), ecosystem stack diagram, non-goals, and repository branding (`RIVER233/WarpBeam`).
+
 ## 0.2.0rc2 · 2026-12-21
 
 - Revisit a delivered claim with a pinned vault, portable knowledge record and optional graph review versions. Identify changed evidence and affected dependent claims.

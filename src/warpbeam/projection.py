@@ -244,7 +244,16 @@ def _merge(lexical, dense, method):
 
 def _tokens(text):
     import re
-    return re.findall(r"[一-鿿]|[^\W_一-鿿]+", text.casefold())
+    out = []
+    for tok in re.findall(r"[一-鿿]+|[^\W_一-鿿]+", text.casefold()):
+        if "一" <= tok[0] <= "鿿":
+            if len(tok) == 1:
+                out.append(tok)
+            else:
+                out.extend(tok[i:i+2] for i in range(len(tok) - 1))
+        else:
+            out.append(tok)
+    return out
 
 
 def search(home, token, queries, provider, *, limit=10, mode="linear", memory=None):

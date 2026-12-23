@@ -70,30 +70,37 @@ def workload(home, size):
     store = SourceStore(home)
     elapsed = seed(store, size)
     metrics = {}
+    db_size = (home/"sources.sqlite").stat().st_size
+    wal = home/"sources.sqlite-wal"
+    if wal.exists():
+        db_size += wal.stat().st_size
     result = dict(documents=size, load_ms=elapsed, docs_per_second=round(size*1000/elapsed, 1),
-                  db_bytes=(home/"sources.sqlite").stat().st_size, ms=metrics)
+                  db_bytes=db_size, ms=metrics)
     with store.connect() as db:
         require(db.execute("PRAGMA integrity_check").fetchall() == [("ok",)])
         for name in ("heads", "indexed", "passages"):
             require(db.execute(f"SELECT count(*) FROM {name}").fetchone()[0] == size)
     service = Service(home)
-    ids = [doc(i) for i in range(size-128, size)]
-    refs = [anchor(i) for i in range(size-128, size)]
-    signatures = {}
-    for width, count in ((8, 10), (None, 5), (128, 100)):
-        token = access.grant(home, "reader", "manual", documents=ids[-width:] if width else None)["token"]
+    try:
+        ids = [doc(i) for i in range(size-128, size)]
+        refs = [anchor(i) for i in range(size-128, size)]
+        signatures = {}
+        for width, count in ((8, 10), (None, 5), (128, 100)):
+            token = access.grant(home, "reader", "manual", documents=ids[-width:] if width else None)["token"]
 
-        def search(i):
-            idx = -1 - i % (width or 128)
-            page, status, code = service.agent_call(token, "search", {"query":ids[idx]})
-            require(status == 200 and code == 0)
-            hit, = page["results"]
-            require(hit["ref"] == refs[idx])
-            return page
+            def search(i):
+                idx = -1 - i % (width or 128)
+                page, status, code = service.agent_call(token, "search", {"query":ids[idx]})
+                require(status == 200 and code == 0)
+                hit, = page["results"]
+                require(hit["ref"] == refs[idx])
+                return page
 
-        name = str(width or "domain")
-        metrics["search_"+name] = measure(search, count)
-        signatures[name] = search(0)
+            name = str(width or "domain")
+            metrics["search_"+name] = measure(search, count)
+            signatures[name] = search(0)
+    finally:
+        service.close()
 
     result["read_sha256"] = sha256(json.dumps(signatures, sort_keys=True).encode()).hexdigest()
     items = [dict(ref=r) for r in refs[-64:]]

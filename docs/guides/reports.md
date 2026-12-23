@@ -9,7 +9,7 @@ and never prints a bearer token. Update one source. The review list contains
 
 For an offline install, copy a verified wheel to the target machine, activate
 a clean Python 3.11–3.13 environment and run
-`python -m pip install --no-index ./warpbeam-0.2.0rc2-py3-none-any.whl`.
+`python -m pip install --no-index ./warpbeam-0.2.0-py3-none-any.whl`.
 Check `warpbeam --pretty doctor` and run `warpbeam --pretty demo --report`.
 The wheel contains the demo. The HTML page and example scripts ship in the
 checkout and source archive.
