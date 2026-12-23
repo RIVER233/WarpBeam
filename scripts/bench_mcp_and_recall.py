@@ -103,7 +103,7 @@ def bench_mcp_cold_vs_persistent(doc_count=1000, cold_runs=8, warm_runs=50):
 def _mp_reader_worker(home_str, token, worker_id, stop_flag, ready_flag, out_queue):
     """Independent OS process simulating a real MCP client reading concurrently with a writer."""
     home = Path(home_str)
-    svc = Service(home)
+    svc = Service(home, pool=True)
     local_ms = []
     busy_errors = 0
     bad_reads = 0
@@ -309,7 +309,7 @@ def bench_cold_vs_warm_100k():
         home = Path(tmp)
         systems.seed(SourceStore(home), 100000)
         token = access.grant(home, "coldwarm", "manual")["token"]
-        svc = Service(home)
+        svc = Service(home, pool=True)
         try:
             t0 = perf_counter_ns()
             r0, s0, _ = svc.agent_call(token, "search", {"query": systems.doc(99999), "limit": 5})

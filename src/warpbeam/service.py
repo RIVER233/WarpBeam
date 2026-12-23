@@ -82,17 +82,28 @@ def _close_pool(lock, pool):
 
 
 class Service:
-    def __init__(self, home, trace=False):
+    def __init__(self, home, trace=False, *, pool=False):
         self.store = SourceStore(home, readonly=True)
         self.trace = trace
         self.cache_owner = None
         self.agent_vectors = None
         self._pool_lock = threading.Lock()
+        self._pool_enabled = bool(pool)
         self._ro_pool = {}
         self._finalizer = weakref.finalize(self, _close_pool, self._pool_lock, self._ro_pool)
 
+    def __enter__(self):
+        with self._pool_lock:
+            self._pool_enabled = True
+        return self
+
+    def __exit__(self, *_exc):
+        self.close()
+
     def close(self):
-        self._finalizer()
+        with self._pool_lock:
+            self._pool_enabled = False
+        _close_pool(self._pool_lock, self._ro_pool)
 
     @contextmanager
     def _read_connection(self):
@@ -104,6 +115,20 @@ class Service:
             with closing(sqlite3.connect(":memory:")) as db:
                 db.execute(HEADS)
                 db.execute("PRAGMA query_only=ON")
+                yield db
+            return
+        with self._pool_lock:
+            pooled = self._pool_enabled
+        if not pooled:
+            with closing(sqlite3.connect(
+                path.resolve().as_uri() + "?mode=ro",
+                uri=True,
+                timeout=5.0,
+                factory=CachedConnection,
+            )) as db:
+                db.execute("PRAGMA trusted_schema=OFF")
+                db.execute("PRAGMA busy_timeout=5000")
+                db.execute("PRAGMA temp_store=MEMORY")
                 yield db
             return
         file_key = (st.st_dev, st.st_ino) if st.st_ino else (st.st_dev, st.st_size, st.st_mtime_ns)

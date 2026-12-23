@@ -116,15 +116,16 @@ def _check_service_reply(body: dict[str, Any], http_status: int) -> dict[str, An
 class ScopedReader:
     """Least-privilege, read-only handle bound to a single WarpBeam bearer grant."""
 
-    def __init__(self, home: str | Path, token: str, *, trace: bool = False):
+    def __init__(self, home: str | Path, token: str, *, trace: bool = False, pool: bool = False):
         self._home = Path(home)
         self._token = token
-        self._service = service.Service(self._home, trace=trace)
+        self._service = service.Service(self._home, trace=trace, pool=pool)
 
     def close(self) -> None:
         self._service.close()
 
     def __enter__(self) -> ScopedReader:
+        self._service.__enter__()
         return self
 
     def __exit__(self, *_exc: object) -> None:
@@ -449,6 +450,7 @@ class WarpBeam:
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:
+        self._service.close()
         return None
 
     def __repr__(self) -> str:

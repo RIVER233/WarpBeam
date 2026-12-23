@@ -80,7 +80,7 @@ def workload(home, size):
         require(db.execute("PRAGMA integrity_check").fetchall() == [("ok",)])
         for name in ("heads", "indexed", "passages"):
             require(db.execute(f"SELECT count(*) FROM {name}").fetchone()[0] == size)
-    service = Service(home)
+    service = Service(home, pool=True)
     try:
         ids = [doc(i) for i in range(size-128, size)]
         refs = [anchor(i) for i in range(size-128, size)]

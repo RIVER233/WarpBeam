@@ -61,7 +61,7 @@ def probe_cross_domain_idf():
         for doc_id, text in public_docs:
             wb.ingest_text("public", doc_id, 1, text)
         grant = wb.grant("viewer", "public")
-        svc = Service(Path(tmp))
+        svc = Service(Path(tmp), pool=True)
         try:
             wb_before, _, _ = svc.agent_call(grant["token"], "search", {"query": "telemetry", "limit": 10})
             wb_scores_before = {h["doc_id"]: h["bm25"] for h in wb_before["results"]}
@@ -126,7 +126,7 @@ def probe_same_domain_allowlist_idf():
         for doc_id, text in allowed_docs:
             wb.ingest_text("net", doc_id, 1, text)
         grant = wb.grant("restricted", "net", documents=allowed_ids)
-        svc = Service(Path(tmp))
+        svc = Service(Path(tmp), pool=True)
         try:
             wb_before, _, _ = svc.agent_call(grant["token"], "search", {"query": "BGP", "limit": 10})
             wb_scores_before = {h["doc_id"]: h["bm25"] for h in wb_before["results"]}

@@ -22,7 +22,7 @@ class OptimizationInvariants(unittest.TestCase):
         self.wb.ingest_text("alpha", "a1", 1, "BGP origin validation uses RPKI cryptographic proofs.")
         self.wb.ingest_text("alpha", "a2", 1, "BGP route selection criteria and prefix filtering.")
         grant_a = self.wb.grant("reader-a", "alpha")
-        svc = Service(self.home)
+        svc = Service(self.home, pool=True)
         self.addCleanup(svc.close)
 
         before, status, _ = svc.agent_call(grant_a["token"], "search", {"query": "BGP"})
@@ -67,7 +67,7 @@ class OptimizationInvariants(unittest.TestCase):
         self.wb.ingest_text("lab", "d2", 1, "Restricted cache probe beta.")
         g1 = self.wb.grant("r1", "lab", documents=["d1"])
         g2 = self.wb.grant("r2", "lab", documents=["d2"])
-        svc = Service(self.home)
+        svc = Service(self.home, pool=True)
         self.addCleanup(svc.close)
 
         with patch.object(retrieval, "_copy_scoped", wraps=retrieval._copy_scoped) as spy:
@@ -101,14 +101,19 @@ class OptimizationInvariants(unittest.TestCase):
         grant = self.wb.grant("ctx", "lab")
         with self.wb.reader(grant["token"]) as reader:
             self.assertEqual(len(reader.search("write")["results"]), 1)
+            self.assertEqual(len(reader._service._ro_pool), 1)
         self.assertEqual(reader._service._ro_pool, {})
+        # Unpooled Service/ScopedReader closes its RO handle immediately (prevents Windows WinError 32).
+        unpooled = self.wb.reader(grant["token"])
+        self.assertEqual(len(unpooled.search("write")["results"]), 1)
+        self.assertEqual(unpooled._service._ro_pool, {})
 
     def test_persistent_pool_isolation_revocation_and_raw_mutation_invalidation(self):
         self.wb.ingest_text("lab", "d1", 1, "Thermal runaway threshold 140 degC.")
         self.wb.ingest_text("lab", "d2", 1, "Thermal runaway secret override 999 degC.")
         g_narrow = self.wb.grant("narrow", "lab", documents=["d1"])
         g_full = self.wb.grant("full", "lab")
-        svc = Service(self.home)
+        svc = Service(self.home, pool=True)
         self.addCleanup(svc.close)
 
         # Repeated calls on same Service across different grants must never bleed temp views or temp.scoped.
@@ -176,7 +181,7 @@ class OptimizationInvariants(unittest.TestCase):
     def test_persistent_mcp_session_multi_call(self):
         self.wb.ingest_text("lab", "m1", 1, "MCP persistent session latency test.")
         grant = self.wb.grant("mcp-client", "lab")
-        svc = Service(self.home)
+        svc = Service(self.home, pool=True)
         self.addCleanup(svc.close)
         session = mcp.Session(svc, grant["token"])
         init = session.dispatch({

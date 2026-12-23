@@ -277,7 +277,7 @@ def run(args):
             retrieval = Retrieval(home, token, provider, sync_budget=args.sync_budget,
                                   unavailable=bool(args.bge_dir and provider is None))
         try:
-            serve(Service(home, args.trace), token, discovery=args.discovery, graph=args.graph, manager=manager, retrieval=retrieval)
+            serve(Service(home, args.trace, pool=True), token, discovery=args.discovery, graph=args.graph, manager=manager, retrieval=retrieval)
         finally:
             if retrieval:
                 retrieval.close()
@@ -286,7 +286,7 @@ def run(args):
         from .api import server
         if not 0 <= args.port <= 65535:
             raise SourceError("invalid_port")
-        with server(Service(home, args.trace), args.port) as http:
+        with Service(home, args.trace, pool=True) as svc, server(svc, args.port) as http:
             print(json.dumps({"host": "127.0.0.1", "port": http.server_port}), flush=True)
             try:
                 http.serve_forever()
