@@ -7,6 +7,8 @@ from .store import SourceStore
 def configure(commands):
     root = commands.add_parser("agent", help="local deployment guide and verified reader launches")
     actions = root.add_subparsers(dest="action", required=True)
+    from . import pairing
+    pairing.configure(actions)
     actions.add_parser("guide", help="discover owner workflows without opening a library")
     new = actions.add_parser("connect", help="issue and test a local MCP profile")
     memory.options(new)
@@ -88,6 +90,9 @@ def disconnect(home, key):
 
 
 def dispatch(home, args):
+    if args.action in ("pair", "pairs", "pause", "resume", "unpair", "rescope", "pair-config"):
+        from . import pairing
+        return pairing.command(home, args)
     if args.action in ("setup","health","prune-profiles"):
         from . import lifecycle
         return lifecycle.run(home,args)

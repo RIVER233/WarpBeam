@@ -141,6 +141,7 @@ def parser():
     mcp.add_argument("--retrieval", action="store_true", help="offer batch BM25 and optional local vectors")
     mcp.add_argument("--bge-dir", type=Path, help="pinned local English BGE model for batch retrieval")
     mcp.add_argument("--sync-budget", type=int, default=0, help="permit local vector updates up to N inputs per call")
+    mcp.add_argument("--pair", help="launch a remembered local reader by binding ID")
     mcp.add_argument("--profile", help="local grant ID from agent setup or gui")
     serve = commands.add_parser("serve", help="serve JSON on IPv4 loopback only")
     serve.add_argument("--port", type=int, default=8765)
@@ -258,6 +259,17 @@ def run(args):
     if args.command == "mcp":
         from .mcp import serve
         from .clients import load
+        if args.pair is not None:
+            if any((args.profile is not None, args.retrieval, args.bge_dir, args.sync_budget,
+                    args.discovery, args.graph)):
+                raise SourceError("invalid_arguments")
+            from .pairing import Reader
+            reader = Reader(home, args.pair)
+            try:
+                serve(Service(home, args.trace, pool=True), reader.token, paired=reader)
+            finally:
+                reader.close()
+            return None, 0
         token = load(home, args.profile) if args.profile is not None else os.environ.get("WARPBEAM_TOKEN")
         from .maintenance import active
         manager = args.profile if args.profile and active(home,args.profile) else None

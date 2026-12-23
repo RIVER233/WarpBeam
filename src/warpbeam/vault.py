@@ -94,6 +94,9 @@ def snapshot(home, out):
         tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         if "grants" in tables:
             db.execute("UPDATE grants SET revoked=1")
+        if "reader_pairs" in tables:
+            db.execute("DELETE FROM reader_leases")
+            db.execute("DELETE FROM reader_pairs")
         if "parser_requests" in tables:
             db.execute("DELETE FROM parser_requests")
         if "local_files" in tables:

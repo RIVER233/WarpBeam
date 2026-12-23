@@ -6,6 +6,25 @@
 
 [返回首页](../README.zh-CN.md) · [English](setup.md)
 
+## 可选的本机只读配对（开发版）
+
+已发布的 0.2.0 轮包不含此命令。使用包含本改动的安装版本。在可信的所有者终端执行，先将库路径、项目名和文档 ID 替换为自己的值。日常固定时长的 `agent connect` 和 `agent setup` 不变。
+
+```sh
+warpbeam --home LIB agent pair Codex --project lab --domain papers --doc A --doc B --days 30 --delegate-to DSH
+warpbeam --home LIB agent pairs
+warpbeam --home LIB agent pair-config ID --target Codex
+```
+
+将 ID 替换成配对返回的 id。第一次将返回的 stdio 启动参数交给可信宿主，或将 pair-config 返回的 toml 字段合并到 Codex 配置。DSH 自己作为配对方时使用 `--target DSH` 获取补丁。命令不改写宿主配置。不要将凭据粘入对话。
+
+- 只允许清单中的 1–128 个文档 ID，涵盖这些 ID 的新版，不自动包含其他文档。配对最长 30 天，连续 7 天无实际使用需重新配对。进程内凭据最长 10 分钟，有请求且剩余不超过 2 分钟时换发。仅启动、列工具或 ping 不延长空闲期限。
+- 不需要转授时去掉 `--delegate-to DSH`。开启后可让 Codex 用 `library_grant_reader` 为 DSH 签发单篇、最长 900 秒的一跳只读 profile。用 `agent dsh-patch PROFILE` 导出该临时启动配置，任务完成后调用 `library_revoke_reader`。配置交接须经可信启动器，接收方名称只限制签发标签。
+- 修改清单先运行 `agent rescope ID --doc A --doc C`，核对新增、移除和受影响的会话，再在同一命令后加 `--confirm DIGEST`。清单是完整替换。版次或授权状态改变后重新预览。变更不会延长有效期。
+- 使用 `agent pause ID` 暂停、`agent resume ID` 恢复、`agent unpair ID` 永久解除。暂停或变更清单会撤销子授权和存量连接的访问权限。恢复后重连，原子授权保持失效。若显示 cleanup_pending，请在原所有者环境再次解除以清理本机凭据。备份恢复不继承配对。
+
+**边界**　只适用于可信本机宿主。Windows 需要 pywin32 提供的 win32cred，缺失时拒绝配对。Ubuntu 将配对秘密放在所有者私有的 `~/.warpbeam-pairs` 文件中，目录 0700、文件 0600，属于明文，需保护账户及备份。项目和宿主名称用于管理，不能证明调用进程身份。拥有同一账户任意命令执行能力的进程可能使用这些权限。不可信 Agent 需独立系统账户或沙箱，不能访问启动器、配对目录、库和所有者 CLI。配对不开放管理、上传、付费或审阅能力。
+
 ## Agent 部署
 
 > 请从 https://github.com/RIVER233/WarpBeam 安装 WarpBeam，使用独立的 Python 环境，在仓库外建私有资料库。先为当前客户端配置只读权限，列出可用工具，用 list_documents 验证连接。不要上传资料或启用付费解析。

@@ -54,10 +54,14 @@ def set_right(home,domain,key,enabled):
 
 
 def tools(home,key):
-    from .maintenance import tool,TEXT,NUMBER
     with SourceStore(home,readonly=True).connect() as db:
         if not allowed(db,key):
             return {}
+    return catalog()
+
+
+def catalog():
+    from .maintenance import tool,TEXT,NUMBER
     return {t["name"]:t for t in [
         tool("library_grant_reader","Issue a non-delegable reader for ONE document in this domain. Returns local stdio settings, never a token.",
              dict(agent=TEXT,doc=TEXT,ttl=NUMBER),("agent","doc","ttl")),
@@ -69,8 +73,16 @@ def tools(home,key):
 def dispatch(home,token,key,domain,name,args):
     with access.owner(home) as db:
         who=access.authorize(db,token)
-        if who["id"]!=key or who["domain"]!=domain or not allowed(db,key):
+        paired = token.startswith("wb.")
+        if who["id"]!=key or who["domain"]!=domain or (not paired and not allowed(db,key)):
             raise SourceError("denied")
+        if paired:
+            recipient = db.execute("SELECT recipient FROM reader_pairs WHERE id=?", (key,)).fetchone()[0]
+            if not recipient or name not in ("library_readers","library_revoke_reader","library_grant_reader"):
+                raise SourceError("denied")
+            if name == "library_grant_reader" and (args.get("agent") != recipient
+                    or type(args.get("ttl")) is not int or not 1 <= args["ttl"] <= 900):
+                raise SourceError("denied")
         if name=="library_readers":
             return dict(readers=[dict(profile=k,agent=a,expires=e,revoked=bool(r),doc=d)
                 for k,a,e,r,d in db.execute("""SELECT g.id,g.agent,g.expires,g.revoked,s.doc_id
@@ -85,6 +97,8 @@ def dispatch(home,token,key,domain,name,args):
         agent,doc,ttl=identity(args["agent"]),identity(args["doc"]),args["ttl"]
         parent,until=db.execute("SELECT agent,expires FROM grants WHERE id=?",(key,)).fetchone()
         now=int(time.time())
+        if who["documents"] is not None and doc not in who["documents"]:
+            raise SourceError("denied")
         if agent==parent or not 1<=ttl<=86400 or now>=until:
             raise SourceError("invalid_grant")
         if not db.execute("SELECT 1 FROM heads WHERE source_id=? AND doc_id=? AND payload IS NOT NULL",
@@ -94,6 +108,14 @@ def dispatch(home,token,key,domain,name,args):
         grant=access.issue_locked(db,agent,domain,"reader",[],expires,[doc],False)
         child=grant["id"]
         db.execute("INSERT INTO reader_delegations VALUES(?,?,?)",(child,key,now))
+    if paired:
+        try:
+            (home / "profiles").mkdir(mode=0o700, exist_ok=True)
+            if (home / "profiles").is_symlink():
+                raise SourceError("denied")
+        except (OSError, SourceError):
+            access.revoke(home, child)
+            raise
     clients.save_profile(home,grant)
     exe,*argv=clients.command(home,child)
     return dict(profile=child,agent=agent,domain=domain,doc=doc,expires=expires,

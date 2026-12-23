@@ -194,6 +194,9 @@ def revoke(home, key):
 
 
 def authorize(db, token, *, allow_files=False):
+    if isinstance(token, str) and token.startswith("wb.") and len(token) == 46:
+        from . import pairing
+        return pairing.authorize(db, token)
     if (not isinstance(token, str) or not re.fullmatch("[A-Za-z0-9_-]{43}", token)
             or not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='grants'").fetchone()):
         raise SourceError("unauthorized")

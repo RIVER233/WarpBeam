@@ -75,10 +75,10 @@ def load(home, key):
     return token.decode()
 
 
-def command(home, key):
+def command(home, key, *, paired=False):
     server_name(key)
     return [sys.executable, "-I", "-m", "warpbeam.cli", "--home", str(Path(home).resolve()),
-            "mcp", "--profile", key]
+            "mcp", "--pair" if paired else "--profile", key]
 
 
 def _entry(home, key, target):

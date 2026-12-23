@@ -6,6 +6,25 @@
 
 [Overview](../README.md) · [简体中文](setup.zh-CN.md)
 
+## Optional local reader pairing (development version)
+
+The published 0.2.0 wheel predates this feature. Use an installation built from this source. From a trusted owner terminal, replace LIB, the project label and document IDs with your own values.
+
+```sh
+warpbeam --home LIB agent pair Codex --project lab --domain papers --doc A --doc B --days 30 --delegate-to DSH
+warpbeam --home LIB agent pairs
+warpbeam --home LIB agent pair-config ID --target Codex
+```
+
+Use the returned id for ID. Configure a trusted launcher once with the stdio entry, or merge the returned toml field into Codex. Use `--target DSH` for a DSH patch. These commands leave existing host settings intact. Keep secrets out of chat.
+
+- Pairing covers 1–128 selected IDs, including later revisions. Other documents stay excluded. The maximum lifetime is 30 days with a seven-day idle limit. An active stdio process renews its ten-minute lease on demand during the final two minutes. Startup, tool listing and ping do not extend idle time.
+- Omit `--delegate-to DSH` to disable handoff. With this option Codex can call `library_grant_reader` for a single selected document for up to 900 seconds. Deliver the resulting `agent dsh-patch PROFILE` launch through a trusted channel. End the task with `library_revoke_reader`. Child readers cannot delegate.
+- Preview a full replacement with `agent rescope ID --doc A --doc C`. Check the differences and append `--confirm DIGEST` to the same command. A stale preview requires a new review. Changes leave the original expiry intact.
+- Use `agent pause ID`, `agent resume ID` or `agent unpair ID`. Pause and scope changes invalidate existing connections and children. Reconnect after resume. Retry unpair from the original owner account if cleanup_pending is set. Snapshots exclude pairing records.
+
+**Trust boundary.** Windows requires win32cred from pywin32. POSIX stores a plaintext pairing secret under the owner's `~/.warpbeam-pairs` (0700 directory, 0600 files). Protect the account and backups. Host, project and recipient names are labels. A process with the same unrestricted OS account can exercise owner authority. Isolate untrusted agents from the launcher, secret store, library and CLI. Pairing grants no management, outbound upload, spending or review rights. Existing fixed-duration profiles keep their original behavior.
+
 ## Agent deployment
 
 > Install https://github.com/RIVER233/WarpBeam in a dedicated Python environment. Create a private library outside the checkout. Start with a read-only profile for this client. Show the tools and verify the connection with list_documents. Leave uploads and paid parsing disabled.

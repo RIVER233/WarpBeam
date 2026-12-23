@@ -203,7 +203,7 @@ class Session:
         return {"jsonrpc": "2.0", "id": request_id, "result": result}
 
 
-def serve(service, token, *, discovery=False, scorer=None, graph=False, manager=None, retrieval=None):
+def serve(service, token, *, paired=None, discovery=False, scorer=None, graph=False, manager=None, retrieval=None):
     session = Session(service, token, discovery=discovery, scorer=scorer, graph=graph, manager=manager, retrieval=retrieval)
     stream = sys.stdin.buffer
     try:
@@ -218,7 +218,10 @@ def serve(service, token, *, discovery=False, scorer=None, graph=False, manager=
                 except (ValueError, RecursionError):
                     reply = error(-32700, "Parse error")
                 else:
-                    reply = session.dispatch(message)
+                    if paired is None:
+                        reply = session.dispatch(message)
+                    else:
+                        reply = paired.dispatch(session, message)
             if reply is not None:
                 print(json.dumps(reply), flush=True)
     finally:
