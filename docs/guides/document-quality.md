@@ -32,6 +32,21 @@ warpbeam --home LIB quota apply --domain papers --doc DOC --revision REV --sha25
 - 人工复核页码、数字、公式和引用后，重复同一命令并附加 `--apply-digest DIGEST`。结果变动时拒绝写入。
 - `quota inspect --domain papers --doc DOC --revision REV --sha256 SHA` 返回当前解析 ID。将 `inspect` 换成 `rollback` 并附加 `--parse-id ID` 可回退上一份投影。修改索引可能使旧引文失效，先备份，再用 `audit_report` 核对受影响结论。
 
+### PaddleOCR-VL-1.8
+
+PDF 文字层可用时，优先直接提取。需要视觉识别时，可在本地手动导出整份 PDF。Paddle 是可选的命令行工具，普通安装和导入不会拉取权重或启动模型。原有 MinerU 配置不变。按编号引用公式时，参见[四页实测与选型](../research/paddleocr-vl.md)。
+
+1. 建议使用独立 Python 环境。先按本机显卡和驱动安装相互兼容的 `torch` 与 `torchvision`，再在包含此功能的 WarpBeam 仓库根目录执行 `python -m pip install '.[paddle]'`。该选项包含 `pypdf` 和用于渲染的 `pypdfium2`，无需另装 Poppler。
+2. 预先下载 [PaddleOCR-VL-1.8](https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8) 和 [PP-DocLayoutV4_safetensors](https://huggingface.co/PaddlePaddle/PP-DocLayoutV4_safetensors) 的完整模型文件，分别放入 `DIR/PaddleOCR-VL-1.8/` 和 `DIR/PP-DocLayoutV4_safetensors/`。下方 `DIR` 指这两个目录的共同父目录。
+3. 将 `INPUT.pdf` 换成与库内版次完全相同的原件，`OUTPUT.json` 换成尚不存在的私有文件路径。示例使用第一张 GPU。导出只写本地文件，随后用同一份 JSON 预览差异。
+
+~~~sh
+python -m warpbeam.paddle_vl INPUT.pdf OUTPUT.json --models DIR --device gpu:0
+warpbeam --home LIB quota local --domain papers --doc DOC --revision REV --sha256 SHA --result-file OUTPUT.json
+~~~
+
+导出器逐页渲染，目标分辨率为 150 dpi，长边最多 4096 像素，以模型的结构块生成 `paper_schema/1`，保留原件摘要、引擎标识、页码和区域坐标，不附图片二进制。请对照原页检查公式编号、上下标和表格列。确认后，在上面的 `quota local` 命令末尾添加 `--apply-digest DIGEST`，把 `DIGEST` 换成预览返回的 `digest`。无需再次运行模型。
+
 ## 已有解析的交换格式
 
 将当前 PDF 的 SHA-256 从 `list_documents` 复制到结果清单。仅在能核实文件来源时进行绑定。匹配摘要只能检查声明的原件身份，无法证明内容正确。

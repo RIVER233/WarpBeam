@@ -80,7 +80,7 @@ WarpBeam 既可零外部服务独立运行，也可作为**证据、权限与版
 | --- | --- |
 | **MCP 宿主** | 内置 **Codex**（`agent setup codex`）、**Antigravity**、**Claude Code / Desktop** 及任意标准 stdio MCP 宿主接入。按最小权限分角色授权（`reader` / `reviewer` / `imports` / `library`），默认限时到期；常驻 stdio 会话查询 **P50 `0.20 ms`**。[客户端指南](docs/guides/desktop.md) · [对话内画图](docs/guides/canvas.zh-CN.md) |
 | **Python 与自动化** | 强类型零依赖 [Python SDK](docs/reference/sdk.zh-CN.md)（`WarpBeam`、`ScopedReader`、`tool_specs()`）、所有者 CLI 与单机[回环 HTTP](docs/reference/interfaces.md)。 |
-| **上游导入与解析** | 可选 `pypdf` 提取文字层、离线结构化导入，或接入 **MinerU / Docling Serve / Mistral OCR**（带本地额度上限，[解析指南](docs/guides/document-quality.md)）。POSIX 系统支持[原位登记文件](examples/local_evidence.py)而不抢占 Git/本地目录所有权；支持按摘要[追溯表格、图片区域与视频片段](examples/derived_evidence.py)。 |
+| **上游导入与解析** | 可选 `pypdf` 提取文字层，[按需安装 PaddleOCR-VL-1.8](docs/guides/document-quality.md#paddleocr-vl-18) 在本机导出 PDF 解析结果，或离线导入结构化文件。**MinerU / Docling Serve / Mistral OCR** 支持本地额度上限。参见[实测与选型](docs/research/paddleocr-vl.md)。POSIX 系统支持[原位登记文件](examples/local_evidence.py)而不抢占 Git/本地目录所有权；支持按摘要[追溯表格、图片区域与视频片段](examples/derived_evidence.py)。 |
 | **外部检索与图谱** | [SourceMap](examples/external_hits.py) 可将外部 chunk ID（示例对接 LightRAG `/query/data` 结构，同样适用于 GraphRAG、Neo4j 或向量库）映射回当前授权和版次下的 `wb1:` 原文引文。标识映射由宿主提供，不内置实时同步。 |
 
 ### 与相邻工具的分层边界

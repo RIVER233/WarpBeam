@@ -44,7 +44,10 @@ def paper(data, sha):
     if data.get("source_sha256") != sha:
         raise SourceError("source_mismatch")
     media = {path(k): image(base64.b64decode(v, validate=True)) for k,v in data.get("assets", {}).items()}
-    return dict(blocks=data["blocks"], media=media, version="paper_schema/1")
+    version = "paper_schema/1"
+    if data.get("engine") == "PaddleOCR-VL-1.8":
+        version += "+PaddleOCR-VL-1.8"
+    return dict(blocks=data["blocks"], media=media, version=version)
 
 
 def _same_pages(source, returned):
