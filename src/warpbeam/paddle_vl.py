@@ -28,12 +28,17 @@ def page_blocks(result, page):
     return blocks
 
 
+def check_models(models):
+    for name in (LAYOUT, ENGINE):
+        weights = models / name / "model.safetensors"
+        if not weights.is_file():
+            raise FileNotFoundError(2, "Missing local weights", str(weights))
+
+
 def export(source: Path, output: Path, models: Path, device: str):
     if output.exists():
         raise FileExistsError(output)
-    for name in (LAYOUT, ENGINE):
-        if not (models / name / "model.safetensors").is_file():
-            raise FileNotFoundError(f"Missing local weights for {name}")
+    check_models(models)
     os.environ["PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK"] = "True"
     os.environ["HF_HUB_OFFLINE"] = "1"
     import numpy as np

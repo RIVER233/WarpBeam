@@ -34,7 +34,11 @@ warpbeam --home LIB quota apply --domain papers --doc DOC --revision REV --sha25
 
 ### PaddleOCR-VL-1.8
 
-PDF 文字层可用时，优先直接提取。需要视觉识别时，可在本地手动导出整份 PDF。Paddle 是可选的命令行工具，普通安装和导入不会拉取权重或启动模型。原有 MinerU 配置不变。按编号引用公式时，参见[四页实测与选型](../research/paddleocr-vl.md)。
+PDF 文字层可用时，优先直接提取。需要视觉识别时，可在本地手动导出整份 PDF。Paddle 是可选组件，普通安装和导入不会拉取权重或启动模型。原有 MinerU 配置不变。按编号引用公式时，参见[四页实测与选型](../research/paddleocr-vl.md)。
+
+**图形界面**　使用安装了可选组件的 Python 环境启动 `warpbeam --home LIB gui`，打开「文档解析」下方的「本地导出」。未安装时点击「安装说明」查看步骤。选择两个模型的共同父目录，点击「选择 PDF 并导出」，选择原件和一个新的 JSON 文件名。导出使用第一张 GPU，不上传 PDF，不修改上方的服务配置或密钥。等界面显示导出成功后，直接执行下方第二条命令预览。模型目录只在当前窗口中保留。
+
+**手动安装和命令行导出**
 
 1. 建议使用独立 Python 环境。先按本机显卡和驱动安装相互兼容的 `torch` 与 `torchvision`，再在包含此功能的 WarpBeam 仓库根目录执行 `python -m pip install '.[paddle]'`。该选项包含 `pypdf` 和用于渲染的 `pypdfium2`，无需另装 Poppler。
 2. 预先下载 [PaddleOCR-VL-1.8](https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8) 和 [PP-DocLayoutV4_safetensors](https://huggingface.co/PaddlePaddle/PP-DocLayoutV4_safetensors) 的完整模型文件，分别放入 `DIR/PaddleOCR-VL-1.8/` 和 `DIR/PP-DocLayoutV4_safetensors/`。下方 `DIR` 指这两个目录的共同父目录。

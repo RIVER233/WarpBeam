@@ -273,6 +273,8 @@ class Panel:
         self.button(bar, "重新加载", self.load_parser)
         self.button(bar, "清除密钥", lambda: self.save_parser(clear=True), style="Danger.TButton")
         self.load_parser()
+        from .paddle_panel import PaddlePanel
+        self.paddle = PaddlePanel(self, tab)
 
     def _switch_parser(self, event=None):
         from .services_config import PARSER_DEFAULTS
