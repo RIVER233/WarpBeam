@@ -45,8 +45,8 @@ def paper(data, sha):
         raise SourceError("source_mismatch")
     media = {path(k): image(base64.b64decode(v, validate=True)) for k,v in data.get("assets", {}).items()}
     version = "paper_schema/1"
-    if data.get("engine") == "PaddleOCR-VL-1.8":
-        version += "+PaddleOCR-VL-1.8"
+    if data.get("engine") in ("PaddleOCR-VL-1.8", "PaddleOCR-VL-1.8+vllm"):
+        version += "+" + data["engine"]
     return dict(blocks=data["blocks"], media=media, version=version)
 
 

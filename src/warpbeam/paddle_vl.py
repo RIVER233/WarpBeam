@@ -35,7 +35,7 @@ def check_models(models):
             raise FileNotFoundError(2, "Missing local weights", str(weights))
 
 
-def export(source: Path, output: Path, models: Path, device: str):
+def export(source: Path, output: Path, models: Path, device: str, *, vllm=None):
     if output.exists():
         raise FileExistsError(output)
     check_models(models)
@@ -50,9 +50,14 @@ def export(source: Path, output: Path, models: Path, device: str):
     blocks = []
     with pdfium.PdfDocument(data) as pdf:
         count = len(pdf)
+        options = {}
+        if vllm:
+            url, key, model = vllm
+            options.update(vl_rec_backend="vllm-server", vl_rec_server_url=url,
+                           vl_rec_api_key=key, vl_rec_api_model_name=model)
         pipe = PaddleOCRVL(pipeline_version="v1.8", engine="transformers", device=device,
                            use_queues=False, layout_detection_model_dir=str(models / LAYOUT),
-                           vl_rec_model_dir=str(models / ENGINE))
+                           vl_rec_model_dir=str(models / ENGINE), **options)
         size = 0
         for index in range(count):
             print(f"Page {index + 1}/{count}", file=sys.stderr)
@@ -74,7 +79,7 @@ def export(source: Path, output: Path, models: Path, device: str):
             if size > ingestion.MAX_TEXT or len(blocks) > ingestion.MAX_CHUNKS:
                 raise SourceError("result_too_large")
 
-    payload = json.dumps(dict(schema="paper_schema/1", engine=ENGINE, source_sha256=sha,
+    payload = json.dumps(dict(schema="paper_schema/1", engine=ENGINE + "+vllm" if vllm else ENGINE, source_sha256=sha,
                               blocks=blocks), ensure_ascii=False, allow_nan=False).encode()
     parse_results.load(payload, sha, count)
     with output.open("xb") as stream:

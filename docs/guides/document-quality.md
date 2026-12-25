@@ -51,6 +51,27 @@ warpbeam --home LIB quota local --domain papers --doc DOC --revision REV --sha25
 
 导出器逐页渲染，目标分辨率为 150 dpi，长边最多 4096 像素，以模型的结构块生成 `paper_schema/1`，保留原件摘要、引擎标识、页码和区域坐标，不附图片二进制。请对照原页检查公式编号、上下标和表格列。确认后，在上面的 `quota local` 命令末尾添加 `--apply-digest DIGEST`，把 `DIGEST` 换成预览返回的 `digest`。无需再次运行模型。
 
+### 可选的 vLLM 加速
+
+在「文档解析 → 本地导出」点「启动 vLLM」，等状态显示就绪后点「选择 PDF 并导出」。加速模式直接使用 Linux 环境的固定模型目录，普通模式的模型选择不会变。可以连续导出多个文件。点「停止 vLLM」释放显存，回到普通导出。每次打开 GUI 都默认关闭。启动中可以取消，导出时请等当前文件完成再停止。关闭窗口会通知本窗口的服务退出，正在处理的文件会先完成。异常退出后检查结果文件，重试时用新文件名。
+
+Windows 使用 WSL 的 Ubuntu 发行版。请选择 Ubuntu 能通过 `wslpath` 访问的本地盘绝对路径，避免网络共享。PDF 与输出路径仅传给本机子进程，推理服务使用 Linux 回环地址、随机端口和本次会话的密钥。应用仍需复核 `quota local` 预览。输出标识为 `PaddleOCR-VL-1.8+vllm`。此模式不切换 MinerU 配置，不设置开机服务，不自动安装或下载。
+
+**仅在需要加速时准备以下环境。** 在 Ubuntu 的 WarpBeam 仓库根目录，用 Python 3.12 建立两个独立环境。先确认 `nvidia-smi` 可用。测试使用 GPU 版 PyTorch 2.11.0 + torchvision 0.26.0（CUDA 12.8）做版面分析，vLLM 自行匹配另一套 PyTorch。仅安装常规 WarpBeam 或 `[paddle]` 不会安装 vLLM。
+
+~~~sh
+root="$HOME/.local/share/warpbeam"
+python3.12 -m venv "$root/paddle"
+python3.12 -m venv "$root/vllm"
+"$root/paddle/bin/python" -m pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu128
+"$root/paddle/bin/python" -m pip install '.[paddle]'
+"$root/vllm/bin/python" -m pip install vllm==0.19.0
+~~~
+
+将上节两份模型放在 `$root/models/` 下，保留两个目录名。vLLM 必须从可信本地目录加载自定义处理器，会执行模型代码。仅使用已核验的 [PaddleOCR-VL-1.8 官方固定版本](https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8/tree/7ce6ff8e4aac449e61f6086641912161b09216ae)，包括配置、图像处理和处理器 Python 文件。不要指向文档目录或来自不可信方的模型。Linux 原生 GUI 使用上述 paddle 环境启动。Windows GUI 与 Ubuntu 的 WarpBeam 应来自同一版本。
+
+若启动失败，检查发行版名称、两个环境、模型目录、可用显存和磁盘空间。可以继续使用普通导出。单页和批量选择参见[加速实测](../research/paddleocr-vl.md#vllm)。
+
 ## 已有解析的交换格式
 
 将当前 PDF 的 SHA-256 从 `list_documents` 复制到结果清单。仅在能核实文件来源时进行绑定。匹配摘要只能检查声明的原件身份，无法证明内容正确。

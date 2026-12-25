@@ -32,6 +32,9 @@ class PaddleVL(unittest.TestCase):
         data = json.dumps(paper).encode()
         parsed = parse_results.load(data, "a" * 64, 1)
         self.assertIn(paper["engine"], parsed["version"])
+        accelerated = dict(paper, engine="PaddleOCR-VL-1.8+vllm")
+        self.assertEqual(parse_results.paper(accelerated, "a" * 64)["version"],
+                         "paper_schema/1+PaddleOCR-VL-1.8+vllm")
         with self.assertRaisesRegex(SourceError, "source_mismatch"):
             parse_results.load(data, "b" * 64, 1)
 
