@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "warpbeam": {
+      "type": "stdio",
+      "command": "python",
+      "args": [
+        "-I",
+        "-B",
+        "${CLAUDE_PLUGIN_ROOT}/reader.py"
+      ],
+      "env": {
+        "WARPBEAM_PLUGIN_HOME": "${user_config.library}",
+        "WARPBEAM_PLUGIN_PROFILE": "${user_config.reader}"
+      }
+    }
+  }
+}

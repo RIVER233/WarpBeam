@@ -1,0 +1,33 @@
+{
+  "name": "warpbeam",
+  "version": "0.2.0",
+  "description": "Follow a claim to its original passage, inspect changes between revisions, and draw a graph of permitted evidence with a local WarpBeam reader.",
+  "author": {
+    "name": "RIVER233"
+  },
+  "homepage": "https://github.com/RIVER233/WarpBeam",
+  "repository": "https://github.com/RIVER233/WarpBeam",
+  "license": "Apache-2.0",
+  "keywords": [
+    "evidence",
+    "citations",
+    "mcp"
+  ],
+  "userConfig": {
+    "library": {
+      "type": "string",
+      "title": "Library directory",
+      "description": "Absolute path to your private WarpBeam library.",
+      "required": true
+    },
+    "reader": {
+      "type": "string",
+      "title": "Reader profile ID",
+      "description": "ID of an existing read-only graph profile. Never enter the bearer token.",
+      "required": true
+    }
+  },
+  "network": {
+    "hosts": []
+  }
+}
