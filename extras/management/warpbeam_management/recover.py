@@ -9,8 +9,9 @@ import sys
 from warpbeam import WarpBeamError
 from warpbeam.contracts import unique_keys
 
+from .authority import advance
 from .catalog import Catalog, CatalogError, Target
-from .drill import drill
+from .drill import drill, rescue
 from .recovery import Component, MissingRequired, batch_status, build, require, verify
 from .restic import Restic
 
@@ -20,6 +21,13 @@ def _read(path):
         data = file.read(262145)
     require(len(data) <= 262144, "input_too_large")
     return json.loads(data, object_pairs_hook=unique_keys)
+
+
+def _head(path):
+    with path.open(encoding="ascii") as file:
+        data = file.read(129)
+    require(len(data) <= 128, "invalid_head")
+    return data.strip()
 
 
 def run(args):
@@ -33,15 +41,19 @@ def run(args):
         return dict(operation=meta["operation"], rebuild_required=len(rebuild),
                     batch_status=batch_status(meta), rebuild=rebuild,
                     state="rebuild_required" if rebuild else "components_verified")
-    if args.action == "drill":
-        head = None
-        if args.head:
+    if args.action == "advance":
+        return advance(args.authority, args.decisions, _head(args.head),
+                       initialize=args.initialize)
+    if args.action in ("drill", "rescue"):
+        if args.head and args.action == "drill":
             require(not args.head.resolve().is_relative_to(args.bundle.resolve()), "independent_head_required")
-            def head():
-                with args.head.open(encoding="ascii") as file:
-                    return file.read(128).strip()
-        return drill(args.bundle, args.pin, decisions=args.decisions, head=head,
-                     old_token=os.environ.get("WARPBEAM_DRILL_OLD_TOKEN"))
+        head = (lambda: _head(args.head)) if args.head else None
+        options = dict(decisions=args.decisions, head=head, authority=args.authority,
+                       rebuild_fts=args.rebuild_fts, old_token=os.environ.get("WARPBEAM_DRILL_OLD_TOKEN"))
+        if args.action == "rescue":
+            repo = Restic(args.restic, args.repo, args.password_file)
+            return rescue(repo, _read(args.receipt), **options)
+        return drill(args.bundle, args.pin, **options)
     repo = Restic(args.restic, args.repo, args.password_file)
     if args.action == "store":
         return repo.store(args.bundle, args.pin, args.journal)
@@ -57,13 +69,13 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser(prog="warpbeam-recovery")
     commands = parser.add_subparsers(dest="action", required=True)
-    for name in ("build", "verify", "store", "lookup", "check-repo", "fetch", "drill"):
+    for name in ("build", "verify", "store", "lookup", "check-repo", "fetch", "drill", "advance", "rescue"):
         sub = commands.add_parser(name)
         if name in ("build", "verify", "store", "drill"):
             sub.add_argument("--bundle", required=True, type=Path)
         if name in ("verify", "store", "drill"):
             sub.add_argument("--pin", required=True)
-        if name in ("store", "lookup", "check-repo", "fetch"):
+        if name in ("store", "lookup", "check-repo", "fetch", "rescue"):
             for flag in ("--restic", "--repo", "--password-file"):
                 sub.add_argument(flag, required=True, type=Path)
         if name == "build":
@@ -75,12 +87,17 @@ def main():
             sub.add_argument("--journal", required=True, type=Path)
         if name == "lookup":
             sub.add_argument("--operation", required=True)
-        if name == "fetch":
+        if name in ("fetch", "rescue"):
             sub.add_argument("--receipt", required=True, type=Path)
+        if name == "fetch":
             sub.add_argument("--destination", required=True, type=Path)
-        if name == "drill":
-            sub.add_argument("--decisions", type=Path)
-            sub.add_argument("--head", type=Path)
+        if name in ("advance", "drill", "rescue"):
+            for flag in ("--authority", "--decisions", "--head"):
+                sub.add_argument(flag, required=name == "advance", type=Path)
+            if name == "advance":
+                sub.add_argument("--initialize", action="store_true")
+            else:
+                sub.add_argument("--rebuild-fts", action="store_true")
     args = parser.parse_args()
     try:
         result = run(args)

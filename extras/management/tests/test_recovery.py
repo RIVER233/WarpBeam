@@ -11,9 +11,12 @@ import time
 import unittest
 from unittest.mock import patch
 
-from warpbeam import WarpBeam, vault
+from warpbeam import WarpBeam, retrieval, vault
+from warpbeam.contracts import SourceError
+from warpbeam.store import SourceStore
 from warpbeam_management import Catalog, CatalogError, Target
-from warpbeam_management.drill import drill
+from warpbeam_management.authority import advance
+from warpbeam_management.drill import drill, rescue
 from warpbeam_management.recovery import Component, build, restore, verify
 from warpbeam_management.restic import Restic
 from warpbeam_management.recover import main
@@ -59,6 +62,10 @@ class Recovery(unittest.TestCase):
 
     def run_drill(self, **options):
         self.decisions.write_text(json.dumps(self.journal), encoding="utf8")
+        if "authority" not in options:
+            path = Path(tempfile.mkdtemp(dir=self.root)) / "owner"
+            advance(path, self.decisions, vault.digest(self.decisions), initialize=True)
+            options["authority"] = path
         options.setdefault("head", lambda: vault.digest(self.decisions))
         return drill(self.bundle, self.pin, decisions=self.decisions, old_token=self.grant["token"], **options)
 
@@ -215,3 +222,140 @@ class Recovery(unittest.TestCase):
                 self.journal["approval"]["allow"] = reader.search("Expired")["results"][0]["ref"]
             with self.assertRaisesRegex(CatalogError, "approval_conflict"):
                 self.run_drill()
+
+    def publish(self, **flags):
+        self.decisions.write_text(json.dumps(self.journal), encoding="utf8")
+        self.authority = self.root / "owner"
+        return advance(self.authority, self.decisions, vault.digest(self.decisions), **flags)
+
+    def test_joint_rollback_and_same_position_fork(self):
+        last = self.journal["events"].pop()
+        self.journal["through"] = 8
+        self.publish(initialize=True)
+        self.journal["events"].append(last)
+        self.journal["through"] = 9
+        self.assertEqual(self.publish(), self.publish())
+        with self.assertRaisesRegex(CatalogError, "authority_exists"):
+            self.publish(initialize=True)
+        with patch.object(WarpBeam, "grant", side_effect=AssertionError):
+            self.journal["approval"]["agent"] = "replaced"
+            with self.assertRaisesRegex(CatalogError, "authority_rollback"):
+                self.publish()
+            with self.assertRaisesRegex(CatalogError, "authority_mismatch"):
+                self.run_drill(authority=self.authority)
+            self.journal["events"].pop()
+            self.journal["through"] = 8
+            with self.assertRaisesRegex(CatalogError, "authority_rollback"):
+                self.publish()
+            with self.assertRaisesRegex(CatalogError, "authority_mismatch"):
+                self.run_drill(authority=self.authority)
+            self.assertFalse(self.run_drill(authority=None)["grant_tested"])
+
+    def test_divergent_prefix_and_late_change(self):
+        self.publish(initialize=True)
+        grant = self.journal["events"][0]
+        self.journal["generation"] = 10
+        grant["grant"] += "x"
+        with self.assertRaisesRegex(CatalogError, "authority_fork"):
+            self.publish()
+        grant["grant"] = grant["grant"][:-1]
+        self.journal.pop("generation")
+
+        def replace_checkpoint(parts):
+            self.journal["generation"] = 10
+            self.publish()
+            self.journal.pop("generation")
+            self.decisions.write_text(json.dumps(self.journal), encoding="utf8")
+            return True
+
+        with patch.object(WarpBeam, "grant", side_effect=AssertionError):
+            with self.assertRaisesRegex(CatalogError, "authority_mismatch"):
+                self.run_drill(authority=self.authority, verify_parts=replace_checkpoint)
+            (self.root / "owner.pending").touch()
+            with self.assertRaisesRegex(CatalogError, "authority_unavailable"):
+                self.run_drill(authority=self.authority)
+
+    def test_external_index_digest_and_inputs(self):
+        (self.parts / "idx").unlink()
+        with patch.object(WarpBeam, "grant", side_effect=AssertionError):
+            with self.assertRaisesRegex(CatalogError, "index_mismatch"):
+                self.run_drill(rebuild_index=lambda p, name: (p / name).write_bytes(b"evil"))
+        result = self.run_drill(rebuild_index=lambda p, name: (p / name).write_bytes((p / "file").read_bytes()))
+        self.assertEqual((result["rebuilt_indexes"], result["rebuild_required"]), (1, 0))
+        self.assertFalse((self.parts / "idx").exists())
+
+    def new_snapshot(self):
+        self.bundle = self.root / "other"
+        self.pin = build(self.cat, self.key, self.target, self.bundle, self.rows, watermark=7)["pin"]
+        self.journal["pin"] = self.pin
+
+    def test_missing_domain_fts_rebuilt_after_withdrawal(self):
+        tbl = retrieval._domain_table("lab")
+        with SourceStore(self.target.path).connect() as db:
+            db.execute(f"DROP TABLE {tbl}")
+            db.execute("DELETE FROM domain_meta WHERE domain=?", ("lab",))
+        self.new_snapshot()
+
+        def search(parts):
+            store = SourceStore(parts.parent / "library", readonly=True)
+            self.assertFalse(store.search("Expired", domain="lab")["results"])
+            return store.search("Approved", domain="lab")["results"][0]["ref"] == self.journal["approval"]["allow"]
+
+        outcome = self.run_drill(rebuild_fts=True, verify_parts=search)
+        self.assertEqual(outcome["fts"], {"rebuilt": True, "passages": 2})
+        with SourceStore(self.target.path).connect() as db:
+            self.assertIsNone(retrieval._domain_fts_ready(db, "lab"))
+
+    def test_partial_fts_cannot_pass(self):
+        tbl = retrieval._domain_table("lab")
+        with SourceStore(self.target.path).connect() as db:
+            db.execute(f"DELETE FROM {tbl}")
+        self.new_snapshot()
+        with patch.object(WarpBeam, "grant", side_effect=AssertionError):
+            with self.assertRaisesRegex(CatalogError, "index_mismatch"):
+                self.run_drill(rebuild_fts=True)
+
+    def test_rescue_uses_receipt_and_private_target(self):
+        self.publish(initialize=True)
+        repo = unittest.mock.Mock()
+        repo.fetch.return_value = self.bundle
+        receipt = dict(pin=self.pin)
+        result = rescue(repo, receipt, authority=self.authority, decisions=self.decisions,
+                        head=lambda: vault.digest(self.decisions), rebuild_fts=True)
+        self.assertTrue(result["repository_checked"] and result["grant_tested"])
+        self.assertFalse(result["fts"]["rebuilt"])
+        repo.check.assert_called_once()
+        repo.fetch.assert_called_once()
+        self.assertFalse(repo.fetch.call_args.args[1].parent.exists())
+        repo.check.side_effect = CatalogError("restic_failed")
+        with self.assertRaisesRegex(CatalogError, "restic_failed"):
+            rescue(repo, receipt)
+        repo.fetch.assert_called_once()
+
+    def test_cli_explicit_owner_initialization(self):
+        authority, head = self.root / "checkpoint", self.root / "digest"
+        self.decisions.write_text(json.dumps(self.journal), encoding="utf8")
+        head.write_text(vault.digest(self.decisions), encoding="ascii")
+        flags = ["--decisions", str(self.decisions), "--authority", str(authority), "--head", str(head)]
+
+        def invoke(*args):
+            with patch("sys.argv", ["warpbeam-recovery", *args, *flags]), redirect_stdout(io.StringIO()) as output:
+                return main(), json.loads(output.getvalue())
+
+        self.assertEqual(invoke("advance")[0], 2)
+        self.assertFalse(authority.exists())
+        self.assertEqual(invoke("advance", "--initialize"), (0, {"through": 9, "generation": 9}))
+        status, result = invoke("drill", "--bundle", str(self.bundle), "--pin", self.pin, "--rebuild-fts")
+        self.assertEqual(status, 0)
+        self.assertTrue(result["grant_tested"])
+        self.journal["domain"] = "other"
+        self.decisions.write_text(json.dumps(self.journal), encoding="utf8")
+        with self.assertRaisesRegex(CatalogError, "wrong_decisions"):
+            advance(authority, self.decisions, vault.digest(self.decisions))
+
+    def test_native_manifest_cannot_be_bypassed_by_rebuild(self):
+        with SourceStore(self.target.path).connect() as db:
+            db.execute(f"DROP TABLE {retrieval._domain_table('lab')}")
+        with self.assertRaisesRegex(SourceError, "invalid_database"):
+            self.new_snapshot()
+        self.assertFalse(self.bundle.exists())

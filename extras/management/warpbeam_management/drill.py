@@ -7,7 +7,9 @@ from warpbeam import UnauthorizedError, WarpBeam, intake_queue, publication, vau
 from warpbeam.contracts.evidence import Reference
 from warpbeam.store import SourceStore, managed
 
-from .recovery import batch_status, load, require, restore
+from .authority import guard
+from .indexes import ensure_fts
+from .recovery import batch_status, load, regular, require, restore
 
 
 def _withdraw(home, domain, event):
@@ -78,6 +80,7 @@ def _authorize(home, domain, approval, revoked, withdrawn, current):
     wb = WarpBeam(home)
     grant = wb.grant(approval["agent"], domain, documents=[allowed.doc_id], ttl=60)
     try:
+        current()
         with wb.reader(grant["token"]) as reader:
             result = reader.resolve_evidence([approval["allow"]])
             require(result["results"][0]["status"] == "ok", "positive_probe_failed")
@@ -94,7 +97,8 @@ def _authorize(home, domain, approval, revoked, withdrawn, current):
     require(all(g["revoked"] for g in restarted.list_grants()), "grant_cleanup_failed")
 
 
-def drill(bundle, pin, *, decisions=None, head=None, old_token=None, verify_parts=None):
+def drill(bundle, pin, *, decisions=None, head=None, authority=None, old_token=None,
+          verify_parts=None, rebuild_index=None, rebuild_fts=False):
     """head() returns a fresh owner-supplied SHA256 of the external, complete decision file."""
     start = time.monotonic()
     with tempfile.TemporaryDirectory() as tmp:
@@ -108,7 +112,7 @@ def drill(bundle, pin, *, decisions=None, head=None, old_token=None, verify_part
         if old_token is not None:
             _denied(WarpBeam(home), old_token)
             outcome["old_token_checked"] = True
-        if decisions is None or head is None:
+        if decisions is None or head is None or authority is None:
             outcome["reason"] = "current_decisions_required"
             return outcome
         path = Path(decisions).absolute()
@@ -121,7 +125,10 @@ def drill(bundle, pin, *, decisions=None, head=None, old_token=None, verify_part
                 and journal["domain"] == meta["domain"] and journal["after"] == meta["watermark"],
                 "wrong_decisions")
 
+        check_authority = guard(authority, bundle, path, journal, anchor)
+
         def current():
+            check_authority()
             require(type(journal["expires"]) is int and time.time() < journal["expires"]
                     and head() == anchor and vault.digest(path) == anchor, "decisions_stale")
 
@@ -129,16 +136,39 @@ def drill(bundle, pin, *, decisions=None, head=None, old_token=None, verify_part
         revoked, withdrawn = _replay(home, meta, journal)
         outcome.update(through=journal["through"], revoked_agents=len(revoked), withdrawals=len(withdrawn))
         if rebuild:
-            outcome["reason"] = "rebuild_required"
-            return outcome
+            if rebuild_index is None:
+                outcome["reason"] = "rebuild_required"
+                return outcome
+            parts = root / "parts"
+            for name in rebuild:
+                rebuild_index(parts, name)
+            rows = meta["components"]
+            require({p.name for p in parts.iterdir()} == rows.keys(), "index_mismatch")
+            for name, row in rows.items():
+                file = parts / name
+                require(regular(file) and file.stat().st_size == row["size"]
+                        and vault.digest(file) == row["sha256"], "index_mismatch")
+            outcome.update(rebuilt_indexes=len(rebuild), rebuild_required=0)
+        if rebuild_fts:
+            outcome["fts"] = ensure_fts(home, meta["domain"])
         if verify_parts is not None:
             require(verify_parts(root / "parts") is True, "business_check_failed")
             outcome["business_verified"] = True
+        outcome["generation"] = journal.get("generation", journal["through"])
         _authorize(home, meta["domain"], journal["approval"], revoked, withdrawn, current)
-        current()
         vault.check(home / vault.DB)
         if (home / vault.QUEUE).exists():
             vault.check(home / vault.QUEUE)
+        current()
         outcome.update(state="isolated_checks_passed", grant_tested=True,
                        elapsed_ms=round(1000 * (time.monotonic() - start)))
         return outcome
+
+
+def rescue(repo, receipt, **options):
+    """Run from a trusted independent receipt and local repository. No catalog or source required."""
+    with tempfile.TemporaryDirectory() as tmp:
+        repo.check()
+        bundle = repo.fetch(receipt, Path(tmp) / "restore")
+        result = drill(bundle, receipt["pin"], **options)
+        return dict(result, repository_checked=True)

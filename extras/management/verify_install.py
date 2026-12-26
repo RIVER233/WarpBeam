@@ -1,4 +1,5 @@
 """Build both wheels offline and test the optional package in a disposable environment."""
+import argparse
 from pathlib import Path
 import os
 import shutil
@@ -13,7 +14,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 
 
-def verify(tmp):
+def verify(tmp, out=None):
     env = dict(os.environ, PIP_NO_INDEX="1", PIP_DISABLE_PIP_VERSION_CHECK="1",
                PIP_CONFIG_FILE=os.devnull, PYTHONDONTWRITEBYTECODE="1")
     for name in ("PYTHONPATH", "PYTHONHOME", "WARPBEAM_TOKEN"):
@@ -65,9 +66,16 @@ def verify(tmp):
          "assert u.find_spec('warpbeam_management') is None"])
     if not (tmp / "trial.db").is_file():
         raise RuntimeError("catalog removed by uninstall")
+    if out is not None:
+        out.mkdir(mode=0o700)
+        for wheel in wheels:
+            shutil.copyfile(wheel, out / wheel.name)
     print("OK: offline core and companion install, command, tests and removal")
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", type=Path, help="copy tested offline wheels to a new directory")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as folder:
-        verify(Path(folder))
+        verify(Path(folder), args.out)
