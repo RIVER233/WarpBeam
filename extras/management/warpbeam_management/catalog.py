@@ -14,7 +14,7 @@ from warpbeam.contracts import identity
 
 APP_ID = 0x57424D47
 VERSION = 1
-CAPABILITIES = {"warpbeam": {"review", "history"}, "file": {"observe"}, "sqlite": {"observe"}}
+CAPABILITIES = {"warpbeam": {"review", "history", "backup_all"}, "file": {"observe"}, "sqlite": {"observe"}}
 ROLES = {"live", "development", "backup", "archive", "derived", "unknown"}
 
 SCHEMA = """

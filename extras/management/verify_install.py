@@ -56,6 +56,8 @@ def verify(tmp):
     run([python, "-IBc", "from warpbeam import WarpBeam; import importlib.util as u; "
          "assert u.find_spec('warpbeam_management') is None"])
     install(wheels[1])
+    recovery = scripts / ("warpbeam-recovery.exe" if os.name == "nt" else "warpbeam-recovery")
+    run([recovery, "--help"])
     run([cli, "--catalog", tmp / "trial.db", "init"])
     run([python, "-IB", "-m", "unittest", "discover", "-s", HERE / "tests", "-v"])
     run([sys.executable, "-Im", "pip", "--python", python, "uninstall", "-y", "warpbeam-management"])
