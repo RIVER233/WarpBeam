@@ -58,6 +58,8 @@ def verify(tmp, out=None):
          "assert u.find_spec('warpbeam_management') is None"])
     install(wheels[1])
     recovery = scripts / ("warpbeam-recovery.exe" if os.name == "nt" else "warpbeam-recovery")
+    advisor = scripts / ("warpbeam-advisor.exe" if os.name == "nt" else "warpbeam-advisor")
+    run([advisor, "--help"])
     run([recovery, "--help"])
     run([cli, "--catalog", tmp / "trial.db", "init"])
     run([python, "-IB", "-m", "unittest", "discover", "-s", HERE / "tests", "-v"])
