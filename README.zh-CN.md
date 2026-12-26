@@ -2,25 +2,13 @@
 
 [English](README.md) · [安装与授权](docs/setup.zh-CN.md) · [常见问题](docs/faq.zh-CN.md) · [所有指南](docs/README.md) · [Apache-2.0](LICENSE) · [![自动测试](https://github.com/RIVER233/WarpBeam/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/RIVER233/WarpBeam/actions/workflows/check.yml)
 
-# 为可信 AI 打造的活证据底座
+# 规范改了，报告里哪些判断需要重审？
 
-静态 RAG 会把持续演进的文档切碎成失活的片段。接口规范发了新版、合规阈值收紧了、论文修正了实验数据——昨天的缓存摘要却还在自信地输出过时结论。
+实测延迟 **4 ms**，原规范上限 **5 ms**，报告写着「符合要求」。新版把上限改成 **3 ms**。下次打开报告，哪些句子还可以引用？
 
-**WarpBeam 是面向人与 AI Agent 的本地、零依赖 SQLite 证据数据库。** 它把每一条结论锚定到特定版次的原文，并列保留前提条件与异议，在 SQLite 内部强制实施每读者零泄露权限隔离；当原文更新时，在毫秒间明确哪些判断依然成立、哪些值得复核。
+**WarpBeam 是给人和 AI Agent 用的本地 SQLite 证据库。** 它把判断关联到特定版次的原文。资料更新或撤回后，它沿着已登记的依赖列出待复核项，并按读者权限提供原文。
 
-`零运行时依赖` · `SQLite WAL + 分域 FTS5` · `Python 3.11–3.13` · `357 项离线测试` · `v0.2.0`
-
-```sh
-python -m pip install git+https://github.com/RIVER233/WarpBeam.git@main   # 文本核心（零依赖；加 [pdf] 启用 pypdf）
-```
-
-[安装与首次导入](docs/setup.zh-CN.md) · [给部署 Agent 的操作指南](docs/setup.zh-CN.md#agent-部署) · [Python SDK](docs/reference/sdk.zh-CN.md) · [跨会话记忆](docs/guides/agent-memory.md)
-
----
-
-## 一个数字变了，哪些结论要改？
-
-工程师测得延迟 **4 ms**，低于规范的 **5 ms** 上限；审阅者留下异议，实验只做了一次。后来，规范将上限改为 **3 ms**。
+[试跑离线示例](#试跑离线示例) · [接入 MCP](docs/setup.zh-CN.md) · [Python SDK](docs/reference/sdk.zh-CN.md) · [跨会话记忆](docs/guides/agent-memory.md) · [反馈](https://github.com/RIVER233/WarpBeam/issues)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/review-dark.zh-CN.svg">
@@ -28,24 +16,30 @@ python -m pip install git+https://github.com/RIVER233/WarpBeam.git@main   # 文�
   <img alt="规范换版影响限值判断，实测记录和异议仍可复核" src="docs/images/review.zh-CN.svg">
 </picture>
 
-**新会话拿到一份精确的复核清单，而不是悄悄飘移的旧引文。** 旧上限和依赖它的判断被标出；实测记录仍逐字回读到原始段落；异议也保留自己的依据。
+**旧上限和合规判断需要重审。** 实测值仍然能回到原句，审阅者「只测了一次」的异议也保留了出处。引文状态只反映来源是否仍然有效，计算和适用条件仍需单独核对。
 
-```python
-from warpbeam import WarpBeam
+[完整换版示例](examples/agent_memory.py) · [跨宿主复核](examples/portable_asset.py) · [论文换版](examples/evidence.py)
 
-with WarpBeam("./library") as wb:
-    wb.ingest_text("lab", "spec", 1, "Limit 5 ms.")
-    wb.ingest_text("lab", "trial", 1, "Observed 4 ms.")
-    token = wb.grant("analyst", "lab", documents=["spec", "trial"], memory="project", memory_write=True)["token"]
-    with wb.reader(token) as reader:
-        # 锚定原文片段（"5 ms", "4 ms"），打包保存判断（limit -> fit，objection 反对 fit）……
-        wb.ingest_text("lab", "spec", 2, "Limit 3 ms.")       # 规范换版
-        audit = reader.read_memory(link["id"])["audit"]        # 新会话 Fail-Closed 重新核验
-        # [row["id"] for row in audit["review"]] -> ["limit", "fit"]
-        # audit["current"]                       -> [1]        # 实测记录（"Observed 4 ms"）依然有效
+## 试跑离线示例
+
+在新的 Python 3.11–3.13 虚拟环境中安装已发布的文本核心。它使用 SQLite FTS5，无第三方运行时依赖。下载后，演示使用临时库中的合成数据，无需模型、账号或个人文档。
+
+```sh
+python -m pip install "https://github.com/RIVER233/WarpBeam/releases/download/v0.2.0/warpbeam-0.2.0-py3-none-any.whl#sha256=880cf53c5622f1c91cf50b741f49b91dcd5a5bbb88d69de67b586976b3ea617e"
+warpbeam --pretty demo --report
 ```
 
-[运行完整示例](examples/agent_memory.py) · [查看记录如何跨宿主复核](examples/portable_asset.py) · [试试论文换版](examples/evidence.py)
+观察结果中的 `withdraw_south`。撤回南广场的数据后，`south` 和依赖两处观测的 `both` 进入复核清单。北广场的独立记录仍然有效。即使恢复相同原文，旧引文仍然失效，直到重新核对并引用新版。
+
+### 可选的对话绘图技能
+
+先[连接 WarpBeam MCP](docs/setup.zh-CN.md)，确认读者已获图查询权限。支持 Agent Skills 的客户端可从项目目录安装[绘图技能](skills/warpbeam-canvas/SKILL.md)。
+
+```sh
+npx skills add RIVER233/WarpBeam --skill warpbeam-canvas
+```
+
+安装技能不会授权读取文档。可以请 Agent「从刚才的引文开始画关系图，用虚线区分待核线索，再给出第二条关系的两端原句」。[对话示例](docs/guides/canvas.zh-CN.md)
 
 ---
 
@@ -165,7 +159,7 @@ WarpBeam 在 **API 规范、合规策略、RFC 与论文**（16 项实质变更/
 
 ---
 
-## 30 秒离线验证
+## 从源码验证论文示例
 
 文本核心仅需 **Python 3.11–3.13** 与 SQLite FTS5，无第三方运行时依赖：
 

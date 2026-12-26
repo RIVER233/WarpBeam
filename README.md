@@ -2,25 +2,13 @@
 
 [简体中文](README.zh-CN.md) · [Setup](docs/setup.md) · [FAQ](docs/faq.md) · [Guides](docs/README.md) · [Apache-2.0](LICENSE) · [![CI](https://github.com/RIVER233/WarpBeam/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/RIVER233/WarpBeam/actions/workflows/check.yml)
 
-# Living evidence for trustworthy AI.
+# Which claims need review when a source changes?
 
-Static RAG turns living documents into dead chunks. An API spec ships a breaking change, a compliance threshold tightens, or a paper revises its benchmark — and yesterday's cached summary keeps answering with confidence.
+An engineer measures **4 ms** of latency. The limit is **5 ms**, so the report says the test passed. The next edition lowers the limit to **3 ms**. Which parts of the report can you still cite?
 
-**WarpBeam is a local-first, zero-dependency SQLite evidence database for people and AI agents.** It binds claims to exact passages in specific revisions, preserves conditions and dissenting evidence, enforces per-reader authorization inside SQLite, and shows in milliseconds what still holds and what deserves a fresh look.
+**WarpBeam is a local SQLite evidence database for people and AI agents.** It links claims to exact passages in a specific revision. When a source changes or is withdrawn, WarpBeam follows the dependencies you recorded and shows each reader which claims need review.
 
-`Zero runtime deps` · `SQLite WAL + Per-Domain FTS5` · `Python 3.11–3.13` · `357 Offline Tests` · `v0.2.0`
-
-```sh
-python -m pip install git+https://github.com/RIVER233/WarpBeam.git@main   # core text engine (0 deps; add [pdf] for pypdf)
-```
-
-[Install & setup](docs/setup.md) · [Agent deployment](docs/setup.md#agent-deployment) · [Python SDK](docs/reference/sdk.md) · [Evidence notebooks](docs/guides/agent-memory.md)
-
----
-
-## One number changed. Which conclusions need review?
-
-An engineer records **4 ms** of latency against a **5 ms** limit. A reviewer notes that the test ran only once. The next edition of the standard lowers the limit to **3 ms**.
+[Try the offline demo](#try-the-offline-demo) · [Connect via MCP](docs/setup.md) · [Python SDK](docs/reference/sdk.md) · [Evidence notebooks](docs/guides/agent-memory.md) · [Feedback](https://github.com/RIVER233/WarpBeam/issues)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/review-dark.svg">
@@ -28,24 +16,30 @@ An engineer records **4 ms** of latency against a **5 ms** limit. A reviewer not
   <img alt="A changed limit affects the conclusion while the observation and objection retain their evidence" src="docs/images/review.svg">
 </picture>
 
-**A new session gets a focused review list — never a silently rebound quote.** The old limit and the claim depending on it are flagged; the measurement still resolves verbatim to its source passage; the objection retains its own citation.
+**The old limit and the verdict need review.** The measurement still resolves to its source. The reviewer's objection about running the test only once keeps its own citation. A current citation establishes that the source still resolves. Calculations and applicability still need a separate check.
 
-```python
-from warpbeam import WarpBeam
+[Run the full revision example](examples/agent_memory.py) · [Recheck on another host](examples/portable_asset.py) · [Compare paper editions](examples/evidence.py)
 
-with WarpBeam("./library") as wb:
-    wb.ingest_text("lab", "spec", 1, "Limit 5 ms.")
-    wb.ingest_text("lab", "trial", 1, "Observed 4 ms.")
-    token = wb.grant("analyst", "lab", documents=["spec", "trial"], memory="project", memory_write=True)["token"]
-    with wb.reader(token) as reader:
-        # Resolve verbatim spans ("5 ms", "4 ms"), pack claims (limit -> fit; objection opposes fit), save_memory(...)
-        wb.ingest_text("lab", "spec", 2, "Limit 3 ms.")       # Source standard revised
-        audit = reader.read_memory(link["id"])["audit"]        # Fail-closed recheck in a new session
-        # [row["id"] for row in audit["review"]] -> ["limit", "fit"]
-        # audit["current"]                       -> [1]        # Measurement ("Observed 4 ms") stays valid
+## Try the offline demo
+
+Install the released text core in a fresh Python 3.11–3.13 virtual environment with SQLite FTS5. It has no third-party runtime dependencies. After the download, the demo runs offline with synthetic data in a temporary library. No model, account or personal documents are required.
+
+```sh
+python -m pip install "https://github.com/RIVER233/WarpBeam/releases/download/v0.2.0/warpbeam-0.2.0-py3-none-any.whl#sha256=880cf53c5622f1c91cf50b741f49b91dcd5a5bbb88d69de67b586976b3ea617e"
+warpbeam --pretty demo --report
 ```
 
-[Run full example](examples/agent_memory.py) · [Recheck a record on another host](examples/portable_asset.py) · [Compare paper editions](examples/evidence.py)
+Look for `withdraw_south`. With the South Plaza survey withdrawn, `south` and the two-plaza comparison `both` appear in the review list. The North Plaza observation stays current. Restoring identical text leaves the old citations stale until you cite the new revision.
+
+### Optional graph skill
+
+[Connect a WarpBeam MCP reader](docs/setup.md) with graph access first. In a project that supports Agent Skills, install the [graph skill](skills/warpbeam-canvas/SKILL.md).
+
+```sh
+npx skills add RIVER233/WarpBeam --skill warpbeam-canvas
+```
+
+The skill grants no document access. Try asking your agent to draw a graph from a citation, use dotted lines for unreviewed leads and quote both ends of the second link.
 
 ---
 
@@ -165,7 +159,7 @@ Starting from a verified passage across 36 SHA-256-pinned RFCs (2,281 passages, 
 
 ---
 
-## Try it offline in 30 seconds
+## Verify a source checkout
 
 Requires **Python 3.11–3.13** with SQLite FTS5 and zero third-party packages:
 
@@ -184,3 +178,5 @@ python -B examples/evidence.py --check
 Models rotate, search stacks evolve, and teams hand off work. Living evidence keeps every AI-assisted conclusion anchored to its exact source, preserves assumptions and dissent, and updates with confidence across sessions, clients, and model generations.
 
 [Architecture](docs/reference/architecture.md) · [SQLite Systems & Recovery](docs/reference/systems.md) · [Security](SECURITY.md) · [Known Limits](docs/reference/limitations.md) · [Contributing](CONTRIBUTING.md)
+
+<!-- mcp-name: io.github.RIVER233/warpbeam -->

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.RIVER233/warpbeam",
+  "title": "WarpBeam",
+  "description": "Trace claims to local documents and find stale citations after revisions with scoped MCP access.",
+  "version": "0.2.0",
+  "repository": {
+    "url": "https://github.com/RIVER233/WarpBeam",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/RIVER233/WarpBeam/blob/main/docs/setup.md"
+}
