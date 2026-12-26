@@ -8,7 +8,7 @@
 
 **WarpBeam 是给人和 AI Agent 用的本地 SQLite 证据库。** 它把判断关联到特定版次的原文。资料更新或撤回后，它沿着已登记的依赖列出待复核项，并按读者权限提供原文。
 
-[试跑离线示例](#试跑离线示例) · [接入 MCP](docs/setup.zh-CN.md) · [Python SDK](docs/reference/sdk.zh-CN.md) · [跨会话记忆](docs/guides/agent-memory.md) · [反馈](https://github.com/RIVER233/WarpBeam/issues)
+[试跑离线示例](#试跑离线示例) · [接入 MCP](docs/setup.zh-CN.md) · [Glama](https://glama.ai/mcp/servers/RIVER233/WarpBeam) · [Python SDK](docs/reference/sdk.zh-CN.md) · [跨会话记忆](docs/guides/agent-memory.md) · [反馈](https://github.com/RIVER233/WarpBeam/issues)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/review-dark.zh-CN.svg">
@@ -33,7 +33,7 @@ warpbeam --pretty demo --report
 
 ### 可选的对话绘图技能
 
-先[连接 WarpBeam MCP](docs/setup.zh-CN.md)，确认读者已获图查询权限。支持 Agent Skills 的客户端可从项目目录安装[绘图技能](skills/warpbeam-canvas/SKILL.md)。
+先[连接 WarpBeam MCP](docs/setup.zh-CN.md)，确认读者已获图查询权限。支持 Agent Skills 的客户端可从项目目录安装[绘图技能](skills/warpbeam-canvas/SKILL.md)，也可在 [skills.sh](https://www.skills.sh/river233/warpbeam/warpbeam-canvas) 查看说明。
 
 ```sh
 npx skills add RIVER233/WarpBeam --skill warpbeam-canvas

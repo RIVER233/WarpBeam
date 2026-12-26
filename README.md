@@ -8,7 +8,7 @@ An engineer measures **4 ms** of latency. The limit is **5 ms**, so the report s
 
 **WarpBeam is a local SQLite evidence database for people and AI agents.** It links claims to exact passages in a specific revision. When a source changes or is withdrawn, WarpBeam follows the dependencies you recorded and shows each reader which claims need review.
 
-[Try the offline demo](#try-the-offline-demo) · [Connect via MCP](docs/setup.md) · [Python SDK](docs/reference/sdk.md) · [Evidence notebooks](docs/guides/agent-memory.md) · [Feedback](https://github.com/RIVER233/WarpBeam/issues)
+[Try the offline demo](#try-the-offline-demo) · [Connect via MCP](docs/setup.md) · [Glama](https://glama.ai/mcp/servers/RIVER233/WarpBeam) · [Python SDK](docs/reference/sdk.md) · [Evidence notebooks](docs/guides/agent-memory.md) · [Feedback](https://github.com/RIVER233/WarpBeam/issues)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/review-dark.svg">
@@ -33,7 +33,7 @@ Look for `withdraw_south`. With the South Plaza survey withdrawn, `south` and th
 
 ### Optional graph skill
 
-[Connect a WarpBeam MCP reader](docs/setup.md) with graph access first. In a project that supports Agent Skills, install the [graph skill](skills/warpbeam-canvas/SKILL.md).
+[Connect a WarpBeam MCP reader](docs/setup.md) with graph access first. In a project that supports Agent Skills, install the [graph skill](skills/warpbeam-canvas/SKILL.md) listed on [skills.sh](https://www.skills.sh/river233/warpbeam/warpbeam-canvas).
 
 ```sh
 npx skills add RIVER233/WarpBeam --skill warpbeam-canvas
