@@ -59,6 +59,8 @@ def verify(tmp, out=None):
     install(wheels[1])
     recovery = scripts / ("warpbeam-recovery.exe" if os.name == "nt" else "warpbeam-recovery")
     advisor = scripts / ("warpbeam-advisor.exe" if os.name == "nt" else "warpbeam-advisor")
+    analysis = scripts / ("warpbeam-analysis.exe" if os.name == "nt" else "warpbeam-analysis")
+    run([analysis, "--help"])
     run([advisor, "--help"])
     run([recovery, "--help"])
     run([cli, "--catalog", tmp / "trial.db", "init"])

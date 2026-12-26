@@ -4,13 +4,17 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "warpbeam-management"
-version = "0.4.0"
+version = "0.5.0"
 description = "Local instance bindings and downstream evidence review for WarpBeam"
 requires-python = ">=3.11"
 dependencies = ["warpbeam==0.2.0"]
 license = "Apache-2.0"
 
+[project.optional-dependencies]
+analysis = ["duckdb==1.5.2"]
+
 [project.scripts]
+warpbeam-analysis = "warpbeam_management.analysis:main"
 warpbeam-advisor = "warpbeam_management.advisor:main"
 warpbeam-recovery = "warpbeam_management.recover:main"
 warpbeam-management = "warpbeam_management.cli:main"

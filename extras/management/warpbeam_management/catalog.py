@@ -14,7 +14,8 @@ from warpbeam.contracts import identity
 
 APP_ID = 0x57424D47
 VERSION = 1
-CAPABILITIES = {"warpbeam": {"review", "history", "backup_all"}, "file": {"observe"}, "sqlite": {"observe"}}
+CAPABILITIES = {"warpbeam": {"review", "history", "backup_all"}, "file": {"observe", "analyze"},
+                "sqlite": {"observe", "analyze"}}
 ROLES = {"live", "development", "backup", "archive", "derived", "unknown"}
 
 SCHEMA = """
@@ -113,7 +114,7 @@ class Catalog:
         return catalog
 
     @contextmanager
-    def _db(self, *, write=False):
+    def _db(self, *, write=False, timeout=2):
         if self.path.is_symlink() or not self.path.is_file():
             raise CatalogError("invalid_catalog")
         # Reject an accidental source path before SQLite can open its WAL or SHM.
@@ -122,7 +123,7 @@ class Catalog:
         if header[:16] != b"SQLite format 3\x00" or int.from_bytes(header[68:72], "big") != APP_ID:
             raise CatalogError("unsupported_catalog")
         uri = self.path.as_uri() + ("?mode=rw" if write else "?mode=ro")
-        with closing(sqlite3.connect(uri, uri=True, timeout=2)) as db, db:
+        with closing(sqlite3.connect(uri, uri=True, timeout=timeout)) as db, db:
             db.row_factory = sqlite3.Row
             db.execute("PRAGMA trusted_schema=OFF")
             db.execute("PRAGMA foreign_keys=ON")
@@ -138,6 +139,7 @@ class Catalog:
             identity(value)
         caps = sorted(set(capabilities))
         if (kind not in CAPABILITIES or role not in ROLES or not caps
+                or ("analyze" in caps and role != "backup")
                 or not set(caps) <= CAPABILITIES[kind]):
             raise CatalogError("invalid_registration")
         with self._db(write=True) as db:
