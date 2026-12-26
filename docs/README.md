@@ -32,6 +32,8 @@ Choose a task · 按任务查找
 | Recheck work · 复核成果 | [Report dependencies](guides/reports.md) · [Edition changes](guides/editions.md) · [文献与标准换版](guides/editions.zh-CN.md) |
 | Inspect history · 历史复核 | [Delivery pins and source recovery · 交付依据与来源回放](guides/history.md) · [Synthetic example](../examples/history.py) |
 
+源码仓另含可选的下游数据管理包。见 `extras/management/README.md`，了解实例认领、报告版本登记和授权内复核。基础安装独立可用。
+
 ## Reference
 
 - **Integrate · 集成** — [Python SDK](reference/sdk.md) · [中文 SDK](reference/sdk.zh-CN.md) · [CLI, HTTP and MCP](reference/interfaces.md) · [Access](reference/access.md)

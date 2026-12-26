@@ -22,5 +22,11 @@ with tempfile.TemporaryDirectory() as folder:
     if any("\n" in path or "\r" in path for path in paths):
         raise ValueError("invalid source or package path")
     (Path(packages) / "checkout.pth").write_text("\n".join(paths) + "\n", encoding="utf-8")
-    raise SystemExit(subprocess.call([python, "-IB", "scripts/check.py"]))
+    result = subprocess.call([python, "-IB", "scripts/check.py"])
+    # Keep the core run independent. Only a full checkout has this optional project.
+    companion = Path.cwd() / "extras/management"
+    if result == 0 and (companion / "pyproject.toml").is_file():
+        (Path(packages) / "management.pth").write_text(str(companion) + "\n", encoding="utf-8")
+        result = subprocess.call([python, "-IB", Path.cwd() / "scripts/check.py"], cwd=companion)
+    raise SystemExit(result)
 PY

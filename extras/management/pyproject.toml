@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "warpbeam-management"
+version = "0.1.0"
+description = "Local instance bindings and downstream evidence review for WarpBeam"
+requires-python = ">=3.11"
+dependencies = ["warpbeam==0.2.0"]
+license = "Apache-2.0"
+
+[project.scripts]
+warpbeam-management = "warpbeam_management.cli:main"
+
+[tool.setuptools]
+packages = ["warpbeam_management"]

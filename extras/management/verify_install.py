@@ -1,0 +1,71 @@
+"""Build both wheels offline and test the optional package in a disposable environment."""
+from pathlib import Path
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import venv
+import zipfile
+
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+
+
+def verify(tmp):
+    env = dict(os.environ, PIP_NO_INDEX="1", PIP_DISABLE_PIP_VERSION_CHECK="1",
+               PIP_CONFIG_FILE=os.devnull, PYTHONDONTWRITEBYTECODE="1")
+    for name in ("PYTHONPATH", "PYTHONHOME", "WARPBEAM_TOKEN"):
+        env.pop(name, None)
+
+    def run(command, cwd=tmp):
+        subprocess.run(command, cwd=cwd, env=env, stdin=subprocess.DEVNULL, check=True, timeout=120)
+
+    wheels = []
+    for project, package in ((ROOT, "src/warpbeam"), (HERE, "warpbeam_management")):
+        tree = tmp / Path(package).name
+        tree.mkdir()
+        for name in ("pyproject.toml", "LICENSE", "README.md"):
+            if (project / name).exists():
+                shutil.copyfile(project / name, tree / name)
+        src = project / package
+        for file in src.rglob("*"):
+            if file.is_file() and file.suffix in (".py", ".json", ".typed"):
+                dest = tree / file.relative_to(project)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(file, dest)
+        run([sys.executable, "-IBc", "import setuptools.build_meta as b; b.build_wheel('dist')"], tree)
+        wheel, = (tree / "dist").glob("*.whl")
+        with zipfile.ZipFile(wheel) as z:
+            if not all(name.startswith(Path(package).name + "/") or ".dist-info/" in name
+                       for name in z.namelist()):
+                raise RuntimeError("unexpected wheel contents")
+        wheels.append(wheel)
+
+    target = tmp / "env"
+    venv.EnvBuilder(with_pip=False).create(target)
+    scripts = target / ("Scripts" if os.name == "nt" else "bin")
+    python = scripts / ("python.exe" if os.name == "nt" else "python")
+    cli = scripts / ("warpbeam-management.exe" if os.name == "nt" else "warpbeam-management")
+
+    def install(wheel):
+        run([sys.executable, "-Im", "pip", "--python", python, "install", "--no-index", wheel])
+
+    install(wheels[0])
+    run([python, "-IBc", "from warpbeam import WarpBeam; import importlib.util as u; "
+         "assert u.find_spec('warpbeam_management') is None"])
+    install(wheels[1])
+    run([cli, "--catalog", tmp / "trial.db", "init"])
+    run([python, "-IB", "-m", "unittest", "discover", "-s", HERE / "tests", "-v"])
+    run([sys.executable, "-Im", "pip", "--python", python, "uninstall", "-y", "warpbeam-management"])
+    run([python, "-IBc", "from warpbeam import WarpBeam; import importlib.util as u; "
+         "assert u.find_spec('warpbeam_management') is None"])
+    if not (tmp / "trial.db").is_file():
+        raise RuntimeError("catalog removed by uninstall")
+    print("OK: offline core and companion install, command, tests and removal")
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as folder:
+        verify(Path(folder))
