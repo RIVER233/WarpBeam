@@ -63,5 +63,6 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install --require-hashes -r ci.lock
       - run: python -m pip install --no-build-isolation --no-index .
-      - run: python -IB scripts/check.py
+      - run: python -IB .github/test_check_runner.py
+      - run: python -IB scripts/check.py --workers 2
       - run: python -IB scripts/verify_desktop.py
