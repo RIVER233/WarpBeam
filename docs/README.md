@@ -32,7 +32,7 @@ Choose a task · 按任务查找
 | Recheck work · 复核成果 | [Report dependencies](guides/reports.md) · [Edition changes](guides/editions.md) · [文献与标准换版](guides/editions.zh-CN.md) |
 | Inspect history · 历史复核 | [Delivery pins and source recovery · 交付依据与来源回放](guides/history.md) · [Synthetic example](../examples/history.py) |
 
-源码仓另含可选的下游数据管理包。见 `extras/management/README.md`，了解实例认领、报告版本登记和授权内复核。管理包 0.4.0 的 `warpbeam-advisor` 只读查询报告、解释风险、生成预演和核对操作回执。授权与部署边界见源码仓 `extras/management/ADVISOR.md`。管理包 0.5.0 新增 `warpbeam-analysis`，对两个已认领副本作限额比对和复核，见源码仓 `extras/management/ANALYSIS.md`。管理包 0.6.0 的 `warpbeam-lineage` 反查已登记的运行、版本和分区依赖，向本地索引和记忆消费者提供通知。见源码仓 `extras/management/LINEAGE.md`。基础安装独立可用。
+源码仓另含可选的下游数据管理包。见 `extras/management/README.md`，了解实例认领、报告版本登记和授权内复核。管理包 0.4.0 的 `warpbeam-advisor` 只读查询报告、解释风险、生成预演和核对操作回执。授权与部署边界见源码仓 `extras/management/ADVISOR.md`。管理包 0.5.0 新增 `warpbeam-analysis`，对两个已认领副本作限额比对和复核，见源码仓 `extras/management/ANALYSIS.md`。管理包 0.6.0 的 `warpbeam-lineage` 反查已登记的运行、版本和分区依赖，向本地索引和记忆消费者提供通知。见源码仓 `extras/management/LINEAGE.md`。管理包 0.7.0 的 `warpbeam-maintenance` 仅执行所有者逐次批准的恢复集镜像，见源码仓 `extras/management/MAINTENANCE.md`。基础安装独立可用。
 
 ## Reference
 
