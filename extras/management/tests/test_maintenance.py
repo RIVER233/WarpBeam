@@ -6,6 +6,7 @@ import errno
 import io
 import json
 from pathlib import Path
+import shutil
 import sqlite3
 import tempfile
 import threading
@@ -17,6 +18,7 @@ from warpbeam import WarpBeam, vault
 from warpbeam_management import Catalog, CatalogError, Target
 from warpbeam_management import maintenance as m
 from warpbeam_management.recovery import Component, build, verify
+from warpbeam_management.restic import Restic
 
 
 class Maintenance(unittest.TestCase):
@@ -63,6 +65,34 @@ class Maintenance(unittest.TestCase):
             m.apply(self.cat, self.job, op)
         for marker in (str(self.base), "private-attachment", "no-payload-in-log"):
             self.assertNotIn(marker.encode(), self.cat.path.read_bytes())
+
+    def test_verified_mirror_restic_roundtrip(self):
+        op = self.approve()
+        self.assertEqual(m.apply(self.cat, self.job, op)["state"], "verified")
+        mirror = self.root / op / "verified"
+        folder = self.base / "repo"
+        folder.mkdir()
+        repo = Restic(self.base / "input", folder, self.base / "input")
+        snapshot = "a"*64
+
+        def transport(cwd, action, *args):
+            if action == "backup":
+                self.assertEqual(cwd / args[-1], mirror)
+                shutil.copytree(cwd / args[-1], folder / args[-1])
+                return json.dumps(dict(message_type="summary", snapshot_id=snapshot))
+            self.assertEqual(action, "restore")
+            shutil.copytree(folder, args[-1], dirs_exist_ok=True)
+
+        with patch.object(repo, "lookup", side_effect=[None, snapshot, snapshot, snapshot]), \
+                patch.object(repo, "_run", transport):
+            receipt = repo.store(mirror, self.job.pin, self.base)
+            dest = self.base / "fetched"
+            self.assertEqual(repo.fetch(receipt, dest), dest / "bundle")
+            self.assertEqual(verify(dest / "bundle", self.job.pin), verify(self.bundle, self.job.pin))
+            (folder / "bundle").mkdir()
+            with self.assertRaisesRegex(CatalogError, "invalid_set"):
+                repo.fetch(receipt, self.base / "extra")
+            self.assertFalse((self.base / "extra").exists())
 
     def test_expired_before_and_during(self):
         op = self.approve()

@@ -7,6 +7,7 @@ from warpbeam.contracts import SourceError, identity
 from warpbeam.contracts.evidence import Reference
 
 from .catalog import CatalogError, fingerprint, now
+from .lineage import sync_revisions
 
 
 def _inputs(asset, scope, extractions):
@@ -66,6 +67,7 @@ def record_use(catalog, key, target, token, run, asset, *, transform, extraction
             item = asset["items"][i]
             db.execute("INSERT INTO use_edge VALUES(?,?,?,?,?,?)",
                        (output, i, rev, fingerprint(item), item.get("sha256"), rule))
+        sync_revisions(db, key, binding["scope"])
     return dict(status="recorded", run=run)
 
 

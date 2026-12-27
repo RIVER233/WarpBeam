@@ -80,6 +80,31 @@ class Lineage(unittest.TestCase):
             capture(self.cat, "fake", "neverRan")
         self.assertNotIn(b"private-input", self.cat.path.read_bytes())
 
+    def test_one_digest_per_source_version_and_partition(self):
+        self.pair()
+        with closing(sqlite3.connect(self.a.path)) as db, db:
+            db.execute("UPDATE metrics SET amount=99")
+        revised = replace(self.a, sha256=vault.digest(Path(self.a.path)))
+        review = analyze(self.cat, "base", [revised, self.b], rule="rule1", unit="items", review=True)
+        self.assertEqual(review["changed_inputs"], [0])
+        with self.assertRaisesRegex(CatalogError, "version_conflict"):
+            self.pair("other", [self.b, revised])
+        self.pair("other", [replace(revised, version="v2"), self.b])
+        self.pair("feb", [replace(revised, partition="feb"), self.b])
+
+    def test_legacy_conflict_is_local_and_coarse_labels_share_a_pin(self):
+        self.pair("whole", [replace(self.a, partition="all"), self.b])
+        with self.cat._db(write=True) as db:
+            db.execute("DROP TABLE analysis_pin")
+            record = json.loads(db.execute("SELECT evidence FROM analysis_run").fetchone()[0])
+            record["inputs"][0].update(sha256="f"*64, partition="unknown")
+            db.execute("INSERT INTO analysis_run VALUES('old','then',?)", (json.dumps(record),))
+        self.pair("jan")
+        with self.assertRaisesRegex(CatalogError, "version_conflict"):
+            capture(self.cat, "other", "old")
+        with self.assertRaisesRegex(CatalogError, "version_conflict"):
+            self.pair("repeat", [replace(self.a, partition="unknown"), self.b])
+
     def test_partition_version_and_coarse_coverage(self):
         both = self.fan()
         self.pair("feb", [replace(s, partition="feb") for s in (self.a, self.b)])

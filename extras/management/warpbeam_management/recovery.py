@@ -14,7 +14,8 @@ import tempfile
 from warpbeam import vault, __version__
 from warpbeam.contracts import unique_keys
 
-from .catalog import CatalogError, now
+from .catalog import CatalogError, now, require
+from .observe import _static as check_static
 
 
 @dataclass(frozen=True)
@@ -23,11 +24,6 @@ class Component:
     kind: str                  # sqlite, attachment, record or rebuildable_index
     sha256: str                # obtained from the approved frozen inventory
     batch: str | None = None
-
-
-def require(condition, code):
-    if not condition:
-        raise CatalogError(code)
 
 
 def regular(path):
@@ -46,7 +42,9 @@ def label(value):
 
 def load(path, digest):
     require(regular(path) and path.stat().st_size <= 256 * 1024, "invalid_manifest")
-    data = path.read_bytes()
+    with path.open("rb") as file:
+        data = file.read(256 * 1024 + 1)
+    require(len(data) <= 256 * 1024, "invalid_manifest")
     require(hashlib.sha256(data).hexdigest() == digest, "pin_mismatch")
     try:
         return json.loads(data, object_pairs_hook=unique_keys)
@@ -59,10 +57,7 @@ def space(root, size):
 
 
 def _static(path):
-    require(not any(os.path.lexists(str(path) + s) for s in ("-wal", "-shm", "-journal")),
-            "not_frozen")
-    with path.open("rb") as file:
-        require(file.read(16) == b"SQLite format 3\x00", "invalid_sqlite")
+    check_static(path, sidecars="not_frozen", invalid="invalid_sqlite")
 
 
 def _integrity(path):
@@ -73,12 +68,22 @@ def _integrity(path):
         require(db.execute("PRAGMA integrity_check").fetchall() == [("ok",)], "invalid_sqlite")
 
 
-def _copy(source, target, digest, size):
-    require(regular(source) and source.stat().st_size == size, "component_changed")
-    with source.open("rb") as src, target.open("xb") as dst:
-        shutil.copyfileobj(src, dst)
+def _copy_file(source, dest, size, code="source_changed"):
+    # Never follow a growing file past its approved size.
+    require(regular(source) and source.stat().st_size == size, code)
+    with source.open("rb") as src, dest.open("xb") as dst:
+        while size:
+            chunk = src.read(min(size, 256 * 1024))
+            require(chunk, code)
+            dst.write(chunk)
+            size -= len(chunk)
+        require(not src.read(1), code)
         dst.flush()
         os.fsync(dst.fileno())
+
+
+def _copy(source, target, digest, size):
+    _copy_file(source, target, size, "component_changed")
     require(target.stat().st_size == size and vault.digest(target) == digest, "component_changed")
 
 

@@ -166,6 +166,25 @@ class Reports(Fixture):
                        self.token, str(self.target.path), self.target.instance):
             self.assertNotIn(marker.encode(), raw)
 
+    def test_new_report_revision_blocks_late_capture_without_history(self):
+        from warpbeam_management import lineage
+        self.wb.ingest_text("lab", "a", 2, "Alpha revised measurement.")
+        with self.wb.reader(self.token) as reader:
+            ref = reader.search("Alpha")["results"][0]["ref"]
+            asset = reader.pack_asset(dict(id="other", items=[dict(ref=ref)], claims=[
+                dict(id="result", text="Observed", by="author", requires=[0])]))
+        record_use(self.cat, self.key, self.target, self.token, "run2", asset,
+                   transform="t1", extractions={"a": "units1"})
+        self.assertEqual([row["run"] for row in pending(self.cat, self.key)], ["run1"])
+        with self.assertRaisesRegex(CatalogError, "stale_input"):
+            lineage.capture(self.cat, "old", "run1", binding=self.key)
+        self.assertFalse(lineage.capture(self.cat, "new", "run2", binding=self.key)["stale"])
+
+    def test_frozen_binding_hides_dependencies(self):
+        self.cat.freeze(self.key)
+        with self.assertRaisesRegex(CatalogError, "unavailable"):
+            self.cat.affected(self.key, doc="a")
+
     def test_rules_and_indirect_claim(self):
         new = dict(self.rules, extractions={"a": "units2", "b": "base"})
         result = review_output(*self.args, **new)
@@ -306,14 +325,33 @@ class History(Fixture):
                 dict(id="result", text="Observed", by="user", requires=[0])]))
         record_use(*self.args, grant["token"], "r1", asset, transform="t",
                    extractions={row["doc_id"]: "e"})
+        from warpbeam_management import lineage
+        report = lineage.capture(self.cat, "imported", "r1", binding=self.key)
+        pins = [report["outputs"][0]["ref"]]
+        outputs = [dict(kind=k, name=k, version="1", digest="1"*64) for k in ("index", "memory")]
+        lineage.derive(self.cat, "build", "v1", pins, outputs)
         self.assertEqual(self.publish("The final measurement is 48 ms.")["operation"], "duplicate")
         withdrawn = self.approve(publication.withdraw(self.target.path, "lab", row["doc_id"]))
         self.assertEqual(row["sha256"], withdrawn["sha256"])
         page = sync_page(*self.args)
         self.assertEqual((page["applied"], page["observed"]), (50, 51))
+        self.assertFalse(lineage.inspect_run(self.cat, "build")["stale"])
         self.assertEqual(pending(self.cat, self.key), [])
+        walk = lineage._walk
+
+        def one_edge(db, seeds, limit, **options):
+            return walk(db, seeds, 1, **options)
+
+        with patch.object(lineage, "_walk", one_edge):
+            with self.assertRaisesRegex(CatalogError, "incomplete"):
+                sync_page(*self.args)
+        self.assertEqual(pending(self.cat, self.key), [])
+        self.assertFalse(lineage.inspect_run(self.cat, "build")["stale"])
         self.assertEqual(sync_page(*self.args)["processed"], 1)
         self.assertEqual(sync_page(*self.args)["processed"], 0)
+        self.assertTrue(lineage.inspect_run(self.cat, "build")["stale"])
+        with self.assertRaisesRegex(CatalogError, "stale_input"):
+            lineage.derive(self.cat, "late", "v1", pins, outputs)
         task, = pending(self.cat, self.key)
         self.assertEqual(task["run"], "r1")
         for _ in range(2):
@@ -321,6 +359,8 @@ class History(Fixture):
         self.assertEqual(pending(self.cat, self.key), [])
         self.assertEqual(sync_page(*self.args)["processed"], 0)
         self.assertEqual(pending(self.cat, self.key), [])
+        for kind in ("index", "memory"):
+            self.assertEqual(len(lineage.pending(self.cat, kind)), 1)
         with self.cat._db() as db:
             self.assertEqual(db.execute("SELECT count(*) FROM receipt").fetchone()[0], 51)
             self.assertEqual(db.execute("SELECT count(*) FROM revision").fetchone()[0], 50)

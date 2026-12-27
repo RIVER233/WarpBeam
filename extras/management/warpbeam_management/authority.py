@@ -5,9 +5,8 @@ import os
 from pathlib import Path
 import time
 
-from warpbeam.contracts import unique_keys
-
-from .recovery import directory, load, regular, require
+from .catalog import read_plan, require
+from .recovery import directory, load, regular
 
 
 def _prefix(events):
@@ -29,8 +28,8 @@ def _checkpoint(journal, digest):
 
 
 def _read(path):
-    require(regular(path) and path.stat().st_size <= 4096, "authority_unavailable")
-    row = json.loads(path.read_bytes(), object_pairs_hook=unique_keys)
+    require(regular(path), "authority_unavailable")
+    row = read_plan(path, 4096, "authority_unavailable")
     require(row["schema"] == "authority/1", "authority_unavailable")
     return row
 

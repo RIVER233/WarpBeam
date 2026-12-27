@@ -13,9 +13,9 @@ import time
 
 from warpbeam.contracts import identity, unique_keys
 
-from .catalog import Catalog, CatalogError, Target, fingerprint, now
-from .observe import _file, _sidecars, _stamp
-from .recovery import regular, require
+from .catalog import Catalog, CatalogError, Target, fingerprint, now, read_plan, require
+from .observe import _file, _sidecars, _stamp, _static
+from .recovery import regular
 
 
 @dataclass(frozen=True)
@@ -61,9 +61,7 @@ def _extract(path, fmt, remaining, deadline):
                                            for r in data), "invalid_export")
         rows = [(r["name"], r["columns"]) for r in data]
     else:
-        _sidecars(path)
-        with path.open("rb") as file:
-            require(file.read(16) == b"SQLite format 3\x00", "invalid_source")
+        _static(path, invalid="invalid_source")
         uri = path.as_uri() + "?mode=ro&immutable=1"
         with closing(sqlite3.connect(uri, uri=True, timeout=0)) as db:
             db.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 65536)
@@ -127,6 +125,34 @@ def _record(db, run):
         row = db.execute("SELECT evidence FROM analysis_run WHERE run=?", (run,)).fetchone()
         if row:
             return json.loads(row[0], object_pairs_hook=unique_keys)
+
+
+def partition_key(part):
+    return None if part in ("all", "unknown") else part
+
+
+def _pin(item):
+    return (item["binding"], item["format"], item["version"],
+            partition_key(item["partition"]) or "", item["sha256"])
+
+
+def check_pins(db, inputs, deadline=None):
+    # Build once for pre-existing catalogs. A NULL digest quarantines only an ambiguous pin.
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='analysis_pin'").fetchone():
+        db.execute("""CREATE TABLE analysis_pin(
+            binding TEXT, dataset TEXT, version TEXT, part TEXT, digest TEXT,
+            PRIMARY KEY(binding,dataset,version,part)) WITHOUT ROWID""")
+        for row, in db.execute("SELECT evidence FROM analysis_run"):
+            if deadline is not None:
+                _remaining(deadline)
+            for item in json.loads(row, object_pairs_hook=unique_keys)["inputs"]:
+                db.execute("""INSERT INTO analysis_pin VALUES(?,?,?,?,?)
+                              ON CONFLICT DO UPDATE SET digest=NULL WHERE digest<>excluded.digest""", _pin(item))
+    for item in inputs:
+        pin = _pin(item)
+        db.execute("INSERT OR IGNORE INTO analysis_pin VALUES(?,?,?,?,?)", pin)
+        require(db.execute("""SELECT 1 FROM analysis_pin WHERE binding=? AND dataset=? AND version=?
+                              AND part=? AND digest=?""", pin).fetchone(), "version_conflict")
 
 
 def analyze(catalog, run, inputs, *, rule, unit, engine="sqlite", budget=Budget(), review=False):
@@ -203,10 +229,12 @@ def analyze(catalog, run, inputs, *, rule, unit, engine="sqlite", budget=Budget(
         if previous is None:
             db.execute("""CREATE TABLE IF NOT EXISTS analysis_run(
                 run TEXT PRIMARY KEY, created TEXT NOT NULL, evidence TEXT NOT NULL)""")
-            db.execute("INSERT INTO analysis_run VALUES(?,?,?)", (run, now(), json.dumps(record, sort_keys=True)))
-            _remaining(deadline)
-        else:
+        if previous is not None:
             require(previous == record, "run_conflict")
+        check_pins(db, evidence, deadline)
+        if previous is None:
+            db.execute("INSERT INTO analysis_run VALUES(?,?,?)", (run, now(), json.dumps(record, sort_keys=True)))
+        _remaining(deadline)
     return dict(status="recorded" if previous is None else "duplicate", run=run, result=result, **record)
 
 
@@ -218,10 +246,7 @@ def main():
     cli.add_argument("--plan", type=Path, required=True)
     args = cli.parse_args()
     try:
-        with args.plan.open("rb") as file:
-            raw = file.read(65537)
-        require(len(raw) <= 65536, "invalid_plan")
-        plan = json.loads(raw, object_pairs_hook=unique_keys)
+        plan = read_plan(args.plan)
         sources = [Input(**row) for row in plan.pop("inputs")]
         limits = Budget(**plan.pop("budget", {}))
         result = analyze(Catalog(args.catalog), args.run, sources, review=args.action == "review",

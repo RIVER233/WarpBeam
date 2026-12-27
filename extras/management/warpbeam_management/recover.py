@@ -7,20 +7,16 @@ import sqlite3
 import sys
 
 from warpbeam import WarpBeamError
-from warpbeam.contracts import unique_keys
 
 from .authority import advance
-from .catalog import Catalog, CatalogError, Target
+from .catalog import Catalog, CatalogError, Target, read_plan, require
 from .drill import drill, rescue
-from .recovery import Component, MissingRequired, batch_status, build, require, verify
+from .recovery import Component, MissingRequired, batch_status, build, verify
 from .restic import Restic
 
 
 def _read(path):
-    with path.open("rb") as file:
-        data = file.read(262145)
-    require(len(data) <= 262144, "input_too_large")
-    return json.loads(data, object_pairs_hook=unique_keys)
+    return read_plan(path, 262144, "input_too_large")
 
 
 def _head(path):

@@ -5,6 +5,7 @@ from warpbeam import source_history
 from warpbeam.contracts import SourceError, identity
 
 from .catalog import Catalog, CatalogError, fingerprint
+from .lineage import sync_revisions
 
 
 def _cursor(db, key):
@@ -34,11 +35,6 @@ def _receipt(db, key, scope, entry):
                             "withdraw" if op == "withdraw" else "upsert")
     db.execute("INSERT INTO receipt VALUES(?,?,?,?,?)",
                (key, entry["position"], event, fingerprint(data), rev))
-    if op != "duplicate":
-        db.execute("""INSERT OR IGNORE INTO outbox(output,change)
-                      SELECT e.output,? FROM use_edge e JOIN revision v ON v.id=e.input
-                      WHERE v.binding=? AND v.domain=? AND v.doc=? AND v.number<?""",
-                   (rev, key, scope, doc, number))
 
 
 def sync_page(catalog, key, target):
@@ -76,6 +72,7 @@ def sync_page(catalog, key, target):
                 raise CatalogError("history_gap")
             _receipt(db, key, scope, entry)
             applied += 1
+        sync_revisions(db, key, scope)
         db.execute("UPDATE feed SET applied=?,observed=? WHERE binding=?", (applied, end, key))
     return dict(applied=applied, observed=end, processed=len(entries), coverage="enabled_stream_only")
 

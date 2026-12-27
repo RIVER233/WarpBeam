@@ -6,11 +6,10 @@ from pathlib import Path
 import re
 import sqlite3
 
-from warpbeam.contracts import identity, unique_keys
+from warpbeam.contracts import identity
 
-from .analysis import _record
-from .catalog import Catalog, CatalogError, fingerprint, now
-from .recovery import require
+from .analysis import _record, check_pins, partition_key
+from .catalog import Catalog, CatalogError, fingerprint, now, read_plan, require
 
 
 # Apply individual statements inside Catalog's existing immediate transaction.
@@ -121,16 +120,21 @@ def capture(catalog, run, original, *, binding=None):
                       for r in db.execute("""SELECT v.*,e.locator,e.extraction FROM use_edge e
                         JOIN revision v ON v.id=e.input WHERE e.output=? ORDER BY e.ordinal LIMIT 257""",
                                           (row["id"],))]
+            # A report may first be imported after its inputs have already been superseded.
+            require(not db.execute("""SELECT 1 FROM use_edge e JOIN revision v ON v.id=e.input
+                JOIN revision newer ON newer.binding=v.binding AND newer.domain=v.domain
+                AND newer.doc=v.doc AND newer.number>v.number WHERE e.output=? LIMIT 1""",
+                                   (row["id"],)).fetchone(), "stale_input")
             output = _output("report", row["name"], str(row["number"]), row["digest"])
             origin = dict(report=original, binding=binding)
             return _save(db, run, row["transform"], origin, inputs, [output], {binding})
         data = _record(db, original)
         require(data and data["schema"] == "analysis/1", "unavailable")
+        check_pins(db, data["inputs"])
         inputs = []
         for item in data["inputs"]:
-            part = item["partition"]
             inputs.append(dict(binding=item["binding"], dataset=item["format"], version=item["version"],
-                               partition=None if part in ("all", "unknown") else part,
+                               partition=partition_key(item["partition"]),
                                digest=item["sha256"], projection=item["projection"]))
         output = _output("analysis", original, "1", data["output"])
         return _save(db, run, data["rule"], dict(analysis=original, evidence=fingerprint(data)),
@@ -164,42 +168,74 @@ def dependents(catalog, ref, *, limit=1000):
         require(row, "unavailable")
         _get(db, row["run"])
         rows = db.execute("SELECT run,1 FROM lineage_edge WHERE parent=? LIMIT ?", (ref, limit+1))
-        hits, complete = _walk(db, rows, limit)
-        return dict(hits=hits, coverage="registered_only" if complete else "incomplete")
+        hits, remaining = _walk(db, rows, limit)
+        return dict(hits=hits, coverage="registered_only" if remaining >= 0 else "incomplete")
 
 
-def _walk(db, seeds, limit):
-    # Bound visited edges including repeated paths. Never promote coarse evidence to exact.
+def _walk(db, seeds, limit, *, internal=False):
+    # Return unused edge budget or -1 on truncation. Count repeated paths.
     queue, hits, seen = deque(), {}, set()
     queue.extend((run, bool(exact), 0) for run, exact in seeds)
     while queue:
         if not limit:
-            return list(hits.values()), False
+            return list(hits.values()), -1
         run, exact, depth = queue.popleft()
         limit -= 1
         if (run, exact) in seen or (run, True) in seen:
             continue
         seen.add((run, exact))
-        data = _get(db, run)
-        refs = [o["ref"] for o in data["outputs"]]
+        if internal:
+            # Invalidate even inaccessible descendants without exposing any receipt.
+            refs = [r[0] for r in db.execute("SELECT ref FROM lineage_output WHERE run=?", (run,))]
+        else:
+            refs = [o["ref"] for o in _get(db, run)["outputs"]]
         first_depth = hits[run]["depth"] if run in hits else depth
         hits[run] = dict(run=run, depth=first_depth, match="exact" if exact else "possible", outputs=refs)
         if len(queue) > limit:
-            return list(hits.values()), False
+            return list(hits.values()), -1
         for ref in refs:
             children = db.execute("SELECT run FROM lineage_edge WHERE parent=? ORDER BY rowid LIMIT ?",
                                   (ref, limit-len(queue)+1))
             queue.extend((child, exact, depth+1) for child, in children)
             if len(queue) > limit:
-                return list(hits.values()), False
-    return list(hits.values()), True
+                return list(hits.values()), -1
+    return list(hits.values()), limit
+
+
+def _invalidate(db, pin, event, hits, remaining):
+    require(remaining >= 0, "incomplete")
+    db.execute("INSERT INTO lineage_change VALUES(?,?,?,?,?,?)", (event, *pin, now()))
+    for hit in hits:
+        db.execute("UPDATE lineage_run SET stale=1 WHERE run=?", (hit["run"],))
+        db.execute("""INSERT INTO lineage_notice
+            SELECT lower(hex(randomblob(16))),?,ref,NULL FROM lineage_output
+            WHERE run=? AND kind IN ('index','memory')""", (event, hit["run"]))
+
+
+def sync_revisions(db, binding, scope):
+    """Reconcile known P1 revisions in the caller's transaction, including on replay."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lineage_edge'").fetchone():
+        return
+    pins = db.execute("""SELECT DISTINCT e.dataset,e.version FROM lineage_edge e
+        WHERE e.binding=? AND EXISTS (SELECT 1 FROM revision r WHERE r.binding=e.binding
+            AND r.domain=? AND r.doc=e.dataset AND r.number>CAST(e.version AS INTEGER))
+        AND NOT EXISTS (SELECT 1 FROM lineage_change c WHERE c.binding=e.binding
+            AND c.dataset=e.dataset AND c.version=e.version AND c.part IS NULL)
+        LIMIT 10001""", (binding, scope)).fetchall()
+    remaining = 10000  # One shared edge budget for the entire transaction.
+    require(len(pins) <= remaining, "incomplete")
+    for doc, version in pins:
+        pin = (binding, doc, version, None)
+        seeds = db.execute("""SELECT DISTINCT run,1 FROM lineage_edge
+            WHERE binding=? AND dataset=? AND version=? LIMIT ?""", (*pin[:3], remaining+1))
+        hits, remaining = _walk(db, seeds, remaining, internal=True)
+        _invalidate(db, pin, fingerprint(["revision", pin]), hits, remaining)
 
 
 def impact(catalog, binding, dataset, version, partition=None, *, event=None, limit=1000):
     """Preview a superseded pin. A stable event ID additionally records the change and outbox."""
     require(type(limit) is int and 1 <= limit <= 10000, "invalid_budget")
-    if partition in ("all", "unknown"):
-        partition = None
+    partition = partition_key(partition)
     pin = (identity(binding), identity(dataset), identity(version),
            identity(partition) if partition is not None else None)
     with catalog._db(write=event is not None) as db:
@@ -218,17 +254,11 @@ def impact(catalog, binding, dataset, version, partition=None, *, event=None, li
         seeds = db.execute("""SELECT run,(part=? OR ?) FROM lineage_edge
             WHERE binding=? AND dataset=? AND version=? AND (part IS NULL OR ? IS NULL OR part=?)
             LIMIT ?""", (partition, whole_doc, *pin, partition, limit+1))
-        hits, complete = _walk(db, seeds, limit)
+        hits, remaining = _walk(db, seeds, limit)
         if event is not None:
-            require(complete, "incomplete")
-            db.execute("INSERT INTO lineage_change VALUES(?,?,?,?,?,?)", (event, *pin, now()))
-            for hit in hits:
-                db.execute("UPDATE lineage_run SET stale=1 WHERE run=?", (hit["run"],))
-                db.execute("""INSERT INTO lineage_notice
-                    SELECT lower(hex(randomblob(16))),?,ref,NULL FROM lineage_output
-                    WHERE run=? AND kind IN ('index','memory')""", (event, hit["run"]))
+            _invalidate(db, pin, event, hits, remaining)
         return dict(status="recorded" if event is not None else "preview", hits=hits,
-                    coverage="registered_only" if complete else "incomplete")
+                    coverage="registered_only" if remaining >= 0 else "incomplete")
 
 
 def alternative(catalog, run, changed, other, *, independent=False):
@@ -288,10 +318,7 @@ def main():
     cli.add_argument("--plan", type=Path, required=True)
     args = cli.parse_args()
     try:
-        with args.plan.open("rb") as f:
-            raw = f.read(65537)
-        require(len(raw) <= 65536, "invalid_plan")
-        plan = json.loads(raw, object_pairs_hook=unique_keys)
+        plan = read_plan(args.plan)
         result = commands[args.action](Catalog(args.catalog), **plan)
     except (ValueError, OSError, TypeError, KeyError, AttributeError, RecursionError, sqlite3.Error) as exc:
         print(json.dumps(dict(error=str(exc) if isinstance(exc, CatalogError) else "unavailable")))

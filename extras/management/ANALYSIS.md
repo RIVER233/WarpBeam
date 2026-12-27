@@ -49,6 +49,8 @@ warpbeam-analysis review --catalog ./catalog.db --run pair1 --plan plan.json
 - 两侧 `sqlite_metrics` 读取普通表 `metrics(item_key TEXT, amount INTEGER)`。键以原字符串精确比较，UTF-8 长度 1–256 字节，禁止重复。值为 0 至 10¹² 的整数。规则和单位标识解释已发布值，程序不代做单位换算。
 - 结构比较用 `unit=columns`。左右分别选 `sqlite_columns`（main 普通表的 ncol，排除 sqlite_ 内部表）或 `pg_columns`（最多 1 MiB 的 UTF-8 JSON 数组，如 `[{"name":"metrics","columns":2}]`）。在 PG 所有者环境核实当前 schema 和最小读取权限，用只读会话运行源码仓的 `psql -XAt -v ON_ERROR_STOP=1 -f extras/management/pg_columns.sql > columns.json`。使用 UTF-8 客户端和无转码重定向。PG [可见列](https://www.postgresql.org/docs/current/infoschema-columns.html)受权限限制。表名和列数相同不能证明字段定义或业务语义相同。
 - `matched` 为共有键数，`changed` 为共有键中数值不同的数量。单边键仅指所选范围内未匹配。每源可填 `batch`，返回 unknown、different 或 same_label。均保留 `business_consistency=unproven`。相同字节标出 identical_bytes，不能充当独立佐证。
+- 同一绑定、输入格式、版本和分区只能对应一个文件摘要，与左右次序无关。all 和 unknown 共用粗粒度键。换内容应换版本，具体分区之间可独立发布。review 仍可按原运行号查看变化，不改历史。
+- 0.7.1 首次登记或导入血缘时从既有分析回执建立 SQLite 索引表 analysis_pin。历史同键多摘要只阻止该键继续登记和导入，返回 version_conflict。应核对发布清单，对已登记的旧依赖用 P5 impact 标记失效，按新版本复算。保留原回执，避免混用旧写入端。
 - 目录只记运行 ID、时间、输入绑定与代次、格式、版本、分区、批次、可选恢复引用、文件大小及摘要、投影行数及摘要、模板与查询摘要、引擎和版本、规则、单位、输出摘要。明细键、路径和汇总值不入该表。复核的 changed_inputs 从 0 编号，changed_conditions 单列计算条件，output_matches 单列输出。即使结果相同，换规则仍需复核。限额只影响执行，不充当业务版本。
 
 ## 运行和恢复边界

@@ -10,10 +10,10 @@ import sqlite3
 import sys
 import time
 
-from warpbeam.contracts import identity, unique_keys
+from warpbeam.contracts import identity
 
-from .catalog import Catalog, CatalogError, Target, fingerprint, now
-from .recovery import directory, regular, require, space, verify
+from .catalog import Catalog, CatalogError, Target, fingerprint, now, read_plan, require
+from .recovery import _copy_file, directory, regular, space, verify
 
 
 @dataclass(frozen=True)
@@ -176,20 +176,6 @@ def _finish(db, op, state, reason=None):
     require(count == 1, "conflict")
 
 
-def _copy_file(source, dest, size):
-    # Never follow a growing file past its approved size.
-    require(regular(source), "source_changed")
-    with source.open("rb") as src, dest.open("xb") as dst:
-        while size:
-            chunk = src.read(min(size, 256 * 1024))
-            require(chunk, "source_changed")
-            dst.write(chunk)
-            size -= len(chunk)
-        require(not src.read(1), "source_changed")
-        dst.flush()
-        os.fsync(dst.fileno())
-
-
 def _move(source, dest):
     require(directory(source) and not os.path.lexists(dest), "slot_conflict")
     source.rename(dest)
@@ -306,10 +292,7 @@ def main():
         elif args.action == "status":
             result = status(cat, args.operation)
         else:
-            with args.job.open("rb") as src:
-                raw = src.read(8193)
-            require(len(raw) <= 8192, "invalid_job")
-            job = Job(**json.loads(raw, object_pairs_hook=unique_keys))
+            job = Job(**read_plan(args.job, 8192, "invalid_job"))
             if args.action == "plan":
                 result = plan(cat, job)
             elif args.action == "approve":

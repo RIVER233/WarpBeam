@@ -63,6 +63,10 @@ class Advisor(unittest.TestCase):
         self.assertNotIn("bytes", self.ask())
         self.assertEqual(self.ask()["status"], "unknown")
 
+        self.source.write_text("after-gap")
+        self.assertTrue(observe(self.cat, self.entry["binding"], target)["changed"])
+        self.assertEqual(self.ask()["status"], "changed")
+
     def test_reject_arguments_permissions_and_changed_instance(self):
         for action in ("apply", "backup_all", "restore", "sql", "status", "list"):
             self.assertEqual(self.ask(action), DENIED)

@@ -10,7 +10,7 @@ import secrets
 import sqlite3
 import stat
 
-from warpbeam.contracts import identity
+from warpbeam.contracts import identity, unique_keys
 
 APP_ID = 0x57424D47
 VERSION = 1
@@ -60,6 +60,18 @@ CREATE TABLE outbox(
 
 class CatalogError(ValueError):
     """Short stable codes without source details."""
+
+
+def require(condition, code):
+    if not condition:
+        raise CatalogError(code)
+
+
+def read_plan(path, limit=65536, code="invalid_plan"):
+    with path.open("rb") as file:
+        raw = file.read(limit + 1)
+    require(len(raw) <= limit, code)
+    return json.loads(raw, object_pairs_hook=unique_keys)
 
 
 def now():
@@ -229,9 +241,14 @@ class Catalog:
             if (row["digest"], row["operation"]) != (digest, operation):
                 raise CatalogError("revision_conflict")
             return row["id"]
-        return db.execute("""INSERT INTO revision(binding,domain,doc,number,digest,operation)
-                             VALUES(?,?,?,?,?,?)""",
-                          (key, domain, doc, number, digest, operation)).lastrowid
+        rev = db.execute("""INSERT INTO revision(binding,domain,doc,number,digest,operation)
+                            VALUES(?,?,?,?,?,?)""",
+                         (key, domain, doc, number, digest, operation)).lastrowid
+        db.execute("""INSERT OR IGNORE INTO outbox(output,change)
+                      SELECT e.output,? FROM use_edge e JOIN revision v ON v.id=e.input
+                      WHERE v.binding=? AND v.domain=? AND v.doc=? AND v.number<?""",
+                   (rev, key, domain, doc, number))
+        return rev
 
     def affected(self, key, *, doc=None, revision=None, extraction=None, transform=None):
         """Owner-only candidate list. This is not a reader view or a delivery grant."""
@@ -244,6 +261,7 @@ class Catalog:
                 where.append(column + "=?")
                 args.append(value)
         with self._db() as db:
+            require(self._row(db, key)["state"] == "active", "unavailable")
             rows = db.execute("""SELECT DISTINCT o.run,o.name,o.number FROM output o
                                  JOIN use_edge e ON o.id=e.output JOIN revision r ON e.input=r.id
                                  WHERE """ + " AND ".join(where) + " ORDER BY o.run", args)

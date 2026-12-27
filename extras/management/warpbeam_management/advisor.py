@@ -14,6 +14,7 @@ from warpbeam.store import SourceStore
 
 from .catalog import Catalog, Target, fingerprint
 from .impact import review_output
+from .observe import previous_complete
 from .recovery import directory, load, regular, require
 
 
@@ -48,20 +49,18 @@ def _observation(cat, entry, target):
     with cat._db() as db:
         row = cat._checked(db, entry["binding"], target, "observe")
         require(row["epoch"] == entry["epoch"] and row["scope"] == entry["scope"], "denied")
-        records = db.execute("""SELECT coverage,seen,size,fingerprint FROM observation
-            WHERE binding=? ORDER BY seq DESC LIMIT 2""", (entry["binding"],)).fetchall()
-    if not records:
-        return dict(status="unknown")
-    last = records[0]
+        last = db.execute("""SELECT seq,coverage,seen,size,fingerprint FROM observation
+            WHERE binding=? ORDER BY seq DESC LIMIT 1""", (entry["binding"],)).fetchone()
+        if not last:
+            return dict(status="unknown")
+        prior = previous_complete(db, entry["binding"], last["seq"])
     seen = datetime.fromisoformat(last["seen"])
     require(seen.tzinfo is not None, "invalid_time")
     if last["coverage"] != "complete":
         return dict(status="unknown", observed_at=int(seen.timestamp()))
     size = last["size"]
     require(type(size) is int and size >= 0, "invalid_size")
-    changed = None
-    if len(records) == 2 and records[1]["coverage"] == "complete":
-        changed = last["fingerprint"] != records[1]["fingerprint"]
+    changed = last["fingerprint"] != prior[0] if prior else None
     return dict(status="changed" if changed else "observed", observed_at=int(seen.timestamp()),
                 comparison=changed, bytes=size, measure="schema" if row["kind"] == "sqlite" else "bytes")
 

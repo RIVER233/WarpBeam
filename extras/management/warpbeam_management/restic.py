@@ -17,6 +17,9 @@ def _save(path, data):
         os.fsync(file.fileno())
 
 
+_SET_NAMES = {"bundle", "verified"}
+
+
 class Restic:
     def __init__(self, binary, repository, password_file):
         self.binary, self.repo, self.secret = map(Path, (binary, repository, password_file))
@@ -52,7 +55,7 @@ class Restic:
         """A durable intent precedes backup. No automatic retry after lost acknowledgement."""
         bundle, journal = Path(bundle).absolute(), Path(journal).absolute()
         meta, missing = verify(bundle, pin)
-        require(not missing and bundle.name == "bundle", "complete_bundle_required")
+        require(not missing and bundle.name in _SET_NAMES, "complete_bundle_required")
         require(directory(journal) and not any(p.resolve().is_relative_to(bundle)
                 for p in (self.repo, self.secret, journal)), "invalid_layout")
         op = meta["operation"]
@@ -65,7 +68,7 @@ class Restic:
         try:
             require(self.lookup(op) is None, "operation_exists")
             output = self._run(bundle.parent, "backup", "--json", "--force",
-                               "--host", "warpbeam", "--tag", op, "bundle")
+                               "--host", "warpbeam", "--tag", op, bundle.name)
             summaries = [r for r in map(json.loads, output.splitlines()) if r.get("message_type") == "summary"]
             require(len(summaries) == 1, "restic_unknown")
             reported = summaries[0].get("snapshot_id")
@@ -93,9 +96,13 @@ class Restic:
             stage = Path(tmp) / "payload"
             stage.mkdir(mode=0o700)
             self._run(dest.parent, "restore", snapshot, "--target", stage)
-            require({f.name for f in stage.iterdir()} == {"bundle"}, "invalid_set")
-            meta, rebuild = verify(stage / "bundle", receipt["pin"])
+            names = {f.name for f in stage.iterdir()}
+            require(len(names) == 1 and names <= _SET_NAMES, "invalid_set")
+            source = stage / names.pop()
+            meta, rebuild = verify(source, receipt["pin"])
             require(meta["operation"] == op and not rebuild, "incomplete_snapshot")
             require(not os.path.lexists(dest), "new_destination_required")
+            if source.name != "bundle":
+                source.rename(stage / "bundle")
             stage.rename(dest)
         return dest / "bundle"

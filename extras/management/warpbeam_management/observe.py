@@ -14,21 +14,25 @@ def _stamp(st):
     return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, change
 
 
-def _sidecars(path):
+def _sidecars(path, code="sidecars"):
     for suffix in ("-journal", "-wal", "-shm"):
         try:
             Path(str(path) + suffix).lstat()
         except FileNotFoundError:
             continue
-        raise CatalogError("sidecars")
+        raise CatalogError(code)
+
+
+def _static(path, *, sidecars="sidecars", invalid="invalid_database"):
+    _sidecars(path, sidecars)
+    with path.open("rb") as file:
+        if file.read(16) != b"SQLite format 3\x00":
+            raise CatalogError(invalid)
 
 
 def _structure(path):
     # Only owner-declared, static snapshots. Never open a live database as immutable.
-    _sidecars(path)
-    with path.open("rb") as file:
-        if file.read(16) != b"SQLite format 3\x00":
-            raise CatalogError("invalid_database")
+    _static(path)
     if sqlite3.sqlite_version_info < (3, 37):
         raise CatalogError("unsupported")
     with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
@@ -73,6 +77,12 @@ def _file(path, before):
     return digest.hexdigest()
 
 
+def previous_complete(db, key, before=2**63-1):
+    return db.execute("""SELECT fingerprint FROM observation
+                         WHERE binding=? AND coverage='complete' AND seq<?
+                         ORDER BY seq DESC LIMIT 1""", (key, before)).fetchone()
+
+
 def observe(catalog, key, target, *, budget=32 * 1024**2):
     """One explicit file per binding. Compare only completed scans within this scope."""
     if type(budget) is not int or budget < 1:
@@ -107,9 +117,7 @@ def observe(catalog, key, target, *, budget=32 * 1024**2):
             catalog._checked(db, key, target, "observe")
         else:
             value = None
-        prior = db.execute("""SELECT fingerprint FROM observation
-                              WHERE binding=? AND coverage='complete' ORDER BY seq DESC LIMIT 1""",
-                           (key,)).fetchone()
+        prior = previous_complete(db, key)
         db.execute("""INSERT INTO observation(binding,seen,coverage,reason,size,fingerprint)
                       VALUES(?,?,?,?,?,?)""", (key, now(), coverage, reason, size, value))
     return dict(coverage=coverage, reason=reason, size=size, fingerprint=value,
