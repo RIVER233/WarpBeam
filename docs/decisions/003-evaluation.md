@@ -28,3 +28,24 @@ Percentiles use nearest rank. Build time includes object staging. Index bytes
 count SQLite dbstat pages for passages and indexed, excluding source storage.
 Timings on this tiny development set are diagnostics only. No held-out set,
 real model quality, scale measurements or external review are claimed.
+
+## Planned counterexample: identical first pages
+
+A top-three miss alone cannot establish that a source is absent, out of
+scope or withdrawn. In a temporary SDK run on `83dee1b`, two short retellings
+and an internal note filled all three slots in each case below. The test
+owner knew the source state. A scoped reader must not learn hidden state
+from counts, errors or explanations.
+
+| Owner setup | Check under the reader's current grant |
+| --- | --- |
+| Original ranks below the cutoff | A targeted query with a known source term finds the original. Resolve its current passage. |
+| Allowlist excludes the original | The same query returns no original. An independently authorized reader can still resolve it. |
+| Original withdrawn | The query returns no original. The previously authorized reader's old reference is stale. An unrelated valid reference still resolves. |
+
+Two unrelated short texts also displaced the original. Longer retellings
+did not in this fixture. Keep both controls. Record ranks separately from
+access and resolution checks. Do not require a fixed ranking, infer
+independent support from hit counts or change the default ranking on
+this evidence. The [discovery plan](008-discovery.md#进入下一阶段的条件)
+covers the follow-up with held-out queries.
