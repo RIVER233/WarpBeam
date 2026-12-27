@@ -1,4 +1,4 @@
-# WarpBeam 下游管理层 P0 / P1 / P2 / P3 / P4
+# WarpBeam 下游管理层 P0 / P1 / P2 / P3 / P4 / P5
 
 单机、单所有者、独立目录。首版以一份报告和一个来源域为边界。管理包在正式仓单独构建。基础包不导入此包，原有 SDK、来源库、MCP 和冻结的 agent/1 保持独立。
 
@@ -7,6 +7,8 @@
 [P3 只读 DBA Bot](ADVISOR.md) 在管理包 0.4.0 提供独立的 `warpbeam-advisor`。核心仍为 0.2.0。P2 手册记录的是 0.3.0 引入的恢复功能。
 
 [P4 双源分析与复核](ANALYSIS.md) 在管理包 0.5.0 提供 `warpbeam-analysis`。默认使用 SQLite，DuckDB 是可选依赖。PostgreSQL 只接收离线元数据。
+
+[P5 运行血缘与影响](LINEAGE.md) 在管理包 0.6.0 提供 `warpbeam-lineage`。按实际使用的版本和分区反查已登记的下游，分别记录索引失效与记忆待复核通知。
 
 ## P0、P1 开发顺序与验收
 

@@ -60,6 +60,8 @@ def verify(tmp, out=None):
     recovery = scripts / ("warpbeam-recovery.exe" if os.name == "nt" else "warpbeam-recovery")
     advisor = scripts / ("warpbeam-advisor.exe" if os.name == "nt" else "warpbeam-advisor")
     analysis = scripts / ("warpbeam-analysis.exe" if os.name == "nt" else "warpbeam-analysis")
+    lineage = scripts / ("warpbeam-lineage.exe" if os.name == "nt" else "warpbeam-lineage")
+    run([lineage, "--help"])
     run([analysis, "--help"])
     run([advisor, "--help"])
     run([recovery, "--help"])
