@@ -34,10 +34,10 @@ def snapshot(db, domain, key, rev):
     return dict(parts=parts, media=media, md=md, provider=provider, meta=meta(db,domain,key))
 
 
-def _parse(parsed, payload, count):
+def _parse(parsed, payload, count, *, runs=None):
     parse_results.validate(parsed, count)
     if parsed.get("blocks"):
-        passages = ingestion.extract_from_structured_blocks(parsed["blocks"], payload)
+        passages = ingestion.extract_from_structured_blocks(parsed["blocks"], payload, runs=runs)
     else:
         passages = ingestion.extract_from_markdown_pages(parsed["pages"], payload)
     if any(ingestion.garbled(p.text) for p in passages):
@@ -105,6 +105,7 @@ class ParseSession:
             return parse_cache.status(db, scope)
 
     def preview(self, p, *, owner_mode=None):
+        confirmed, self.lib.inbox.confirmed_runs = self.lib.inbox.confirmed_runs, None
         domain, key = self.lib.domain, identity(p["doc"])
         mode = p.get("mode")
         if mode == "external":
@@ -131,6 +132,8 @@ class ParseSession:
             db.execute("BEGIN IMMEDIATE")
             event, raw, data = self.source(db, p)
             count = parser_adapter.pdf_page_count(data)
+            native = (intake.binding(db, domain, key) or {}).get("quality", {})
+            limited = any("parse_limit" in page["flags"] for page in native.get("pages", ()))
             if mode in ("external", "cached"):
                 if p.get("provider", cfg["provider"]) != cfg["provider"]:
                     raise SourceError("conflict")
@@ -166,7 +169,9 @@ class ParseSession:
             parsed = parse_results.load(base64.b64decode(p["content"],validate=True), event.sha256, count)
         if not isinstance(parsed, dict):
             parsed = dict(pages=parsed)
-        parts = _parse(parsed, data, count)
+        runs = confirmed[3] if confirmed and confirmed[:3] == (key, event.revision, event.sha256) else None
+        # Do not retry a failed native extraction merely to guess coordinates.
+        parts = _parse(parsed, None if limited else data, count, runs=runs)
         if mode == "import":
             cfg["mode"] = parsed["version"]
         version = parsed.get("version") or ("api-v4" if cfg["provider"]=="mineru" else cfg.get("mode") or "unknown")

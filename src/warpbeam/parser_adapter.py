@@ -266,7 +266,7 @@ def _pdfium_locate_boxes(page, text: str) -> list[list[float]]:
         tp.close()
 
 
-def enrich_passages(media_type: str, payload: bytes, passages: list) -> list:
+def enrich_passages(media_type: str, payload: bytes, passages: list, *, runs=None) -> list:
     """Attach section, asset_type, asset_label, headers, and PDF bbox to Passage objects."""
     from .ingestion import Passage
 
@@ -291,7 +291,7 @@ def enrich_passages(media_type: str, payload: bytes, passages: list) -> list:
             except Exception:
                 plumber_doc = None
 
-    run_cache: dict[int, tuple[float, float, list]] = {}
+    run_cache: dict[int, tuple[float, float, list]] = runs or {}
     table_cache: dict[int, list[tuple[str, ...]]] = {}
     section = ""
     enriched = []

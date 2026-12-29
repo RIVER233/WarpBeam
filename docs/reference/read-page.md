@@ -41,3 +41,5 @@ Cite each passage by its own `ref`. Use `get_resource(ref=...)` for a table's he
 | The page contains only repeated copyright lines, garbled text or a figure with a missing legend | Parse status `text` can still mean the body was missed. Check the original page if authorized, or report the gap. |
 
 A successful reference check confirms that the passage can be read. The agent still needs to check whether the context supports the claim.
+
+Owners can check the import preview or `quota inspect` for page flags. A `parse_limit` marks where extraction stopped. Later pages marked `not_extracted` have unknown content. The owner can review partial coverage and explicitly import a matching offline result. Strict ingestion still rejects the file. A `repeated_text` warning means every page has identical short text, possibly just a copyright line. These diagnostics belong to the owner view. An empty `read_page` response alone cannot identify the cause.

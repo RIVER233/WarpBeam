@@ -231,7 +231,7 @@ def candidate(db, domain, kind, path, meta, data, *, passages=None, inspection=N
         if inspection is not None:
             if media == "application/pdf":
                 from .document_quality import inspect_pdf
-                passages, report["quality"] = inspect_pdf(data)
+                passages, report["quality"] = inspect_pdf(data, runs=inspection.get("runs"))
             else:
                 passages = extract(media, data)
             inspection["passages"] = passages

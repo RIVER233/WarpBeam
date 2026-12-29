@@ -145,7 +145,12 @@ def _apply(db, event, data, binding):
     passages = None
     if event.operation == "upsert":
         _require(data is not None and intake.sha(data) == event.sha256, "digest_mismatch")
-        passages = extract(event.media_type, data)
+        if event.media_type == "application/pdf" and binding and "quality" in json.loads(binding):
+            # Owner confirmation can include partially indexed or scanned PDFs.
+            from .document_quality import inspect_pdf
+            passages, _ = inspect_pdf(data)
+        else:
+            passages = extract(event.media_type, data)
         projection = intake.projection_digest(passages)
         _require(binding and json.loads(binding)["projection"] == projection, "projection_mismatch")
     db.execute("INSERT INTO import_permit VALUES(?)", (event.canonical(),))

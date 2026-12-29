@@ -101,6 +101,23 @@ class Recovery(unittest.TestCase):
         self.assertEqual(SourceStore(self.home).search("calibration")["results"][0]["ref"],
                          SourceStore(self.new).search("calibration")["results"][0]["ref"])
 
+    def test_owner_scan_replay_preserves_empty_projection(self):
+        import importlib.util
+        if not importlib.util.find_spec("pypdf"):
+            self.skipTest("optional PDF reader")
+        from integration.test_pdf import fixture
+        from warpbeam.library import Library
+        path = self.root / "scan.pdf"
+        path.write_bytes(fixture(b""))
+        lib = Library(self.home, "lab", None, self.root)
+        preview, = lib.inbox.preview([(path, path.name)])
+        item, = lib.inbox.confirm([preview["ticket"]])
+        delta = history.export(self.home, "lab", self.base, self.delta)
+        history.replay(self.base, self.delta, self.new, delta["sha256"])
+        restored = Library(self.new, "lab", None, self.root).document(item["doc_id"])
+        self.assertFalse(restored["passages"])
+        self.assertEqual(restored["quality"], preview["quality"])
+
     def test_receipt_rollback_and_lost_ack(self):
         from unittest.mock import patch
         import sqlite3

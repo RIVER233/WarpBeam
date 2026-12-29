@@ -27,6 +27,7 @@ class Inbox:
         self.home, self.domain = home, domain
         self.folder, self.scratch = folder, scratch
         self.pending = {}
+        self.confirmed_runs = None
 
     def files(self):
         if not self.folder or not self.folder.is_dir():
@@ -101,6 +102,7 @@ class Inbox:
         # Preserve the same locked baseline and attachment checks as CLI publication.
         # A confirmed local preview replaces the persistent CLI queue item.
         for ticket in tickets:
+            self.confirmed_runs = None
             try:
                 if ticket not in self.pending:
                     raise SourceError("expired_preview")
@@ -116,7 +118,13 @@ class Inbox:
                 row = dict(id=ticket, plan=publication.queue.fingerprint(ticket, report),
                            path=str(path), body=raw, metadata=intake.canonical(meta),
                            report=intake.canonical(report))
-                result = publication._commit(self.home, row)
+                # Only the confirmation pass can supply geometry for a repair.
+                quality = report.get("quality", {})
+                runs = {} if quality.get("ocr") and not any(
+                    "parse_limit" in page["flags"] for page in quality["pages"]) else None
+                result = publication._commit(self.home, row, runs=runs)
+                if runs:
+                    self.confirmed_runs = (result["doc_id"], result["revision"], result["sha256"], runs)
                 results.append(dict(ticket=ticket, revision=result["revision"], doc_id=result["doc_id"]))
             except (OSError, SourceError) as exc:
                 results.append(dict(ticket=ticket, error=str(exc) if isinstance(exc, SourceError) else "unreadable_file"))

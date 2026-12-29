@@ -293,7 +293,7 @@ class LibraryTest(unittest.TestCase):
         bad_pdf = self.folder / "scan_only.pdf"
         bad_pdf.write_bytes(b"%PDF-1.4\nempty")
 
-        def fake_pages(media, payload, *, unmapped=None, geometry=None):
+        def fake_pages(media, payload, *, unmapped=None, geometry=None, gaps=None):
             if b"empty" in payload:
                 return [(1, "")]
             return [(1, "Cover Image Only\n\nParaView is an open-source visualization tool.")]

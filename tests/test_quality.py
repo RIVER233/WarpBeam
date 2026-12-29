@@ -31,6 +31,15 @@ def encode(data):
 
 
 class Blocks(unittest.TestCase):
+    def test_short_repeated_text_is_advisory(self):
+        notice = "© 2020 Example"
+        report = q.summarize(2, [], {1: notice, 2: "  © 2020  Example "})
+        self.assertEqual([row["flags"] for row in report["pages"]], [["repeated_text"]] * 2)
+        self.assertEqual((report["covered"], report["ocr"]), (2, []))
+        for rows in ([notice], [notice, "Body"], ["", ""], ["a" * 101] * 2):
+            summary = q.summarize(len(rows), [], dict(enumerate(rows, 1)))
+            self.assertFalse(any("repeated_text" in row["flags"] for row in summary["pages"]))
+
     def test_mineru_v2(self):
         source = b"fixture"
         sha = hashlib.sha256(source).hexdigest()
@@ -312,6 +321,52 @@ class Workflow(unittest.TestCase):
         with patch.object(PageObject, "extract_text", side_effect=ValueError("bad stream")):
             with self.assertRaisesRegex(SourceError, "invalid_pdf"):
                 q.inspect_pdf(self.data)
+
+    def test_limit_stops_owner_extraction_and_allows_pinned_repair(self):
+        from integration.test_pdf import fixture
+        from pypdf import PageObject
+        from pypdf.errors import LimitReachedError
+
+        self.data = fixture(b"never extracted")
+        self.sha = hashlib.sha256(self.data).hexdigest()
+        with patch.object(PageObject, "extract_text", side_effect=LimitReachedError("limit")) as failed:
+            with self.assertRaisesRegex(SourceError, "invalid_pdf"):
+                ingestion.extract(q.PDF, self.data)
+            a = self.publish()
+            self.assertEqual(failed.call_count, 3)  # strict, independent preview and confirmation
+            before = self.lib.document(a["doc"])
+            self.assertFalse(before["passages"])
+            self.assertEqual([r["flags"] for r in before["quality"]["pages"]],
+                             [["parse_limit"], ["not_extracted"]])
+            self.assertEqual(before["quality"]["ocr"], [1, 2])
+            with self.assertRaisesRegex(SourceError, "source_mismatch"):
+                self.imported(a, source_sha256="bad")
+            draft = self.imported(a, blocks=[dict(type="text", page=2, text="Verified reading")])
+            self.assertEqual(failed.call_count, 3)
+            self.call("apply_parse", **a, ticket=draft["ticket"])
+            self.assertEqual(self.lib.store.search("Verified")["results"][0]["page_start"], 2)
+            self.call("rollback_parse", **a, id=draft["id"])
+            self.assertEqual(self.lib.document(a["doc"])["quality"], before["quality"])
+            self.assertFalse(self.lib.store.search("Verified")["results"])
+
+    def test_confirmed_positions_used_only_for_matching_repair(self):
+        from integration.test_pdf import fixture
+        from pypdf import PageObject
+
+        self.data = fixture(b"Concrete load")
+        self.sha = hashlib.sha256(self.data).hexdigest()
+        a = self.publish()
+        block = dict(type="text", page=2, text="Concrete calibration")
+        expected, = ingestion.extract_from_structured_blocks([block], self.data)
+        with patch.object(PageObject, "extract_text", side_effect=AssertionError) as extract:
+            self.imported(a, blocks=[block])
+            extract.assert_not_called()
+            self.assertEqual(self.lib.parsing.draft[4], [expected])
+        self.assertIsNone(self.lib.inbox.confirmed_runs)
+        self.lib.inbox.confirmed_runs = (a["doc"], 0, self.sha, {2: (1, 1, [])})
+        self.imported(a, blocks=[block])
+        self.assertEqual(self.lib.parsing.draft[4], [expected])
+        self.assertIsNone(self.lib.inbox.confirmed_runs)
 
     def test_unmapped_cid_is_reviewable_and_reversible(self):
         from integration.test_pdf import fixture

@@ -73,7 +73,7 @@ def receipt(home, key):
         return result
 
 
-def _prepare(home, row, report):
+def _prepare(home, row, report, *, runs=None):
     if report["status"] != "ready" or report["policy"] != intake.POLICY:
         raise SourceError("not_ready")
     if report["operation"] == "withdraw":
@@ -85,7 +85,7 @@ def _prepare(home, row, report):
     meta = json.loads(row["metadata"])
     if data is None or data != intake.read_file(path) or intake.sha(data) != report["sha256"]:
         raise SourceError("attachment_changed")
-    inspected = {}
+    inspected = {"runs": runs}
     with SourceStore(home, readonly=True).connect() as db:
         db.execute("BEGIN")
         fresh = intake.candidate(db, report["domain"], report["kind"], path, meta, data, inspection=inspected)
@@ -100,7 +100,7 @@ def _prepare(home, row, report):
     return passages, intake.canonical(record)
 
 
-def _commit(home, row, *, attach=None):
+def _commit(home, row, *, attach=None, runs=None):
     key, plan = row["id"], row["plan"]
     report = json.loads(row["report"])
     if queue.fingerprint(key, report) != plan:
@@ -112,7 +112,7 @@ def _commit(home, row, *, attach=None):
             return prior
         if not report["epoch"]:
             raise SourceError("inactive_plan")
-    passages, binding = _prepare(home, row, report)
+    passages, binding = _prepare(home, row, report, runs=runs)
     with SourceStore(home).connect() as db:
         db.execute("BEGIN IMMEDIATE")
         current = intake.baseline(db, domain, doc)

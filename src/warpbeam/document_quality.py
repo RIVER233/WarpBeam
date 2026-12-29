@@ -23,16 +23,23 @@ def _issue(text, unmapped):
         return "unmapped_cid"
 
 
-def summarize(count, passages, raw=None, *, unmapped=()):
+def summarize(count, passages, raw=None, *, unmapped=(), gaps=None):
     grouped = defaultdict(list)
     for p in passages:
         grouped[p.page].append(p)
     rows, missing = [], []
+    first = None
+    repeated = count > 1
     for pg in range(1, count+1):
         parts = grouped[pg]
         text = raw[pg] if raw is not None else "\n".join(p.text for p in parts)
+        if repeated:
+            line = " ".join(text.split())
+            if pg == 1:
+                first = line
+            repeated = 0 < len(line) <= 100 and line == first
         flags = []
-        issue = _issue(text, pg in unmapped)
+        issue = (gaps and gaps.get(pg)) or _issue(text, pg in unmapped)
         if issue:
             flags.append(issue)
             missing.append(pg)
@@ -44,14 +51,18 @@ def summarize(count, passages, raw=None, *, unmapped=()):
         if any(p.asset_type == "figure" and not p.image_key for p in parts):
             flags.append("unbound_caption")
         rows.append(dict(page=pg, chars=len("".join(text.split())), flags=flags, passages=len(parts)))
+    # Identical short pages warrant a look at the original, not automatic OCR.
+    if repeated and not missing:
+        for row in rows:
+            row["flags"].append("repeated_text")
     return dict(pages=rows, count=count, covered=count-len(missing), ocr=missing,
                 status="pending_ocr" if len(missing) == count else "mixed" if missing else "text")
 
 
-def inspect_pdf(data):
-    rows, unmapped = [], set()
-    passages = ingestion.extract(PDF, data, inspection=rows, unmapped=unmapped)
-    return passages, summarize(len(rows), passages, dict(rows), unmapped=unmapped)
+def inspect_pdf(data, *, runs=None):
+    rows, unmapped, gaps = [], set(), {}
+    passages = ingestion.extract(PDF, data, inspection=rows, unmapped=unmapped, gaps=gaps, runs=runs)
+    return passages, summarize(len(rows), passages, dict(rows), unmapped=unmapped, gaps=gaps)
 
 
 def _run(cmd, data=None):
@@ -111,7 +122,7 @@ def local_ocr(data, language):
         source = Path(tmp) / "document.pdf"
         source.write_bytes(data)
         unmapped = set()
-        for pg, raw in ingestion.pages(PDF, data, unmapped=unmapped):
+        for pg, raw in ingestion.pages(PDF, data, unmapped=unmapped, gaps={}):
             if _issue(raw, pg in unmapped):
                 value, score = _recognize(render,ocr,source,pg,language)
                 if pg in unmapped and not re.search("[一-鿿]", value):

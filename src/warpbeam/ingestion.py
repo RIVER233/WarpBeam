@@ -217,7 +217,7 @@ def _unmapped_gb1(font):
         return False
 
 
-def pages(media_type, payload, *, unmapped=None, geometry=None):
+def pages(media_type, payload, *, unmapped=None, geometry=None, gaps=None):
     if media_type in ("text/plain", "text/markdown"):
         try:
             yield None, payload.decode("utf-8-sig")
@@ -226,13 +226,15 @@ def pages(media_type, payload, *, unmapped=None, geometry=None):
         return
     try:
         from pypdf import PdfReader
+        from pypdf.errors import LimitReachedError
     except ImportError:
         raise SourceError("pdf_unavailable") from None
     try:
         reader = PdfReader(io.BytesIO(payload))
         if reader.is_encrypted:
             raise SourceError("encrypted_pdf")
-        if not len(reader.pages):
+        count = len(reader.pages)
+        if not count:
             raise SourceError("invalid_pdf")
 
         def observe(text, cm, tm, font, size):
@@ -241,14 +243,24 @@ def pages(media_type, payload, *, unmapped=None, geometry=None):
 
         visitor = observe if unmapped is not None else None
         for number, page in enumerate(reader.pages, 1):
-            if geometry is None:
-                yield number, page.extract_text(visitor_text=visitor) or ""
-            else:
-                from .parser_adapter import _pypdf_page_text
-                # The consumer finishes this physical page before advancing.
+            if geometry is not None:
                 geometry.clear()
-                text, geometry[number] = _pypdf_page_text(page, visitor)
-                yield number, text
+            try:
+                if geometry is None:
+                    text = page.extract_text(visitor_text=visitor) or ""
+                else:
+                    from .parser_adapter import _pypdf_page_text
+                    text, geometry[number] = _pypdf_page_text(page, visitor)
+            except LimitReachedError:
+                # Only owner inspection can represent partial coverage. Stop at
+                # the first limit, without trying another stream or raising it.
+                if gaps is None:
+                    raise
+                for pg in range(number, count + 1):
+                    gaps[pg] = "parse_limit" if pg == number else "not_extracted"
+                    yield pg, ""
+                return
+            yield number, text
     except SourceError:
         raise
     except Exception:
@@ -314,15 +326,27 @@ def _parts(text, kind="text"):
             start = next_start if next_start > start else end
 
 
-def extract(media_type, payload, *, inspection=None, unmapped=None):
+def extract(media_type, payload, *, inspection=None, unmapped=None, gaps=None, runs=None):
     passages = []
     size = 0
     finished = False
     geometry = {}
-    for page, raw in pages(media_type, payload, unmapped=unmapped, geometry=geometry):
+    remaining = 16_384
+    chars_left = 500_000
+    for page, raw in pages(media_type, payload, unmapped=unmapped, geometry=geometry, gaps=gaps):
         size += len(raw)
         if size > MAX_TEXT:
             raise SourceError("text_too_large")
+        if runs is not None and page in geometry:
+            # Bound both visitor objects and text held for an immediate reparse.
+            entries = geometry[page][2]
+            remaining -= 1 + len(entries)
+            chars_left -= sum(len(row[0]) for row in entries)
+            if remaining < 0 or chars_left < 0:
+                runs.clear()
+                runs = None
+            else:
+                runs[page] = geometry[page]
         if inspection is not None:
             inspection.append((page, raw))
             if finished or garbled(raw):
@@ -346,8 +370,8 @@ def extract(media_type, payload, *, inspection=None, unmapped=None):
                 bbox = page_size = None
                 if page in geometry:
                     from .parser_adapter import _locate_runs_bbox
-                    w, h, runs = geometry[page]
-                    bbox = _locate_runs_bbox(w, h, runs, text)
+                    w, h, page_runs = geometry[page]
+                    bbox = _locate_runs_bbox(w, h, page_runs, text)
                     page_size = (round(w, 1), round(h, 1))
                 passages.append(Passage(page, text, digest, bbox=bbox, page_size=page_size))
         if tail:
@@ -373,6 +397,7 @@ def extract(media_type, payload, *, inspection=None, unmapped=None):
 def extract_from_structured_blocks(
     blocks: list[dict],
     raw_pdf: bytes | None = None,
+    *, runs=None,
 ) -> list[Passage]:
     """Build structured Passages from MinerU / Docling / Mistral structured blocks preserving bbox & images."""
     from . import parser_adapter
@@ -424,7 +449,7 @@ def extract_from_structured_blocks(
         raise SourceError("no_searchable_text")
     # Fill missing bboxes via pypdf if any block lacked external bbox
     if raw_pdf and any(p.bbox is None for p in passages):
-        passages = parser_adapter.enrich_passages("application/pdf", raw_pdf, passages)
+        passages = parser_adapter.enrich_passages("application/pdf", raw_pdf, passages, runs=runs)
     return passages
 
 
