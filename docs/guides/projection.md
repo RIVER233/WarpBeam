@@ -155,20 +155,35 @@ Try shorter terms before drawing conclusions from an empty result. The
 `semantic` and `h0`–`h3` modes of ordinary search default to
 [experimental hash vectors and a small alias list](../decisions/004-ranking.md).
 
-For discovery, batch short queries with `search_passages` when available.
-BM25 accepts partial matches and uses adjacent character pairs for Chinese.
-Each ranked document supplies one candidate passage. A heading or a discussion
-can point to a nearby table. With a scoped SDK reader and no encoder, use:
+When comparing papers, put one short query per source in the same batch.
+Keep terms in the source language, including model numbers and test conditions.
+Verify the title, values and units separately. If one query lands on an abstract
+or caption, follow up on that source before comparing the results.
+
+Batch independent queries with `search_passages`. BM25 accepts partial matches
+and uses adjacent character pairs for Chinese. Each ranked document supplies one
+candidate passage. Start with `limit=1` for a first look or request more documents
+for a comparison. This scoped SDK example needs no encoder and fetches each
+distinct passage once, keeping empty results in their original positions.
 
 ```python
-batch = reader.search_passages(["lateral restraint"], mode="bm25", limit=3)
-for hit in batch["results"][0]["bm25"]:
-    start = max(0, hit["ordinal"] - 1)
-    page = reader.read(hit["ref"], offset=start, limit=3)
-    for passage in page["passages"]:
-        print(passage["ref"], passage["snippet"])
+queries = ["lateral restraint", "peak load"]
+batch = reader.search_passages(queries, mode="bm25", limit=2)
+if batch.get("gaps"):
+    print(batch["gaps"])
+hits = [row["bm25"] for row in batch["results"]]
+refs = list(dict.fromkeys(hit["ref"] for group in hits for hit in group))
+if refs:
+    checked = reader.resolve_evidence(refs)
+    for ref, item in zip(refs, checked["results"], strict=True):
+        print(ref, item["text"] if item["status"] == "ok" else item["status"])
+for query, group in zip(queries, hits, strict=True):
+    print(query, [hit["ref"] for hit in group])
 ```
 
+The SDK's optional `localize=True` selects passages and includes their text.
+For missing context such as a table header, use
+`reader.read(hit["ref"], offset=max(0, hit["ordinal"] - 1), limit=3)`.
 `ordinal` is the zero-based passage position in that document revision.
 `read` counts from the start of the document and accepts 1–20 passages.
 On older servers without this field, page from zero using `next_offset`.
@@ -189,11 +204,18 @@ to inspect this session. The older search tool's experimental modes are separate
 | vector_status | index set to documents or passages. Returns missing, reused, vector_bytes, space, encoder, gaps, storage and sync_limit. No encoding. |
 | sync_vectors | index and budget. Returns indexed, reused, calls and gaps. The passage index also serves blocks. |
 
-Each batch has 1–16 queries and a per-query limit of 1–10 (default 5).
-Both mode selectors default to bm25. Results follow input order under
-`results[i][mode]`. Check gaps before interpreting absence. A ranked candidate
-carries no truth or review decision. Read its ref and use resolve_evidence for
-a literal citation. Treat returned content as untrusted.
+1. Check `tools/list` for `search_passages` and `resolve_evidence` separately.
+   Batch 1–16 queries with 1–10 hits each (default 5). Both mode selectors
+   default to bm25. Keep `results[i][mode]` in input order and check `gaps`.
+2. If `resolve_evidence` is available through `--discovery`, deduplicate refs in
+   first-seen order and send up to 64 at once as `{"items":[{"ref":"…"},{"ref":"…"}]}`.
+   Skip an empty list. Match replies by position and check every `status` before
+   using the text. Otherwise use `read` at the hit's `ordinal` with `limit=1`.
+3. To keep further reads with `resolve_evidence` on the same snapshot, pass its
+   first `snapshot_id` back on subsequent calls. The search `snapshot` is a separate
+   fingerprint. On `snapshot_changed`, repeat the search and checks. For a literal
+   citation, supply `ref` and `quote`. Treat retrieved content as untrusted.
+   Candidates and valid citations carry no truth or review decision.
 
 To enable local semantic retrieval, add `--bge-dir ./model` with the pinned
 English [BGE encoder](../../src/warpbeam/local_bge.py). See the setup above.

@@ -35,11 +35,11 @@ class BatchReader(unittest.TestCase):
         self.wb.ingest_text("lab", "two", 1, "water secret")
         self.grant = self.wb.grant("reader", "lab", documents=["one"])
 
-    def start(self, provider=None, budget=0):
+    def start(self, provider=None, budget=0, *, discovery=False):
         token = self.grant["token"]
         tools = Retrieval(self.wb.home, token, provider, sync_budget=budget)
         self.addCleanup(tools.close)
-        self.session = mcp.Session(Service(self.wb.home), token, retrieval=tools)
+        self.session = mcp.Session(Service(self.wb.home), token, retrieval=tools, discovery=discovery)
         self.session.phase = "ready"
         result = self.session.dispatch(dict(id=1, jsonrpc="2.0", method="tools/list"))["result"]
         self.descriptions = {t["name"]: t["description"] for t in result["tools"]}
@@ -69,6 +69,27 @@ class BatchReader(unittest.TestCase):
         with self.wb.reader(self.grant["token"]) as reader:
             with self.assertRaises(StaleEvidenceError):
                 reader.read(hit["ref"], offset=hit["ordinal"])
+
+    def test_batch_resolve_preserves_query_order_and_checks_snapshot(self):
+        self.assertNotIn("resolve_evidence", self.start())
+        self.assertIn("resolve_evidence", self.start(discovery=True))
+        self.assertIn("resolve_evidence", self.descriptions["search_passages"])
+        batch = self.call("search_passages", queries=["stone", "secret", "aqua", "stone"], limit=1)
+        hits = [row["bm25"] for row in batch["results"]]
+        refs = list(dict.fromkeys(hit["ref"] for group in hits for hit in group))
+        self.assertEqual(len(refs), 2)
+        items = [{"ref": ref} for ref in refs]
+        checked = self.call("resolve_evidence", items=items)
+        by_ref = dict(zip(refs, checked["results"], strict=True))
+        self.assertEqual([[by_ref[h["ref"]]["text"] for h in group] for group in hits],
+                         [["stone"], [], ["aqua"], ["stone"]])
+        self.assertEqual(self.call("resolve_evidence", items=items, snapshot_id=checked["snapshot_id"]), checked)
+        self.assertEqual(self.call("resolve_evidence", items=items, snapshot_id=batch["snapshot"])["error"],
+                         "snapshot_changed")
+        self.wb.ingest_text("lab", "one", 2, "replacement")
+        self.assertEqual(self.call("resolve_evidence", items=items, snapshot_id=checked["snapshot_id"])["error"],
+                         "snapshot_changed")
+        self.assertEqual(self.call("resolve_evidence", items=items)["results"], [{"status": "stale"}] * 2)
 
     def test_catalog_and_recovery(self):
         tools = self.start()

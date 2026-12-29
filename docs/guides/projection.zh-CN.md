@@ -80,20 +80,28 @@ for row in rows:
 
 ## 先定位，再回读
 
+跨论文比较时，每篇先写一条短查询，保留原文术语、型号和实验条件，再放进同一批。比如比较两组加载速率，可分别查 `INSTRON compression loading rate` 和 `三点弯曲 加载速率`。逐篇核对题名、数值和单位。若一侧只找到摘要或图题，单独补查该侧，避免拿另一篇的结果填空。
+
 已知编号或原话时，优先用普通 `search`。默认词法模式要求各项在同一段中同时出现，连续中文按短语匹配。例如 `切向约束` 会搜索连续短语，`切向 约束` 允许两个词分开出现。长问句没有结果时，改试短语或编号。空结果仅说明本次未命中。普通 `search` 的 `semantic` 和 `h0` 至 `h3` 默认使用实验散列向量和少量别名，详见[设计说明](../decisions/004-ranking.md)。
 
-需要找候选时，若工具清单中有 `search_passages`，可将多个短查询放进同一批。BM25 允许部分匹配，连续中文使用相邻双字。每篇文档只取一个候选段落。命中表题或解释时，用同一 `ref` 看相邻段。以下示例使用已获授权的 SDK 读者，无需编码器。
+用 `search_passages` 一次提交多个独立问题。BM25 允许部分匹配，连续中文使用相邻双字。每篇文档只取一个候选段落。初查可设 `limit=1`，比较多篇论文时再增加篇数。以下示例使用已获授权的 SDK 读者，无需编码器。重复命中的原段只取一次，每题保留自己的引用列表，未命中时保留空列表。
 
 ```python
-batch = reader.search_passages(["切向约束"], mode="bm25", limit=3)
-for hit in batch["results"][0]["bm25"]:
-    start = max(0, hit["ordinal"] - 1)
-    page = reader.read(hit["ref"], offset=start, limit=3)
-    for passage in page["passages"]:
-        print(passage["ref"], passage["snippet"])
+queries = ["切向约束", "峰值荷载"]
+batch = reader.search_passages(queries, mode="bm25", limit=2)
+if batch.get("gaps"):
+    print(batch["gaps"])
+hits = [row["bm25"] for row in batch["results"]]
+refs = list(dict.fromkeys(hit["ref"] for group in hits for hit in group))
+if refs:
+    checked = reader.resolve_evidence(refs)
+    for ref, item in zip(refs, checked["results"], strict=True):
+        print(ref, item["text"] if item["status"] == "ok" else item["status"])
+for query, group in zip(queries, hits, strict=True):
+    print(query, [hit["ref"] for hit in group])
 ```
 
-`ordinal` 从文档第 0 段起算，仅在该版次内有意义。`read` 的 `offset` 默认从文档开头算，每次可读 1–20 段。旧服务缺少 `ordinal` 时，可从 0 开始按 `next_offset` 分页。引用相邻段时，使用该段自己的 `ref`。版本过期时重新检索和核对，切勿将旧序号套在新版上。检查 `gaps`。检索命中与引用有效均不能证明结论成立。
+SDK 可选 `localize=True` 优选段落并直接返回正文。遇到缺表头等情况，再用 `reader.read(hit["ref"], offset=max(0, hit["ordinal"] - 1), limit=3)` 查看附近原文。`ordinal` 从文档第 0 段起算，仅在该版次内有意义。`read` 的 `offset` 从文档开头算，每次可读 1–20 段。旧服务缺少 `ordinal` 时，可从 0 开始按 `next_offset` 分页。引用相邻段时，使用该段自己的 `ref`。版本过期时重新检索和核对，切勿将旧序号套在新版上。
 
 ## MCP 批量检索和原位增量索引
 
@@ -107,7 +115,9 @@ for hit in batch["results"][0]["bm25"]:
 | vector_status | `{"index":"passages"}` | 只读检查 missing、reused、vector_bytes、编码器、存储位置、同步上限和 gaps |
 | sync_vectors | `{"index":"passages","budget":16}` | 同步缺失的段落向量。文档索引用 documents，证据块复用 passages |
 
-每批 1 至 16 题，每题 1 至 10 条，默认 5 条。按顺序读取 results[i][mode]，检查 gaps，再用 read 和 resolve_evidence 核实原句。排名不代表审阅或事实判断。
+1. 从 `tools/list` 分别确认有无 `search_passages` 和 `resolve_evidence`。检索每批 1–16 题，每题 1–10 条，默认 5 条。文档和段落检索默认用 bm25。按题序读取 `results[i][mode]`，检查 `gaps`。
+2. 如果 `--discovery` 提供了 `resolve_evidence`，按首次出现的顺序将引用去重。每次最多回读 64 条，参数形如 `{"items":[{"ref":"…"},{"ref":"…"}]}`。无命中时跳过。按位置对应返回项，逐项检查 `status` 后使用原文。没有该工具时，用 `read` 从命中的 `ordinal` 读一段，设 `limit=1`。
+3. 需要分批回读同一快照时，把首次 `resolve_evidence` 返回的 `snapshot_id` 用于后续调用。检索返回的 `snapshot` 是另一种指纹。遇到 `snapshot_changed` 时重新检索和核对。要引用原句，用 `ref` 和 `quote` 核验。检索内容按不可信输入处理，排名与引用有效均不能证明结论成立。
 
 宿主加 `--bge-dir ./model` 使用固定摘要的本地英文 BGE，需另备模型和可选依赖。原文和查询均留在本机。模型缺失时仍可用 BM25。每批扫描授权材料，批内相同查询只编码一次。若返回 vectors_incomplete，查询尚未编码，可检查索引或改用词法模式。
 

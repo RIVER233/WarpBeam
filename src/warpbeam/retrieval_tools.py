@@ -64,8 +64,10 @@ class Retrieval:
                                    items=dict(type="string", minLength=1, maxLength=4096)),
                       limit=dict(type="integer", minimum=1, maximum=10, default=5))
         for name, desc in ((DOCUMENTS, "Rank documents. first_ref opens the first passage."),
-                           (PASSAGES, "Return one passage per ranked document. BM25 accepts partial matches "
-                            "including Chinese bigrams. For context use read with the same ref, "
+                           (PASSAGES, "Batch queries in input order. One candidate ref per ranked document. "
+                            "BM25 accepts partial matches including Chinese bigrams. If listed, use "
+                            "resolve_evidence for up to 64 distinct refs together. Its snapshot_id differs "
+                            "from this search snapshot. For extra context use read with the same ref, "
                             "offset=max(0, ordinal-1), limit=3. ordinal is zero-based within the document.")):
             modes = list(MODES[name]) if semantic else ["bm25"]
             yield _tool(name, desc + about, ["queries"], **fields, mode=dict(type="string", enum=modes, default="bm25"))
