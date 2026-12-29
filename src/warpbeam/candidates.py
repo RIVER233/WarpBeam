@@ -527,9 +527,11 @@ def _visible_buckets(db, domain, allowed):
             if not needed:
                 continue
             rows = _chunks(db, domain, doc_id, rev)
-            # An ASCII case-insensitive match requires the literal substring.
-            # Unicode case equivalences and word boundaries stay with re.search.
-            folded = [body.lower() if body.isascii() else None for _, _, body in rows]
+            # Python re.I also matches these four non-ASCII letters against
+            # [a-z]. Leave such passages to the regex, along with all word
+            # boundaries. Other mixed-language text can use the literal guard.
+            folded = [body.lower() if body.isascii() or not any(c in body for c in "İıſK") else None
+                      for _, _, body in rows]
             for term in needed:
                 pat = patterns[term]
                 literal = term.lower() if term.isascii() else None

@@ -100,6 +100,7 @@ class Session:
                     passage_index.INVESTIGATE_SCHEMA,
                     paper_tools.LIST_SCHEMA,
                     paper_tools.RESOURCE_SCHEMA,
+                    paper_tools.PAGE_SCHEMA,
                 ))
                 try:
                     from . import graph_view
@@ -141,7 +142,7 @@ class Session:
                     body,code = {"error":"storage_error"},3
             elif self.graph and name in (
                 *findings.TOOLS, graph_tools.TOOL, graph_tools.PREVIEW, candidates.TOOL, passage_index.INVESTIGATE_TOOL,
-                paper_tools.LIST_TOOL, paper_tools.RESOURCE_TOOL, paper_tools.PROPOSE_TOOL,
+                paper_tools.LIST_TOOL, paper_tools.RESOURCE_TOOL, paper_tools.PAGE_TOOL, paper_tools.PROPOSE_TOOL,
             ):
                 try:
                     if name in findings.TOOLS:
@@ -156,6 +157,8 @@ class Session:
                         body = paper_tools.list_documents(self.service.store.home, self.token, args)
                     elif name == paper_tools.RESOURCE_TOOL:
                         body = paper_tools.get_resource(self.service.store.home, self.token, args)
+                    elif name == paper_tools.PAGE_TOOL:
+                        body = paper_tools.read_page(self.service.store.home, self.token, args)
                     elif name == paper_tools.PROPOSE_TOOL:
                         body = paper_tools.propose_finding(self.service.store.home, self.token, args)
                     else:

@@ -108,7 +108,7 @@ warpbeam --home "$HOME/warpbeam-data" agent setup codex --role reader --codex-co
 
 ## From a proposed link to a checked citation
 
-1. Ask a reader to use `expand_search` and `investigate_evidence` to locate passages. Use `resolve` to see the original text.
+1. Check `tools/list`. Locate a passage with `search` and verify it with `resolve`. If evidence is missing, [choose a follow-up tool](guides/projection.md#choosing-a-tool) and check the original text at both ends of each link.
 2. To submit quoted findings, create a separate profile with `agent setup analyst --suggest`. Its `propose_finding` calls queue a draft.
 3. Only a trusted reviewer should get `agent setup curator --role reviewer`. This role has no import, backup or restoration tools. Inspect `library_findings`, check both sources and confirm the ID and decision before calling `library_review`. Old profiles gain no approval rights.
 4. Ask the reader to redraw the graph. After revisions, use `audit_evidence` for citations, `audit_report` for affected claims and `compare_edition` for a pinned edition.

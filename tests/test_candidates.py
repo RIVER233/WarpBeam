@@ -20,14 +20,15 @@ class CandidateDiscoveryTest(unittest.TestCase):
 
     def test_definition_prefilter_preserves_regex_semantics(self):
         live = {doc: (1, "a" * 64) for doc in ("source", "mentions")}
-        signals = [("source", "ref", "definition", "def:token", "token", "token", "")]
-        for body, expected in [("subtoken", False), ("tokens", True), ("ToKeN", True),
-                               ("toKen", True), ("文token", False), ("absent", False)]:
+        signals = [("source", "ref", "definition", "def:risk", "risk", "risk", "")]
+        for body, expected in [("subrisk", False), ("risks", True), ("RiSk", True),
+                               ("riSKs", True), ("rİsks", True), ("rısks", True), ("riſks", True),
+                               ("文risk", False), ("论文 (Risks)", True), ("absent", False)]:
             with self.subTest(body=body), patch.object(
                 candidates, "_load_visible_signals", return_value=(live, signals)
             ), patch.object(candidates, "_chunks", return_value=[(0, "c1", body)]):
                 _, buckets, _ = candidates._visible_buckets(None, "net", None)
-                self.assertEqual("mentions" in buckets["definition", "def:token"], expected)
+                self.assertEqual("mentions" in buckets["definition", "def:risk"], expected)
 
     def test_citations_definitions_homonym_and_scope_isolation(self):
         self.wb.ingest_text(

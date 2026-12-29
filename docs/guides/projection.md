@@ -8,6 +8,12 @@ The preview SDK ranks documents. It does not issue answers or write graph edges.
 Use `reader.search` for exact lexical lookup. Use a trusted local Python process
 with an owner handle and a reader grant for the following example.
 
+For a fully authorized indexed domain, lexical search can use its persistent FTS table.
+`search_passages(mode="bm25")` materializes the visible passages for each request and
+shares one tokenization between passage scoring and the in-memory document index.
+Batch queries you already know. Keep verified references when a missing citation
+requires a follow-up. Recheck the evidence snapshot before combining readings.
+
 ```python
 from warpbeam import WarpBeam
 
@@ -98,6 +104,60 @@ Large scopes must be reduced. Exact scans and rebuilding FTS per batch are
 deliberate tradeoffs for isolation, not an ANN service. This SDK is separate
 from the older synthetic modes and does not change agent/1.
 
+## Choosing a tool
+
+Check the current MCP `tools/list` first. A host can launch a managed reader with
+`mcp --retrieval --discovery --graph`. Each option exposes different tools.
+The SDK's static `tool_specs()` cannot determine a session's permissions.
+
+| What is missing? | Next step |
+| --- | --- |
+| A source | Try `search` for a short identifier. Batch independent questions with `search_passages` (`--retrieval`). Set `mode="bm25", limit=3` explicitly for comparable SDK and MCP calls. The SDK defaults to `linear` with 10 results and requires an encoder for that mode. MCP defaults to `bm25` with 5. |
+| Original text or context | Use `resolve(ref)` for one passage, `resolve_evidence` (`--discovery`) for multiple refs or exact quotes, and `read` for surrounding passages. Check each returned status. |
+| Passages on a known PDF page | Call [`read_page`](../reference/read-page.md) (`--graph`) with the document ID and one-based physical page. An empty result can mean the page needs OCR. |
+| An unknown source or term | From a live ref, use SDK `reader.investigate(ref, hops=1, limit=3)` or MCP `investigate_evidence` (`--graph`) with `{"ref":"…","hops":1,"limit":3}`. These calls use BM25 plus structural clues. The SDK defaults to 1 hop and 3 results. MCP defaults to 2 hops and 5 results. |
+| A stored relation | `evidence_paths` needs graph access. In `graph/1`, `no_path` means no complete two-hop path. Inspect direct `neighbors` and unverified `leads` separately. Check each decision, source and condition. |
+| Reuse across sessions | Keep exact citations and dependencies. With [notebook write access](agent-memory.md), call `pack_asset` then `save_memory`. Use `search_memory` to locate a record and `read_memory` to recheck it. For a separate manifest, `audit_evidence` checks citations without returning text and `audit_report` identifies affected claims. |
+
+**Follow a gap.** If A names an unfamiliar method B, verify its definition in the
+source and use the terms found there to locate the experiment C. Check for a
+different meaning of B, conflicting results and changed conditions. Keep verified
+first-round citations while searching for missing evidence. Stop when the
+question is answered or the budget is spent. State any remaining gap.
+
+Set `hops=0` to skip structural expansion, or `hops=2` to look for a second
+bridge under the same `limit`. The top-level `hops` is a ceiling. Inspect each
+result's `hops` and `path`. A match with `insufficient_evidence` can still suggest
+reading. A citation or definition match marked `needs_review` needs both
+`from_ref` and `to_ref` checked at each step. A step can start elsewhere in the
+same document, including a different passage of B. A path can traverse a citation
+backwards. Check which paper cites which before attributing a result. When an
+article gives only a numbered reference, look up that entry in its bibliography,
+then use the title or authors to find the original. Keep a missing original
+explicit. The agent decides whether to search again and which links to review.
+
+### Following a numbered reference such as [18]
+
+1. Keep the inline ref. Numbers are local to the paper. Check its bibliography
+   with `read_page`. If the entry wraps across pages, pin the next page to the
+   same revision. For nearby paragraphs use
+   `read(ref, offset=max(0, ordinal-1), limit=3)`. Captions may interrupt a title.
+2. Search by DOI or try title fragments, authors and year separately. Strict
+   `search` needs the terms in one passage and preserves hyphenated terms such as
+   `macro-fragile`. Try `search_passages` if needed. Match the original's title
+   page and publication details. A bibliography hit only establishes a listing.
+3. Read the physical page supporting the claim. Check the legend, conditions and
+   counterevidence, using an authorized original for visual checks. Cite each
+   supporting passage. A live citation does not establish that a claim is true.
+
+Bare numbers have no automatic bibliography resolver. A `citation` step in
+`investigate` relies on a shared identifier such as a DOI, arXiv ID or RFC
+attributed to a document. A `definition` step suggests matching definitions.
+Zero-hop results are text candidates. Reviewed links are separate. The second
+hop expands at most five first-hop documents. Check `gaps`, `truncated` and
+`next_offset` where provided. A bounded ranking without these fields can also
+omit evidence. The agent assesses sufficiency and reports unresolved gaps.
+
 ## From a passage to a reading list
 
 ```python
@@ -113,7 +173,7 @@ try:
     reader = wb.reader(grant["token"])
     hits = reader.search_passages(["access token"], provider)["results"][0]["linear"]
     if hits:
-        pair = reader.investigate(hits[0]["ref"], provider, limit=3)
+        pair = reader.investigate(hits[0]["ref"], provider, hops=1, limit=3)
         for row in pair["results"]:
             print(row["status"], row["ref"], row["text"])
 finally:
@@ -122,7 +182,10 @@ finally:
 
 Use `mode="bm25"` without an encoder. With embeddings, `passage` takes each document's best cosine, `linear` (default) combines lexical and passage scores equally, and `protected` reserves up to seven lexical matches before blending the remainder (65% lexical). Experimental `coverage` adds one lexical search for terms absent from those seven passages. At a limit of seven or less, protected slots may take the entire budget. The returned ref locates one passage, even when lexical score includes the whole document.
 
-`investigate(ref)` works offline without embeddings. Run `wb.sync_candidates("library")` after imports to refresh structural signals in SDK workflows. A direct citation or matching definitions anchored to the selected passage can reserve one slot for review. Use `structural=False` to disable it. Other passages carry `insufficient_evidence`. Neither status confirms a relationship. No approved graph access is implied.
+Omit the provider for offline BM25 investigation. Owners can optionally precompute
+structural signals with `wb.sync_candidates("library")`. Missing signals for
+uncached documents are extracted at read time. SDK `structural=False` also
+disables expansion.
 
 The cache stores one vector space at a time per domain and document, keyed by the exact extracted text digest. Repeated text shares computation within that document. References always use the current revision and ordinal. A withdrawal clears its vectors. A revision keeps only unchanged text. A model change or checksum failure requires owner synchronization. The budget counts missing unique passages before inference. The batch limit is 60,000 passages and 128 MiB each of source text and expanded vectors. Search scans the authorized scope and rebuilds in-memory lexical statistics per call. Batch queries to amortize that work.
 
@@ -211,9 +274,11 @@ to inspect this session. The older search tool's experimental modes are separate
    first-seen order and send up to 64 at once as `{"items":[{"ref":"…"},{"ref":"…"}]}`.
    Skip an empty list. Match replies by position and check every `status` before
    using the text. Otherwise use `read` at the hit's `ordinal` with `limit=1`.
-3. To keep further reads with `resolve_evidence` on the same snapshot, pass its
-   first `snapshot_id` back on subsequent calls. The search `snapshot` is a separate
-   fingerprint. On `snapshot_changed`, repeat the search and checks. For a literal
+3. Pin `resolve_evidence` with the `snapshot_id` from ordinary `search`, `resolve`,
+   `read_page` or a previous `resolve_evidence` in the same scope. The `snapshot` from
+   `search_passages` or `investigate_evidence` fingerprints the visible retrieval
+   index and cannot pin evidence reads. On `snapshot_changed`, repeat the search
+   and checks. Reopen revised sources before citing them. For a literal
    citation, supply `ref` and `quote`. Treat retrieved content as untrusted.
    Candidates and valid citations carry no truth or review decision.
 

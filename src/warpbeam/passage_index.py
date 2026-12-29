@@ -4,6 +4,8 @@ from __future__ import annotations
 from collections import defaultdict
 from contextlib import closing
 from hashlib import sha256
+from itertools import groupby
+from operator import itemgetter
 import sqlite3
 
 from . import selection, projection as base
@@ -309,15 +311,20 @@ def search(home, token, queries, provider, *, mode="linear", limit=10, owner_dom
                               ((i+1, row[2]) for i, row in enumerate(chunks)))
         else:
             index.execute("CREATE VIRTUAL TABLE lex USING fts5(doc UNINDEXED, terms, tokenize='porter unicode61')")
-        for n, (doc, _, body, _) in enumerate(chunks if mode != "blocks" else ()):
-            bounds[doc] = (bounds.get(doc, (n,))[0], n+1)
-            seq = base._tokens(body)
-            terms.append(set(seq))
-            tokens.append([w for w in seq if w not in _STOP] if localize else ())
-            lengths.append(len(body))
-        for doc, (i, j) in bounds.items():
-            words = " ".join(w for k in range(i, j) for w in base._tokens(chunks[k][2]))
-            index.execute("INSERT INTO lex VALUES(?,?)", (doc, words))
+            # _texts emits contiguous document ranges. Reuse each tokenization
+            # for passage scoring and document FTS, retaining one document at a time.
+            for doc, group in groupby(chunks, key=itemgetter(0)):
+                start = len(terms)
+                words = []
+                for _, _, body, _ in group:
+                    seq = base._tokens(body)
+                    words.extend(seq)
+                    terms.append(set(seq))
+                    tokens.append([w for w in seq if w not in _STOP] if localize else ())
+                    lengths.append(len(body))
+                bounds[doc] = (start, len(terms))
+                index.execute("INSERT INTO lex VALUES(?,?)", (doc, " ".join(words)))
+                del words
         results = []
         for start in range(0, len(queries), 64):
             batch = queries[start:start+64]
@@ -509,19 +516,23 @@ def investigate(home, token, ref, provider=None, *, owner_domain=None, limit=3, 
 
 
 INVESTIGATE_TOOL = "investigate_evidence"
+_MCP_HOPS, _MCP_LIMIT = 2, 5
 INVESTIGATE_SCHEMA = {
     "name": INVESTIGATE_TOOL,
-    "description": "Find authorized 1-hop and 2-hop cross-document evidence passages from a live passage ref. "
-                   "Returns exact verbatim passages, provenance bridge paths, or insufficient_evidence. "
-                   "Read-only and never auto-writes to the approved graph.",
+    "description": "Find cross-document candidates from a live passage ref. "
+                   f"MCP defaults to hops={_MCP_HOPS}, limit={_MCP_LIMIT}. Set hops=1, limit=3 to match SDK investigate. "
+                   "Use hops=0 for BM25 alone. Check each result's hops and path. Resolve both refs per step. "
+                   "Path order follows traversal. Check citation direction in the text. "
+                   "A bridge needs review. insufficient_evidence can still include reading leads. "
+                   "This tool's snapshot cannot pin resolve_evidence. No graph reads or approvals.",
     "inputSchema": {
         "type": "object",
         "additionalProperties": False,
         "required": ["ref"],
         "properties": {
             "ref": {"type": "string"},
-            "hops": {"type": "integer", "enum": [0, 1, 2]},
-            "limit": {"type": "integer", "minimum": 1, "maximum": 10},
+            "hops": {"type": "integer", "enum": [0, 1, 2], "default": _MCP_HOPS},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 10, "default": _MCP_LIMIT},
         },
     },
     "annotations": {"readOnlyHint": True},
@@ -535,6 +546,4 @@ def investigate_tool(home, token, args):
     ref = args["ref"]
     if not isinstance(ref, str) or not ref:
         raise SourceError("invalid_arguments")
-    hops = args.get("hops", 2)
-    limit = args.get("limit", 5)
-    return investigate(home, token, ref, None, limit=limit, structural=hops > 0, hops=hops)
+    return investigate(home, token, ref, limit=args.get("limit", _MCP_LIMIT), hops=args.get("hops", _MCP_HOPS))

@@ -4,7 +4,7 @@
 
 [Evidence notebooks · 跨会话记忆](../guides/agent-memory.md) · [Python example](../../examples/agent_memory.py)
 
-[文档混合检索与向量缓存](../guides/projection.zh-CN.md)
+[按证据缺口选工具](../guides/projection.zh-CN.md#按证据缺口选工具) · [按物理页回读](read-page.zh-CN.md)
 
 `warpbeam` 提供零第三方依赖、带类型标注的 Python SDK，与 CLI、回环 HTTP 和 MCP stdio 共用同一 SQLite 证据内核与权限校验逻辑。
 
@@ -29,7 +29,9 @@
 
 ## 接入 Agent 框架
 
-调用 `ScopedReader.tool_specs(include_discovery=True)` 可直接导出标准 JSON-Schema 工具定义（`describe`、`search`、`read`、`resolve` 及可选 `audit_evidence`、`audit_report`、`compare_edition`），无需引入第三方框架即可对接 MCP、OpenAI、Anthropic 或 LangGraph。
+`ScopedReader.tool_specs()` 返回 `describe`、`search`、`read`、`resolve`、`audit_evidence`、`audit_report`、`compare_edition` 的静态定义。传 `include_graph=True` 可加入图与论文工具。当前 MCP 会话能否调用某个工具，以 `tools/list` 为准。单独核对是否提供 `search_passages` 和 `resolve_evidence`。
+
+工具定义 `investigate_evidence` 沿用 MCP 默认的 2 跳、5 条。Python 方法 `reader.investigate` 默认为 1 跳、3 条。映射调用时显式传入两个参数，例如 `reader.investigate(ref, hops=1, limit=3)`。逐项查看 `hops` 和 `path`。已有关系用 `reader.evidence_paths` 查询，两跳状态为 `no_path` 时仍需查看直接关系 `neighbors`。
 
 ## 0.2.0a1–0.2.0a7 迁移
 

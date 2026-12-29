@@ -110,7 +110,7 @@ warpbeam --home "$HOME/warpbeam-data" agent setup codex --role reader --codex-co
 
 ## 从候选关系到可复查的引文
 
-1. 让只读 Agent 用 `expand_search`、`investigate_evidence` 找原段，再用 `resolve` 核对。
+1. 先看 `tools/list`。让只读 Agent 用 `search` 定位、`resolve` 回读。证据不足时[按缺口选工具](guides/projection.zh-CN.md#按证据缺口选工具)补查，逐步核对关系两端的原文。
 2. 给需要提交发现的 Agent 单独执行 `agent setup analyst --suggest`。它可通过 `propose_finding` 提交带原句的候选关系。
 3. 仅为可信复核方执行 `agent setup curator --role reviewer`。该角色不能导入、备份或恢复资料。先用 `library_findings` 查待审项，核实两端原文，明确确认编号与决定后再调用 `library_review`。旧授权不会自动获得审批权。
 4. 让读者重新画图。资料改版后，用 `audit_evidence` 检查引文，`audit_report` 找出受影响的结论，`compare_edition` 对比已固定的版次。

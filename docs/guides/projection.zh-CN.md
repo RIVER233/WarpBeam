@@ -9,6 +9,11 @@
 需要语义检索时，由所有者先调用 `wb.sync_vectors(domain, provider, budget=500)`。
 预算以本次需要编码的文档数计。超出时不会调用模型。
 资料改版后重新同步，未变文档直接复用。编码器由宿主显式提供。
+
+整域授权下的严格检索可复用已建立的域内全文索引。
+`search_passages(mode="bm25")` 每次请求重新收集可见段落，段落打分与本批文档索引共用一次分词。
+先合批查询已知条件。遇到缺失的引文再补检，保留已核实的首轮引用，合并前复查证据快照。
+
 示例 BGE 面向英文。内核不会自行联网或安装模型。
 
 - `reader.search_documents([question], provider)` 默认等权线性融合。支持
@@ -29,6 +34,33 @@
   `vectors_incomplete`，可要求所有者重建，或显式切换 BM25。
   新接口在 Python SDK 提供，旧 CLI 实验向量和 agent/1 默认行为不变。
 
+## 按证据缺口选工具
+
+先看当前 MCP 会话的 `tools/list`。宿主可用 `mcp --retrieval --discovery --graph` 启动托管资料库的读者，各选项开放不同的工具。SDK 的 `tool_specs()` 只列静态定义，无法确认当前权限。
+
+| 缺什么 | 下一步 |
+| --- | --- |
+| 出处 | 用 `search` 查短语或编号。多条独立问题用 `search_passages`（`--retrieval`）合批。两端可显式指定 `mode="bm25", limit=3`。SDK 默认 `linear`、10 条，需提供编码器。MCP 默认 `bm25`、5 条 |
+| 原文或上下文 | 单段用 `resolve(ref)`，多条引用或逐字引文用 `resolve_evidence`（`--discovery`），相邻段用 `read`。逐项检查返回状态 |
+| 已知 PDF 页上的段落 | 用 [`read_page`](../reference/read-page.zh-CN.md)（`--graph`）传文档编号和从 1 开始的物理页码。空结果可能表示该页尚待识别 |
+| 未知来源或术语 | 从当前有效的引用出发，SDK 用 `reader.investigate(ref, hops=1, limit=3)`，MCP 用 `investigate_evidence`（`--graph`）传 `{"ref":"…","hops":1,"limit":3}`。两者都用 BM25 加结构线索。SDK 默认 1 跳、3 条，MCP 默认 2 跳、5 条 |
+| 已有关系 | `evidence_paths` 需要图权限。`graph/1` 的 `no_path` 表示未找到完整两跳路径。仍需分别检查直接关系 `neighbors` 和待核线索 `leads`，核对审批状态、出处和条件 |
+| 跨会话复用 | 保留精确引文和依赖。有[笔记本写权限](agent-memory.md)时用 `pack_asset` 封装，再用 `save_memory` 保存。用 `search_memory` 定位、`read_memory` 复查。另存的引文清单可用 `audit_evidence` 核验有效性而无需重读正文，用 `audit_report` 找出受影响的结论 |
+
+**只追查仍缺的证据。** 例如论文 A 提到一个陌生方法 B，先从原文核实 B 的定义，再用新发现的术语定位实验 C。核对 B 是否同名异义，检查反证和适用条件。补检时保留首轮已核实的引文。证据足够或预算用完时停止，明确说明仍缺的依据。
+
+设 `hops=0` 可关闭结构扩展，`hops=2` 可在相同 `limit` 内追查第二跳。顶层 `hops` 仅表示上限，逐项检查 `hops` 和 `path`。标为 `insufficient_evidence` 的结果仍可能有阅读价值。直接引用或定义匹配产生的 `needs_review` 线索，需逐步回读 `from_ref` 和 `to_ref`。每步可从同一文档的其他段落出发，进入 B 和离开 B 时的段落也可能不同。Agent 自行判断是否补检，工具不推断真伪或批准关系。
+
+路径按查找方向排列，可能逆着引用关系。归因前请核对谁引用了谁。只有编号时，先查该文的参考文献表，再按题名或作者查原件。同姓或同一编号不足以确认身份。找不到原件时，保留已核实的引用并指明缺口。
+
+### 追查正文中的 [18]
+
+1. 保存正文的 `ref`。编号只在本篇内有意义。用 `read_page` 查本篇书目，跨页时用同一版本的引用读下一页。邻近段可用 `read(ref, offset=max(0, ordinal-1), limit=3)` 查看。排版或图注可能隔开题名的两部分。
+2. 按 DOI，或题名片段、作者、年份分别检索。严格 `search` 要求词项同段命中，保留连字符（如 `macro-fragile`）。没有命中时可用 `search_passages` 补查。核对原作题页的作者、题名与出版信息。其他论文的书目只能证明其列过该条目。
+3. 回到原作支持结论的物理页，核对图例、条件和相反证据，分别引用实际使用的段落。需要查原图时用有权限的原件。引文有效只代表可回读，不能证明解释正确。
+
+单独的编号不会触发自动书目解析。`investigate` 的 `citation` 依赖可识别的标识（如 DOI、arXiv 或 RFC）与文档自身标识相连。`definition` 表示定义匹配，零跳表示文本候选。它们与已审核关系分开。结果有数量上限，第二跳至多扩展前五个一跳文档。检查返回的 `gaps`、`truncated` 和 `next_offset`（如有）。未返回这些字段的排序列表也不能证明搜索穷尽。Agent 判断证据是否充分，预算用尽时说明未核实的部分。
+
 ## 从原段到跨文档联读
 
 ```python
@@ -44,7 +76,7 @@ try:
     reader = wb.reader(grant["token"])
     hits = reader.search_passages(["access token"], provider)["results"][0]["linear"]
     if hits:
-        pair = reader.investigate(hits[0]["ref"], provider, limit=3)
+        pair = reader.investigate(hits[0]["ref"], provider, hops=1, limit=3)
         for row in pair["results"]:
             print(row["status"], row["ref"], row["text"])
 finally:
@@ -53,7 +85,7 @@ finally:
 
 无模型时指定 `mode="bm25"`。有向量时，`passage` 按每篇最高的段落余弦排序，默认 `linear` 与全文 BM25 等权融合。`protected` 保留最多七个词法命中，其余位置按词法 65%、语义 35% 融合。实验选项 `coverage` 追加一次未覆盖词项补检。预算不超过七篇时，保留位可能占满全部名额。返回的 ref 只定位一段，全文得分可能还涉及其他段落。
 
-`investigate(ref)` 无需模型。SDK 导入后用 `wb.sync_candidates("library")` 更新结构线索。选中段有直接引用或定义匹配时，可保留一个待核位置。用 `structural=False` 关闭。仅靠检索命中显示 `insufficient_evidence`。联读不读取已审图，也不会自动确认关系。
+省略编码器时，`investigate(ref)` 使用离线 BM25。所有者可选用 `wb.sync_candidates("library")` 预建结构线索，未缓存的文档会在读取时提取。SDK 也可用 `structural=False` 关闭结构扩展。
 
 同域同文档内，按抽取原段的精确摘要复用计算，引用仍绑定当前版本与段序。撤回清除该文向量，改版只保留未变段。每篇同时保留一个向量空间。模型变化或校验失败后需要所有者重新同步。预算按缺失的唯一段落数在编码前核算。上限 60,000 段，原文和展开的向量各不超过 128 MiB。每次检索扫描可见范围并重建内存词法统计，多条查询可合并提交。
 
@@ -117,7 +149,7 @@ SDK 可选 `localize=True` 优选段落并直接返回正文。遇到缺表头�
 
 1. 从 `tools/list` 分别确认有无 `search_passages` 和 `resolve_evidence`。检索每批 1–16 题，每题 1–10 条，默认 5 条。文档和段落检索默认用 bm25。按题序读取 `results[i][mode]`，检查 `gaps`。
 2. 如果 `--discovery` 提供了 `resolve_evidence`，按首次出现的顺序将引用去重。每次最多回读 64 条，参数形如 `{"items":[{"ref":"…"},{"ref":"…"}]}`。无命中时跳过。按位置对应返回项，逐项检查 `status` 后使用原文。没有该工具时，用 `read` 从命中的 `ordinal` 读一段，设 `limit=1`。
-3. 需要分批回读同一快照时，把首次 `resolve_evidence` 返回的 `snapshot_id` 用于后续调用。检索返回的 `snapshot` 是另一种指纹。遇到 `snapshot_changed` 时重新检索和核对。要引用原句，用 `ref` 和 `quote` 核验。检索内容按不可信输入处理，排名与引用有效均不能证明结论成立。
+3. `resolve_evidence` 可使用同一可见范围内普通 `search`、`resolve`、`read_page` 或上次 `resolve_evidence` 返回的 `snapshot_id` 固定快照。`search_passages` 和 `investigate_evidence` 的 `snapshot` 是可见检索索引的指纹，不能用来固定证据回读。遇到 `snapshot_changed` 时重新检索和核对，改版后先读新原文再引用。要引用原句，用 `ref` 和 `quote` 核验。检索内容按不可信输入处理，排名与引用有效均不能证明结论成立。
 
 宿主加 `--bge-dir ./model` 使用固定摘要的本地英文 BGE，需另备模型和可选依赖。原文和查询均留在本机。模型缺失时仍可用 BM25。每批扫描授权材料，批内相同查询只编码一次。若返回 vectors_incomplete，查询尚未编码，可检查索引或改用词法模式。
 

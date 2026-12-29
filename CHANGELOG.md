@@ -4,6 +4,9 @@
 
 Local release candidate. The public installation example still targets 0.2.0.
 
+- Read indexed passages on a physical PDF page with the SDK or the optional managed MCP `read_page` tool. Keep a live reference when continuing a page.
+- Collect PDF text and positions in one pass per page. Reuse passage tokens when building each authorized BM25 batch. Preview and confirmation still validate the attachment independently.
+- Document the existing investigation defaults and evidence snapshot rules. Reject malformed hop counts without ending the MCP session.
 - Pair local reader hosts, grant short-lived document handoffs and manage the optional per-user broker from the desktop panel. Login startup requires an explicit choice.
 - Export PDFs locally with the optional PaddleOCR-VL integration. GPU acceleration uses a separately prepared Linux runtime. The core text install still has no third-party runtime dependencies.
 - Record notebook withdrawals transactionally. The optional management companion 0.8.0 pins core 0.3.0 and checks independent notebook decisions during managed recovery. Native Vault snapshots retain capture-time semantics.

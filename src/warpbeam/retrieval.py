@@ -115,12 +115,15 @@ def _range(db, key, revision):
 
 
 def _complete(db, key, revision, digest, bounds):
-    # A hint must cover every passage of this revision before narrowing a
-    # delete. Missing or partial ranges use the old scan.
-    if not bounds or not 1 <= bounds[1] - bounds[0] + 1 <= MAX_CHUNKS:
-        return False
-    rows = db.execute("""SELECT chunk_id FROM passages WHERE rowid BETWEEN ? AND ?
-        AND domain=? AND doc_id=? AND revision=? ORDER BY rowid""", (*bounds, *key, revision))
+    """Check ordered projection coverage, with or without a contiguous row hint."""
+    if bounds:
+        if not 1 <= bounds[1] - bounds[0] + 1 <= MAX_CHUNKS:
+            return False
+        rows = db.execute("""SELECT chunk_id FROM passages WHERE rowid BETWEEN ? AND ?
+            AND domain=? AND doc_id=? AND revision=? ORDER BY rowid""", (*bounds, *key, revision))
+    else:
+        rows = db.execute("""SELECT chunk_id FROM passages WHERE domain=? AND doc_id=?
+            AND revision=? ORDER BY ordinal""", (*key, revision))
     return hashlib.sha256("".join(r[0] for r in rows).encode()).hexdigest() == digest
 
 
@@ -496,3 +499,32 @@ def read(db, value, domain, offset, limit):
             "snapshot_id": anchor["snapshot_id"], "offset": offset,
             "next_offset": offset + limit if len(hits) > limit else None,
             "passages": hits[:limit]}
+
+
+def page_hits(db, domain, doc_id, revision, page, offset, limit):
+    """Select one physical page of the visible revision, in document order."""
+    if not initialized(db):
+        return []
+    key = domain, doc_id, revision
+    row = db.execute("SELECT digest FROM indexed WHERE domain=? AND doc_id=? AND revision=?", key).fetchone()
+    if not row or row[0] == projection_digest(()):
+        return []
+    # FTS5 has no index on page. Narrow to a verified contiguous document
+    # range when available. Legacy or incomplete hints must not hide hits.
+    bounds = _range(db, key[:2], revision) or ()
+    if not _complete(db, key[:2], revision, row[0], bounds):
+        if not bounds or not _complete(db, key[:2], revision, row[0], ()):
+            raise SourceError("index_mismatch")
+        bounds = ()
+    sql = """SELECT h.event,p.chunk_id,p.page,p.body,p.ordinal,NULL
+        FROM passages p JOIN heads h ON p.domain=h.source_id
+            AND p.doc_id=h.doc_id AND p.revision=h.revision
+        WHERE p.domain=? AND p.doc_id=? AND p.revision=? AND h.payload IS NOT NULL
+            AND p.page=? AND p.ordinal>=?"""
+    if bounds:
+        sql += " AND p.rowid BETWEEN ? AND ?"
+    rows = db.execute(sql + " ORDER BY p.ordinal LIMIT ?", (*key, page, offset, *bounds, limit)).fetchall()
+    hits = checked_hits(rows)
+    for hit, row in zip(hits, rows, strict=True):
+        hit["ordinal"] = row[4]
+    return hits

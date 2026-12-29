@@ -4,7 +4,7 @@
 
 [Evidence notebooks · 跨会话记忆](../guides/agent-memory.md) · [Python example](../../examples/agent_memory.py)
 
-[Hybrid retrieval and vector storage](../guides/projection.md)
+[Choosing a tool](../guides/projection.md#choosing-a-tool) · [Read a physical page](read-page.md)
 
 The `warpbeam` package exposes a typed, zero-dependency Python SDK backed by the same SQLite evidence core and permission checks as the CLI, loopback HTTP server and MCP stdio transport.
 
@@ -71,7 +71,17 @@ Run the full self-contained example with `python3 examples/sdk_quickstart.py`.
 
 ## Agent framework tool wiring
 
-`ScopedReader.tool_specs(include_discovery=True)` returns standard JSON-Schema tool definitions (`describe`, `search`, `read`, `resolve`, plus optional `audit_evidence`, `audit_report`, `compare_edition`) with zero external dependencies, ready to wire into OpenAI, Anthropic, LangGraph or MCP clients.
+`ScopedReader.tool_specs()` returns static schemas for `describe`, `search`, `read`,
+`resolve`, `audit_evidence`, `audit_report` and `compare_edition`. Add
+`include_graph=True` for graph and paper tools. Always check MCP `tools/list`
+for the active session, including optional `search_passages` and `resolve_evidence`.
+
+The tool schema for `investigate_evidence` uses MCP defaults of two hops and five
+results. The Python method `reader.investigate` defaults to one hop and three
+results. When mapping the tool to Python, pass both arguments explicitly, for
+example `reader.investigate(ref, hops=1, limit=3)`. Each result has its own
+`hops` and `path`. Use `reader.evidence_paths` to inspect stored links, including
+direct `neighbors` when the two-hop status is `no_path`.
 
 ## 0.2.0a1–0.2.0a7 migration
 

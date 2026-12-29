@@ -159,7 +159,10 @@ class ScopedReader:
 
     def resolve_evidence(self, items: Sequence[str | Mapping[str, Any]], *,
                          snapshot_id: str | None = None) -> dict[str, Any]:
-        """Read exact ordered spans. An optional visible snapshot pin gates the whole batch."""
+        """Read ordered spans. Pin with snapshot_id from search, resolve or a previous evidence batch.
+
+        The snapshot returned by search_passages or investigate is a separate retrieval fingerprint.
+        """
         args: dict[str, Any] = {"items": _normalize_items(items)}
         if snapshot_id is not None:
             args["snapshot_id"] = snapshot_id
@@ -244,7 +247,10 @@ class ScopedReader:
 
     def evidence_paths(self, start: str | None = None, *, goal: str | None = None, limit: int = 5,
                        ref: str | None = None, canvas: bool = False) -> dict[str, Any]:
-        """Return graph/1 or canvas/2 node/link data. A canvas can start at a passage ref."""
+        """Trace stored links. graph/1 can return direct neighbors and leads even on no_path.
+
+        A canvas/2 projection can also start at a passage ref.
+        """
         from . import graph_tools
         args = {"limit": limit, "canvas": canvas}
         if start is not None:
@@ -261,7 +267,10 @@ class ScopedReader:
 
     def investigate(self, ref: str, provider: Any = None, *, limit: int = 3,
                     structural: bool = True, hops: int = 1) -> dict[str, Any]:
-        """Compare live passages with optional 1-hop or 2-hop provenance expansion."""
+        """Find cross-document candidates. SDK defaults to hops=1, limit=3. MCP defaults to hops=2, limit=5.
+
+        Use hops=0 to skip structural expansion. Verify both refs of every path step before citing.
+        """
         from . import passage_index
         try:
             return passage_index.investigate(self._home, self._token, ref, provider,
@@ -353,6 +362,18 @@ class ScopedReader:
             _raise_source_error(exc)
             raise
 
+    def read_page(self, doc_id: str, page: int, *, ref: str | None = None,
+                  offset: int = 0, limit: int = 20) -> dict[str, Any]:
+        """Read one 1-based physical PDF page. Use a live ref and next_offset to continue."""
+        from . import paper_tools
+        args = dict(doc_id=doc_id, page=page, offset=offset, limit=limit)
+        if ref is not None:
+            args["ref"] = ref
+        try:
+            return paper_tools.read_page(self._home, self._token, args)
+        except SourceError as exc:
+            _raise_source_error(exc)
+
     def get_resource(
         self,
         *,
@@ -432,6 +453,7 @@ class ScopedReader:
                 passage_index.INVESTIGATE_SCHEMA,
                 paper_tools.LIST_SCHEMA,
                 paper_tools.RESOURCE_SCHEMA,
+                paper_tools.PAGE_SCHEMA,
             ])
             if include_proposals:
                 specs.append(paper_tools.PROPOSE_SCHEMA)

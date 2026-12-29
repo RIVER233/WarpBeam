@@ -3,7 +3,7 @@
 Implements a 4-step Agent-friendly protocol strictly enforcing scoped ACL isolation:
   1. `list_documents`  -> compact document/outline/asset overview cards (low tokens, zero raw dump)
   2. `search` / `investigate_evidence` / `discover_candidates` (existing tools)
-  3. `get_resource`    -> on-demand single table/formula/figure retrieval (optional single-asset image)
+  3. `read_page` / `get_resource` -> page passages or a single asset (optional image)
   4. `propose_finding` -> grounded Agent proposal into owner's unverified Inbox (never auto-enters graph_links)
 """
 from __future__ import annotations
@@ -32,6 +32,29 @@ LIST_SCHEMA = {
         "properties": {
             "query": {"type": "string", "maxLength": 200},
             "limit": {"type": "integer", "minimum": 1, "maximum": 50},
+        },
+    },
+    "annotations": {"readOnlyHint": True},
+}
+
+PAGE_TOOL = "read_page"
+PAGE_SCHEMA = {
+    "name": PAGE_TOOL,
+    "description": "Read indexed passages on one physical PDF page (1-based, including covers). "
+                   "Printed labels may differ. Empty passages mean no indexed match, including scans. "
+                   "Use each passage's ref to cite it. To continue, pass next_offset and a returned ref.",
+    "inputSchema": {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["doc_id", "page"],
+        "properties": {
+            "doc_id": {"type": "string", "minLength": 1, "maxLength": 128},
+            "page": {"type": "integer", "minimum": 1, "maximum": 2**53 - 1},
+            "ref": {"type": "string", "maxLength": 420,
+                    "description": "Pin any live passage from this document. Omit for the current revision."},
+            "offset": {"type": "integer", "minimum": 0, "maximum": retrieval.MAX_CHUNKS, "default": 0,
+                       "description": "Minimum passage ordinal, zero-based from the document start."},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 20},
         },
     },
     "annotations": {"readOnlyHint": True},
@@ -197,6 +220,45 @@ def list_documents(home, token, args: dict[str, Any] | None = None) -> dict[str,
         "count": len(cards),
         "documents": cards,
     }
+
+
+def read_page(home, token, args):
+    """Read a single indexed page within one authorized, read-only transaction."""
+    schema = PAGE_SCHEMA["inputSchema"]
+    if (not isinstance(args, dict) or args.keys() - schema["properties"].keys()
+            or not set(schema["required"]) <= args.keys()):
+        raise SourceError("invalid_arguments")
+    for key in ("page", "offset", "limit"):
+        spec = schema["properties"][key]
+        value = args.get(key, spec.get("default"))
+        if type(value) is not int or not spec["minimum"] <= value <= spec["maximum"]:
+            raise SourceError("invalid_arguments")
+    doc_id, page = identity(args["doc_id"]), args["page"]
+    offset, limit = args.get("offset", 0), args.get("limit", 20)
+    with SourceStore(home, readonly=True).connect() as db:
+        db.execute("BEGIN")
+        grant = access.authorize(db, token)
+        domain = grant["domain"]
+        access.check_document(grant["documents"], doc_id)
+        with access.read_view(db, grant) as (view, _):
+            if "ref" in args:
+                ref = Reference.parse(args["ref"])
+                if (ref.domain, ref.doc_id) != (domain, doc_id):
+                    raise SourceError("denied")
+                anchor = retrieval.resolve(view, args["ref"], domain)
+                if anchor["status"] != "ok":
+                    raise SourceError(anchor["status"])
+                revision, snapshot = ref.revision, anchor["snapshot_id"]
+            else:
+                row = view.execute("""SELECT revision FROM heads WHERE source_id=? AND doc_id=?
+                    AND payload IS NOT NULL""", (domain, doc_id)).fetchone()
+                if not row:
+                    raise SourceError("missing")
+                revision, snapshot = row[0], retrieval.snapshot(view, domain)
+            hits = retrieval.page_hits(view, domain, doc_id, revision, page, offset, limit + 1)
+    return dict(schema="page/1", doc_id=doc_id, revision=revision, page=page, snapshot_id=snapshot,
+                offset=offset, next_offset=hits[limit]["ordinal"] if len(hits) > limit else None,
+                passages=hits[:limit])
 
 
 def resource(db, ref, ordinal, page, *, include_image=False):

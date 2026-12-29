@@ -269,6 +269,50 @@ class Workflow(unittest.TestCase):
         self.call("apply_parse",**a,ticket=draft["ticket"])
         self.assertEqual([p["text"] for p in self.lib.document(a["doc"])["passages"]],["kN","Original 13"])
 
+    def test_pdf_reads_each_page_once_per_independent_review(self):
+        from integration.test_pdf import fixture
+        from pypdf import PageObject
+
+        data = fixture(b"Particle load 42 MPa")
+        path = self.folder / "paper.pdf"
+        path.write_bytes(data)
+        method = PageObject.extract_text
+        seen = []
+
+        def record(page, *args, **kwargs):
+            seen.append(page.page_number)
+            return method(page, *args, **kwargs)
+
+        with patch.object(PageObject, "extract_text", record):
+            item, = self.lib.inbox.preview([(path, path.name)])
+            self.assertEqual(seen, [0, 1])
+            self.assertEqual(item["quality"]["ocr"], [1])
+            doc, = self.lib.inbox.confirm([item["ticket"]])
+            self.assertEqual(seen, [0, 1, 0, 1])
+            self.assertEqual(doc["revision"], 1)
+
+        part, = ingestion.extract(q.PDF, data)
+        self.assertEqual((part.page, part.text, part.page_size), (2, "Particle load 42 MPa", (300, 300)))
+        self.assertEqual(part.chunk_id, ingestion.chunk_digest(2, 0, part.text))
+        self.assertIsNotNone(part.bbox)
+        structured, = ingestion.extract_from_structured_blocks(
+            [dict(page=2, type="text", text=part.text)], raw_pdf=data)
+        self.assertEqual((part.bbox, part.page_size), (structured.bbox, structured.page_size))
+
+        path.write_bytes(fixture(b"New revision for review"))
+        again, = self.lib.inbox.preview([(path, path.name)])
+        self.assertEqual(again["status"], "ready")
+        path.write_bytes(fixture(b"Changed after preview"))
+        rejected, = self.lib.inbox.confirm([again["ticket"]])
+        self.assertEqual(rejected["error"], "attachment_changed")
+        self.assertEqual(self.lib.store.search("Particle")["results"][0]["revision"], 1)
+
+    def test_native_pdf_extraction_error_is_not_an_empty_page(self):
+        from pypdf import PageObject
+        with patch.object(PageObject, "extract_text", side_effect=ValueError("bad stream")):
+            with self.assertRaisesRegex(SourceError, "invalid_pdf"):
+                q.inspect_pdf(self.data)
+
     def test_unmapped_cid_is_reviewable_and_reversible(self):
         from integration.test_pdf import fixture
         font = (b"<< /Type /Font /Subtype /Type0 /BaseFont /Example /Encoding /Identity-H "

@@ -8,7 +8,8 @@ from .contracts.evidence import Reference
 TOOL = "evidence_paths"
 SCHEMA = {
     "name": TOOL,
-    "description": "Follow one or two hops from start (exact concept name or concept_id). "
+    "description": "Follow stored links from start (exact concept name or concept_id). "
+                   "In graph/1, no_path means no complete two-hop path. Check direct neighbors and leads too. "
                    "For a static knowledge graph in chat set canvas=true. Draw one diagram from "
                    "nodes and directed links in structuredContent, sharing node ids. No HTML. "
                    "With canvas=true and only a passage ref, find incident links to get started. "

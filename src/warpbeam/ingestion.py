@@ -217,7 +217,7 @@ def _unmapped_gb1(font):
         return False
 
 
-def pages(media_type, payload, *, unmapped=None):
+def pages(media_type, payload, *, unmapped=None, geometry=None):
     if media_type in ("text/plain", "text/markdown"):
         try:
             yield None, payload.decode("utf-8-sig")
@@ -241,7 +241,14 @@ def pages(media_type, payload, *, unmapped=None):
 
         visitor = observe if unmapped is not None else None
         for number, page in enumerate(reader.pages, 1):
-            yield number, page.extract_text(visitor_text=visitor) or ""
+            if geometry is None:
+                yield number, page.extract_text(visitor_text=visitor) or ""
+            else:
+                from .parser_adapter import _pypdf_page_text
+                # The consumer finishes this physical page before advancing.
+                geometry.clear()
+                text, geometry[number] = _pypdf_page_text(page, visitor)
+                yield number, text
     except SourceError:
         raise
     except Exception:
@@ -311,7 +318,8 @@ def extract(media_type, payload, *, inspection=None, unmapped=None):
     passages = []
     size = 0
     finished = False
-    for page, raw in pages(media_type, payload, unmapped=unmapped):
+    geometry = {}
+    for page, raw in pages(media_type, payload, unmapped=unmapped, geometry=geometry):
         size += len(raw)
         if size > MAX_TEXT:
             raise SourceError("text_too_large")
@@ -335,7 +343,13 @@ def extract(media_type, payload, *, inspection=None, unmapped=None):
                 if len(passages) >= MAX_CHUNKS:
                     raise SourceError("too_many_chunks")
                 digest = chunk_digest(page, len(passages), text)
-                passages.append(Passage(page, text, digest))
+                bbox = page_size = None
+                if page in geometry:
+                    from .parser_adapter import _locate_runs_bbox
+                    w, h, runs = geometry[page]
+                    bbox = _locate_runs_bbox(w, h, runs, text)
+                    page_size = (round(w, 1), round(h, 1))
+                passages.append(Passage(page, text, digest, bbox=bbox, page_size=page_size))
         if tail:
             if inspection is None:
                 break

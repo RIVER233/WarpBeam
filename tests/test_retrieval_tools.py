@@ -84,6 +84,8 @@ class BatchReader(unittest.TestCase):
         self.assertEqual([[by_ref[h["ref"]]["text"] for h in group] for group in hits],
                          [["stone"], [], ["aqua"], ["stone"]])
         self.assertEqual(self.call("resolve_evidence", items=items, snapshot_id=checked["snapshot_id"]), checked)
+        strict = self.call("search", query="stone")
+        self.assertEqual(self.call("resolve_evidence", items=items, snapshot_id=strict["snapshot_id"]), checked)
         self.assertEqual(self.call("resolve_evidence", items=items, snapshot_id=batch["snapshot"])["error"],
                          "snapshot_changed")
         self.wb.ingest_text("lab", "one", 2, "replacement")

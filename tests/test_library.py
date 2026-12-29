@@ -99,6 +99,10 @@ class LibraryTest(unittest.TestCase):
         data = request(True, start=start)["result"]["structuredContent"]
         self.assertEqual(len(data["neighbors"]), 1)
         self.assertEqual(len(data["paths"]), 2)
+        direct = request(True, start=start, goal=node("Access Token"))["result"]["structuredContent"]
+        self.assertEqual((direct["status"], direct["paths"]), ("no_path", []))
+        self.assertEqual(direct["neighbors"], data["neighbors"])
+        self.assertEqual(direct, self.wb.reader(grant["token"]).evidence_paths(start, goal=node("Access Token")))
         self.assertTrue(request(True, start=start, limit=100)["result"]["isError"])
         cands = request(True, tool="discover_candidates", limit=10)["result"]["structuredContent"]
         self.assertEqual(cands["schema"], "candidates/1")
@@ -108,6 +112,41 @@ class LibraryTest(unittest.TestCase):
         tool_names = [t["name"] for t in listed.dispatch(dict(id=2, jsonrpc="2.0", method="tools/list", params={}))["result"]["tools"]]
         self.assertIn("investigate_evidence", tool_names)
         self.assertIn("investigate_evidence", [t["name"] for t in self.wb.reader(grant["token"]).tool_specs(include_graph=True)])
+
+    def test_investigation_defaults_and_shared_budget(self):
+        for i in range(7):
+            self.wb.ingest_text("study", f"doc-{i}", 1, f"Compression rate of sample {i}.")
+        token = self.wb.grant("reader", "study")["token"]
+        reader = self.wb.reader(token)
+        ref = reader.search("compression")["results"][0]["ref"]
+        session = mcp.Session(Service(self.home), token, graph=True)
+        session.phase = "ready"
+        tools = session.dispatch(dict(id=1, jsonrpc="2.0", method="tools/list"))["result"]["tools"]
+        catalog = {t["name"]: t for t in tools}
+        self.assertNotIn("evidence_paths", catalog)
+        self.assertNotIn("resolve_evidence", catalog)
+        spec = catalog["investigate_evidence"]
+        self.assertIn(spec, reader.tool_specs(include_graph=True))
+        fields = spec["inputSchema"]["properties"]
+        self.assertEqual((fields["hops"]["default"], fields["limit"]["default"]), (2, 5))
+
+        def investigate(**kwargs):
+            params = dict(name="investigate_evidence", arguments=dict(ref=ref, **kwargs))
+            return session.dispatch(dict(id=2, jsonrpc="2.0", method="tools/call", params=params))["result"]
+
+        sdk = reader.investigate(ref)
+        mcp_default = investigate()["structuredContent"]
+        self.assertEqual((sdk["hops"], len(sdk["results"])), (1, 3))
+        self.assertEqual((mcp_default["hops"], len(mcp_default["results"])), (2, 5))
+        self.assertEqual(sdk, investigate(hops=1, limit=3)["structuredContent"])
+        self.assertEqual(mcp_default, reader.investigate(ref, hops=2, limit=5))
+        self.assertTrue(all(r["hops"] == 0 and not r["path"] and r["status"] == "insufficient_evidence"
+                            for r in mcp_default["results"]))
+        bad = investigate(hops="1")
+        self.assertTrue(bad["isError"])
+        self.assertEqual(bad["structuredContent"], {"error": "invalid_arguments"})
+        self.assertEqual(investigate(hops=0, limit=3)["structuredContent"],
+                         reader.investigate(ref, structural=False))
 
     def test_owner_and_mcp_two_hop_investigate(self):
         self.wb.ingest_text("study", "rfc-a", 1, "RFC 4271 defines Border Gateway Protocol routing tables.")
@@ -138,6 +177,7 @@ class LibraryTest(unittest.TestCase):
         self.assertIn("error", call_mcp(full_grant["token"], enabled=False, ref=ref_a))
         full_res = call_mcp(full_grant["token"], ref=ref_a, hops=2, limit=5)["result"]["structuredContent"]
         self.assertIn("rfc-c", [r["doc_id"] for r in full_res["results"]])
+        self.assertEqual(full_res, self.wb.reader(full_grant["token"]).investigate(ref_a, hops=2, limit=5))
         lim_res = call_mcp(lim_grant["token"], ref=ref_a, hops=2, limit=5)["result"]["structuredContent"]
         self.assertNotIn("rfc-b", str(lim_res))
         self.assertEqual(lim_res["status"], "insufficient_evidence")
@@ -253,7 +293,7 @@ class LibraryTest(unittest.TestCase):
         bad_pdf = self.folder / "scan_only.pdf"
         bad_pdf.write_bytes(b"%PDF-1.4\nempty")
 
-        def fake_pages(media, payload, *, unmapped=None):
+        def fake_pages(media, payload, *, unmapped=None, geometry=None):
             if b"empty" in payload:
                 return [(1, "")]
             return [(1, "Cover Image Only\n\nParaView is an open-source visualization tool.")]

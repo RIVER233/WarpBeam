@@ -191,14 +191,16 @@ def _norm_box(x0: float, y0: float, x1: float, y1: float, width: float, height: 
     )
 
 
-def _pypdf_page_runs(page) -> tuple[float, float, list[tuple[str, float, float, float]]]:
-    """Collect (text, x, y_top, font_size) runs on a pypdf page using visitor_text."""
+def _pypdf_page_text(page, observe=None):
+    """Read the text and its positioning runs with the same pypdf visitor."""
     box = page.mediabox
     w = float(box.width) or 612.0
     h = float(box.height) or 792.0
     runs: list[tuple[str, float, float, float]] = []
 
     def visitor(text, cm, tm, font_dict, font_size):
+        if observe is not None:
+            observe(text, cm, tm, font_dict, font_size)
         s = (text or "").strip()
         if not s:
             return
@@ -211,11 +213,8 @@ def _pypdf_page_runs(page) -> tuple[float, float, list[tuple[str, float, float, 
         except Exception:
             pass
 
-    try:
-        page.extract_text(visitor_text=visitor)
-    except Exception:
-        return w, h, []
-    return w, h, runs
+    text = page.extract_text(visitor_text=visitor) or ""
+    return text, (w, h, runs)
 
 
 def _locate_runs_bbox(w: float, h: float, runs: list[tuple[str, float, float, float]], needle: str) -> tuple[float, float, float, float] | None:
@@ -277,11 +276,14 @@ def enrich_passages(media_type: str, payload: bytes, passages: list) -> list:
     pypdf_reader = None
     plumber_doc = None
     if media_type == "application/pdf" and payload.startswith(b"%PDF-") and len(payload) > 100:
-        try:
-            from pypdf import PdfReader
-            pypdf_reader = PdfReader(io.BytesIO(payload))
-        except Exception:
-            pypdf_reader = None
+        # Native extraction already located each paragraph. Structured imports
+        # and OCR can still need the original PDF for missing geometry.
+        if any(p.page_size is None for p in passages):
+            try:
+                from pypdf import PdfReader
+                pypdf_reader = PdfReader(io.BytesIO(payload))
+            except Exception:
+                pypdf_reader = None
         plumber = _import_pdfplumber()
         if plumber is not None:
             try:
@@ -303,9 +305,14 @@ def enrich_passages(media_type: str, payload: bytes, passages: list) -> list:
             bbox = getattr(p, "bbox", None)
             page_size = getattr(p, "page_size", None)
 
-            if pypdf_reader is not None and p.page is not None and 1 <= p.page <= len(pypdf_reader.pages):
+            if page_size is None and pypdf_reader is not None and p.page is not None and 1 <= p.page <= len(pypdf_reader.pages):
                 if p.page not in run_cache:
-                    run_cache[p.page] = _pypdf_page_runs(pypdf_reader.pages[p.page - 1])
+                    page = pypdf_reader.pages[p.page - 1]
+                    try:
+                        _, run_cache[p.page] = _pypdf_page_text(page)
+                    except Exception:
+                        box = page.mediabox
+                        run_cache[p.page] = (float(box.width) or 612.0, float(box.height) or 792.0, [])
                 w, h, runs = run_cache[p.page]
                 page_size = (round(w, 1), round(h, 1))
                 if bbox is None:

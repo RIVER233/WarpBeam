@@ -4,6 +4,7 @@ from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from warpbeam import ConflictError, StaleEvidenceError, UnauthorizedError, WarpBeam, WarpBeamError
 
@@ -36,6 +37,21 @@ class TestPassages(unittest.TestCase):
 
     def search(self):
         return self.r.search_passages(["water", "water"], self.p, mode="all")
+
+    def test_bm25_tokenizes_each_visible_passage_once_per_batch(self):
+        from warpbeam import projection
+
+        self.wb.ingest_text("lib", "hidden", 1, "aqua secret")
+        with patch.object(projection, "_tokens", wraps=projection._tokens) as tokenize:
+            rows = self.r.search_passages(["aqua water", "stone aqua"], mode="bm25")["results"]
+        self.assertEqual([c.args[0] for c in tokenize.call_args_list
+                          if c.args[0] in {"stone", "aqua", "water", "aqua secret"}],
+                         ["stone", "aqua", "aqua", "water"])
+        self.assertEqual({hit["doc_id"] for hit in rows[0]["bm25"]}, {"a", "b"})
+        self.assertEqual(rows[1]["bm25"][0]["doc_id"], "a")
+        for row in rows:
+            for hit in row["bm25"]:
+                self.assertEqual(self.r.resolve(hit["ref"])["status"], "ok")
 
     def test_revision_reuse_rebind_and_restore(self):
         with self.assertRaisesRegex(WarpBeamError, "vector_budget"):
