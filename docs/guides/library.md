@@ -15,6 +15,14 @@
 
 Approval is a separate opt-in. Changing an existing binding requires explicit rotation. Never use an untrusted client as the reviewer. Agent labels are not OS identities.
 
+## Organize by project
+
+Load [warpbeam-organize](../../skills/warpbeam-organize/SKILL.md) from the local checkout in an Agent Skills client. Use an authorized `imports` connection for one trusted inbox. The skill grants no access.
+
+1. “Preview the bound inbox for the Materials and Methods projects. Keep shared sources together and flag omissions.” One request starts a read-only preview. With separate file access, the agent can reconcile the disk list with the scan. Four paths might yield two index candidates (a PDF and a note), one CSV and one hidden note outside the scan. With MCP alone, total disk coverage is unknown.
+2. “Stage the reviewed inbox and show me the plans.” Staging affects the whole root, including move records, even with an offset. Inspect each digest, action, impact and any parsing warnings. Only approve specific ready ID and plan pairs from that review. Each approval permits one publication. A changed plan needs a fresh decision.
+3. “Save the assignments in my private project file. Next time show only changes and reopen the shared note.” Use a single file outside the inbox and library. Link both project labels to one document ID. On restart check the binding, scan again and resolve the saved passage. Recheck evidence after a revision. Missing files remain in the library. Only report a verified search or read for the items actually checked.
+
 ## Paper tools and permissions
 
 The default profile reads an entire domain. For a proposal writer restricted to two existing documents use a distinct profile and the returned stdio configuration.

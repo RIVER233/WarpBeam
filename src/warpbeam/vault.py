@@ -253,7 +253,8 @@ def sync(home, domain, folder, stage):
                     else:
                         result=intake_queue._insert(db,batch,candidate)
                         item.update(id=result["id"],plan=result["plan"])
-                    item.update(status=candidate.report["status"],impact=candidate.report["impact"])
+                    item.update({key: candidate.report[key]
+                                 for key in ("status", "impact", "reasons", "warnings")})
     return dict(items=rows,missing=sorted(set(active)-seen))
 
 

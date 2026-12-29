@@ -87,7 +87,7 @@ def verify(tmp, output, pdf_wheel):
     source, = (tmp / "unpacked").iterdir()
     # Missing test modules must fail the audit even when discovery still
     # finds enough tests to report a green exit code.
-    for group in ("tests", "src/warpbeam", "docs", "examples", "scripts"):
+    for group in ("tests", "src/warpbeam", "docs", "examples", "scripts", "skills"):
         for path in (tree / group).rglob("*"):
             if path.is_file():
                 relative = path.relative_to(tree)

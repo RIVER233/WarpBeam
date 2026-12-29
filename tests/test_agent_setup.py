@@ -41,6 +41,51 @@ class AgentSetup(unittest.TestCase):
                 with self.assertRaises(SourceError):
                     call("check",key)
 
+    def test_imports_preview_stage_and_review(self):
+        from warpbeam import maintenance, mcp
+        from warpbeam.service import Service
+
+        with tempfile.TemporaryDirectory() as tmp:
+            home, folder = Path(tmp)/"lib", Path(tmp)/"inbox"
+            folder.mkdir()
+            publication.manage(home, "papers")
+            key = clients.issue(home, "intake", "papers", "reader", [], 3600, None)
+            maintenance.intake_policy(home, key).write_text(json.dumps(str(folder.resolve())), encoding="utf8")
+            session = mcp.Session(Service(home), clients.load(home, key), manager=key)
+            session.phase = "ready"
+
+            def rpc(name=None, **args):
+                params = dict(name=name, arguments=args) if name else {}
+                result = session.dispatch(dict(jsonrpc="2.0", id=1, params=params,
+                                               method="tools/call" if name else "tools/list"))["result"]
+                return result["structuredContent"] if name else {
+                    t["name"] for t in result["tools"] if t["name"].startswith("library_")}
+
+            self.assertEqual(rpc(), set(maintenance.IMPORT_TOOLS))
+            for name in ("a.md", "b.markdown", ".private.txt", "table.csv", "bad.pdf"):
+                (folder/name).write_bytes(b"A shared research note.")
+            preview = rpc("library_scan")
+            self.assertEqual([i["file"] for i in preview["items"]], ["a.md", "b.markdown", "bad.pdf"])
+            self.assertTrue(all("plan" not in i for i in preview["items"]))
+            # Offset pages only the response. Both identical new files can be ready.
+            tail = rpc("library_sync", stage=True, offset=1)
+            a, b, bad = rpc("library_sync", stage=True)["items"]
+            self.assertEqual(tail["items"], [b, bad])
+            self.assertEqual((a["status"], b["status"]), ("ready", "ready"))
+            self.assertEqual(a["sha256"], b["sha256"])
+            self.assertNotEqual(a["doc"], b["doc"])
+            self.assertEqual((bad["status"], bad["reasons"]), ("blocked", ["format_mismatch"]))
+            self.assertEqual(bad["warnings"], [])
+            self.assertIn("error", rpc("library_publish", id=a["id"], plan=b["plan"], confirm=True))
+            receipt = rpc("library_publish", id=a["id"], plan=a["plan"], confirm=True)
+            self.assertEqual(receipt["doc_id"], a["doc"])
+            current = rpc("library_scan")["items"]
+            self.assertEqual([i["doc"] for i in current[:2]], [a["doc"], a["doc"]])
+            self.assertEqual([i["state"] for i in current[:2]], ["unchanged", "moved"])
+            # A copy cannot take over the path of a still-present original.
+            self.assertEqual(rpc("library_sync", stage=True)["items"][:2], current[:2])
+            self.assertEqual(rpc("library_scan")["items"], current)
+
     def test_management(self):
         from warpbeam import maintenance
         with tempfile.TemporaryDirectory() as tmp:

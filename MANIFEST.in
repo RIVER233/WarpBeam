@@ -16,6 +16,7 @@ include docs/benchmarks/mcp1.json docs/benchmarks/evidence.json
 include docs/benchmarks/rc12.json docs/benchmarks/rc13.json
 include examples/bge_local.py
 include skills/warpbeam-canvas/SKILL.md
+include skills/warpbeam-organize/SKILL.md
 include examples/agent_memory.py examples/external_hits.py examples/local_evidence.py examples/portable_asset.py
 include examples/derived_evidence.py examples/history.py
 include scripts/rfc_retrieval.py scripts/rfc_tasks.json

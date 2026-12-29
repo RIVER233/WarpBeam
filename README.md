@@ -33,6 +33,10 @@ warpbeam --pretty demo --report
 
 Look for `withdraw_south`. With the South Plaza survey withdrawn, `south` and the two-plaza comparison `both` appear in the review list. The North Plaza observation stays current. Restoring identical text leaves the old citations stale until you cite the new revision.
 
+### Organize research files
+
+Load [warpbeam-organize](skills/warpbeam-organize/SKILL.md) from this checkout in a compatible client. Try “Preview the bound inbox by project and flag missing files and duplicates. Keep the originals in place.” The skill grants no access. [See the import and follow-up example](docs/guides/library.md#organize-by-project) for staging scope and per-item approval.
+
 ### Optional graph skill
 
 [Connect a WarpBeam MCP reader](docs/setup.md) with graph access first. In a project that supports Agent Skills, install the [graph skill](skills/warpbeam-canvas/SKILL.md) listed on [skills.sh](https://www.skills.sh/river233/warpbeam/warpbeam-canvas).

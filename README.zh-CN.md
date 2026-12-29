@@ -33,6 +33,10 @@ warpbeam --pretty demo --report
 
 观察结果中的 `withdraw_south`。撤回南广场的数据后，`south` 和依赖两处观测的 `both` 进入复核清单。北广场的独立记录仍然有效。即使恢复相同原文，旧引文仍然失效，直到重新核对并引用新版。
 
+### 整理科研资料
+
+支持 Agent Skills 的客户端可从本地源码加载 [warpbeam-organize](skills/warpbeam-organize/SKILL.md)。试试「按项目盘点已绑定的收件箱，列出重复和缺失，保持原件不动」。技能本身不授予权限。[整理和复查示例](docs/guides/library.zh-CN.md#按项目整理)说明了整目录暂存和逐项批准的边界。
+
 ### 可选的对话绘图技能
 
 先[连接 WarpBeam MCP](docs/setup.zh-CN.md)，确认读者已获图查询权限。支持 Agent Skills 的客户端可从项目目录安装[绘图技能](skills/warpbeam-canvas/SKILL.md)，也可在 [skills.sh](https://www.skills.sh/river233/warpbeam/warpbeam-canvas) 查看说明。

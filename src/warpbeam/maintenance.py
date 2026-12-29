@@ -22,9 +22,13 @@ NUMBER = {"type":"integer","minimum":0}
 TOOLS = {t["name"]:t for t in [
     tool("library_health","Check stored source and cache digests, SQLite integrity and the latest local snapshot.",read=True),
     tool("library_status","Library totals, local MinerU usage and limits, cache and snapshot IDs.",read=True),
-    tool("library_scan","Read-only folder preview. Returns changes and missing files without staging. Page size 50.",
+    tool("library_scan","Read-only preview of the entire bound folder (.pdf, .md, .markdown, .txt, excluding dot paths). "
+         "Page items and missing separately with the same offset, 50 each. Missing never implies withdrawal.",
          dict(offset=NUMBER),read=True),
-    tool("library_sync","Use stage=true to queue changes for review. Use library_scan for previews. Missing files stay in the library.",
+    tool("library_sync","Preview first with library_scan. stage=true queues changes across the entire bound folder "
+         "and records moves immediately. If multiple paths match one document its stored path stays unchanged. "
+         "Offset only pages the reply. Review duplicate hashes, status, reasons, warnings and impact. "
+         "Only ready items can be approved. Missing files stay in the library.",
          dict(stage={"type":"boolean"},offset=NUMBER)),
     tool("library_publish","Publish a reviewed staged file. Requires explicit user approval of this ID and plan.",
          dict(id=TEXT,plan=TEXT,confirm=CONFIRM),("id","plan","confirm")),
