@@ -23,10 +23,12 @@ TOOLS = (
           "Returns up to 20 revision pointers without checking sources. Use read_memory before reuse.",
           assets._record({"query": dict(type="string", maxLength=256), "after": _ID}, "after")),
     _tool(READ, "Read a saved interpretation and audit its sources locally. May stream originals up to "
-          "object_mib. Defaults to latest. Stale records return review details without claim text.",
+          "object_mib. Defaults to latest. audit.status=current checks citations only. "
+          "needs_review withholds claim text. Inspect audit.review and current_items.",
           assets._record({"id": _ID, "revision": assets._NUMBER}, "revision")),
     _tool(SAVE, "Check and persist a pack_asset result in the library SQLite notebook. May stream originals "
-          "up to object_mib. To revise, pack with the latest link as parent. No approval or graph write.",
+          "up to object_mib. duplicate skips the source audit. Call read_memory before reuse. "
+          "To revise, pack with the latest link as parent. No approval or graph write.",
           assets._record({"asset": assets.SEALED_SCHEMA}), write=True),
     _tool(WITHDRAW, "Hide every revision of this ID from notebook readers. Supply the current link. "
           "Retains history and backups. Cannot reuse the ID.", assets._record(assets._LINK), write=True),

@@ -78,6 +78,23 @@ for row in rows:
 
 `reader.assess(claim, refs, verifier)` 使用一至三条当前引用。可信回调接收原段与主张对，按矛盾、支持、中立顺序返回概率。单向概率至少 0.8 时才提案，信号冲突或证据偏弱时拒答。所有提案须回到原文复核。
 
+## 先定位，再回读
+
+已知编号或原话时，优先用普通 `search`。默认词法模式要求各项在同一段中同时出现，连续中文按短语匹配。例如 `切向约束` 会搜索连续短语，`切向 约束` 允许两个词分开出现。长问句没有结果时，改试短语或编号。空结果仅说明本次未命中。普通 `search` 的 `semantic` 和 `h0` 至 `h3` 默认使用实验散列向量和少量别名，详见[设计说明](../decisions/004-ranking.md)。
+
+需要找候选时，若工具清单中有 `search_passages`，可将多个短查询放进同一批。BM25 允许部分匹配，连续中文使用相邻双字。每篇文档只取一个候选段落。命中表题或解释时，用同一 `ref` 看相邻段。以下示例使用已获授权的 SDK 读者，无需编码器。
+
+```python
+batch = reader.search_passages(["切向约束"], mode="bm25", limit=3)
+for hit in batch["results"][0]["bm25"]:
+    start = max(0, hit["ordinal"] - 1)
+    page = reader.read(hit["ref"], offset=start, limit=3)
+    for passage in page["passages"]:
+        print(passage["ref"], passage["snippet"])
+```
+
+`ordinal` 从文档第 0 段起算，仅在该版次内有意义。`read` 的 `offset` 默认从文档开头算，每次可读 1–20 段。旧服务缺少 `ordinal` 时，可从 0 开始按 `next_offset` 分页。引用相邻段时，使用该段自己的 `ref`。版本过期时重新检索和核对，切勿将旧序号套在新版上。检查 `gaps`。检索命中与引用有效均不能证明结论成立。
+
 ## MCP 批量检索和原位增量索引
 
 宿主注入 WARPBEAM_TOKEN 后，运行 `warpbeam --home ./study mcp --retrieval --discovery`。已有读者命令需显式添加 --retrieval 来启用批量 BM25。普通 search 的实验向量模式与这里的编码器分开。通过 tools/list 确认本会话能力。
@@ -85,7 +102,7 @@ for row in rows:
 | 工具 | 参数示例 | 如何使用 |
 | --- | --- | --- |
 | search_documents | `{"queries":["latency","threshold"],"mode":"bm25"}` | 每题返回文档和 first_ref。语义模式有 dense、rrf 和 linear |
-| search_passages | `{"queries":["latency"],"limit":3}` | 每篇返回一个候选段落 ref。默认 bm25，可选 passage、linear、protected、coverage |
+| search_passages | `{"queries":["latency"],"limit":3}` | 每篇返回一个候选段落的 ref 和 ordinal。MCP 默认 bm25，可选 passage、linear、protected、coverage |
 | search_blocks | `{"queries":["latency"],"limit":5}` | 融合词法与向量命中，降低重复片段名次。一篇可以选出多段 |
 | vector_status | `{"index":"passages"}` | 只读检查 missing、reused、vector_bytes、编码器、存储位置、同步上限和 gaps |
 | sync_vectors | `{"index":"passages","budget":16}` | 同步缺失的段落向量。文档索引用 documents，证据块复用 passages |

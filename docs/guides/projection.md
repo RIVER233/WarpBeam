@@ -147,6 +147,34 @@ An optional trusted `reranker.encode(pairs, role="pairs")` receives question and
 
 `reader.assess(claim, refs, verifier)` accepts one to three live refs. Supply a trusted callable mapping (passage, claim) pairs to probabilities ordered as contradiction, entailment, neutral. At .8 or higher, a single direction may be proposed. Conflicting signals or weak evidence yield insufficient_evidence. No output is approved automatically.
 
+## Find a passage and check its context
+
+Use ordinary `search` for a known identifier or phrase. Its lexical default
+requires all terms in one passage. Each continuous Chinese string is a phrase.
+Try shorter terms before drawing conclusions from an empty result. The
+`semantic` and `h0`–`h3` modes of ordinary search default to
+[experimental hash vectors and a small alias list](../decisions/004-ranking.md).
+
+For discovery, batch short queries with `search_passages` when available.
+BM25 accepts partial matches and uses adjacent character pairs for Chinese.
+Each ranked document supplies one candidate passage. A heading or a discussion
+can point to a nearby table. With a scoped SDK reader and no encoder, use:
+
+```python
+batch = reader.search_passages(["lateral restraint"], mode="bm25", limit=3)
+for hit in batch["results"][0]["bm25"]:
+    start = max(0, hit["ordinal"] - 1)
+    page = reader.read(hit["ref"], offset=start, limit=3)
+    for passage in page["passages"]:
+        print(passage["ref"], passage["snippet"])
+```
+
+`ordinal` is the zero-based passage position in that document revision.
+`read` counts from the start of the document and accepts 1–20 passages.
+On older servers without this field, page from zero using `next_offset`.
+Cite each neighbor with its own ref. If the original ref goes stale, search
+again and verify the new source before reusing the claim.
+
 ## Batch retrieval over MCP
 
 Start a reader session with `warpbeam --home ./study mcp --retrieval --discovery`.
@@ -156,7 +184,7 @@ to inspect this session. The older search tool's experimental modes are separate
 | Tool | Inputs and returned candidates |
 | --- | --- |
 | search_documents | queries, limit, mode. BM25, dense, reciprocal rank fusion (rrf) or linear. first_ref opens the document. |
-| search_passages | Same batch shape. bm25, passage, linear, protected or coverage. Each ref points to one passage per ranked document. |
+| search_passages | Same batch shape. bm25, passage, linear, protected or coverage. Each ranked document returns one candidate ref and ordinal. |
 | search_blocks | queries and limit. Fuses lexical and vector hits with redundancy penalties. Multiple refs can come from one document. |
 | vector_status | index set to documents or passages. Returns missing, reused, vector_bytes, space, encoder, gaps, storage and sync_limit. No encoding. |
 | sync_vectors | index and budget. Returns indexed, reused, calls and gaps. The passage index also serves blocks. |

@@ -41,6 +41,8 @@ class TestReading(unittest.TestCase):
         self.assertEqual([h["doc_id"] for h in hits], [h["doc_id"] for h in first["results"][0]["coverage"]])
         self.assertEqual({h["text"] for h in hits}, {"Alpha limits delay.", "Beta measures delay."})
         for h in hits:
+            self.assertEqual(h["ordinal"], 1)
+            self.assertEqual(self.r.read(h["ref"], offset=h["ordinal"], limit=1)["passages"][0]["ref"], h["ref"])
             self.assertEqual(h["text"], self.r.resolve(h["ref"])["text"])
         self.assertLessEqual(sum(len(h["text"]) for h in hits),sum(h["original_chars"] for h in hits))
         self.assertEqual(raw,path.read_bytes())

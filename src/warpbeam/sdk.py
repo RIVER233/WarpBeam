@@ -142,9 +142,11 @@ class ScopedReader:
         return self._call("describe", {})
 
     def search(self, query: str, *, domain: str | None = None, limit: int = 5, mode: str = "lexical") -> dict[str, Any]:
+        """Lexical AND within one passage. Continuous Chinese text forms a phrase. Other modes use fixture vectors."""
         return self._scoped(domain, "search", {"query": query, "limit": limit, "mode": mode})
 
     def read(self, ref: str, *, domain: str | None = None, offset: int = 0, limit: int = 5) -> dict[str, Any]:
+        """Read 1-20 passages starting at a zero-based document offset in the referenced revision."""
         return self._scoped(domain, "read", {"ref": ref, "offset": offset, "limit": limit})
 
     def resolve(self, ref: str, *, domain: str | None = None) -> dict[str, Any]:
@@ -285,7 +287,7 @@ class ScopedReader:
                         mode: str = "linear", limit: int = 10, localize: bool = False,
                         bridges: bool = False, reranker: Any = None, flexible: bool = False,
                         reviewed: bool = False) -> dict[str, Any]:
-        """Rank distinct documents with exact passage anchors, never approved claims."""
+        """Use mode="bm25" without an encoder. Each candidate ref has a zero-based document ordinal for read()."""
         from . import passage_index
         try:
             return passage_index.search(self._home, self._token, queries, provider, mode=mode,
@@ -301,7 +303,7 @@ class ScopedReader:
 
     def search_documents(self, queries: Sequence[str], provider: Any = None, *,
                          limit: int = 10, mode: str = "linear") -> dict[str, Any]:
-        """Rank documents under live scope. first_ref is navigation, never an approved claim."""
+        """Use mode="bm25" without an encoder. first_ref opens the document, not necessarily a matching passage."""
         from . import projection
         try:
             return projection.search(self._home, self._token, queries, provider, limit=limit, mode=mode)
@@ -605,6 +607,7 @@ class WarpBeam:
         limit: int = 5,
         mode: str = "lexical",
     ) -> dict[str, Any]:
+        """Lexical AND within one passage. Continuous Chinese text forms a phrase. Other modes use fixture vectors."""
         args: dict[str, Any] = {"query": query, "limit": limit, "mode": mode}
         if domain is not None:
             args["domain"] = domain
@@ -612,6 +615,7 @@ class WarpBeam:
         return _check_service_reply(body, status)
 
     def read(self, ref: str, *, offset: int = 0, limit: int = 5) -> dict[str, Any]:
+        """Read 1-20 passages starting at a zero-based document offset in the referenced revision."""
         body, status, _ = self._service.call("read", {"ref": ref, "offset": offset, "limit": limit})
         return _check_service_reply(body, status)
 

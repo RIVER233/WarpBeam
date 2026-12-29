@@ -191,7 +191,8 @@ def _rank(index, chunks, bounds, text, cos, terms, limit, mode, exclude, context
         rows = []
         for doc in orders[route][:limit]:
             pos = locate(doc)
-            rows.append(dict(doc_id=doc, ref=chunks[pos][1], bm25_rank=lex_rank.get(doc),
+            rows.append(dict(doc_id=doc, ref=chunks[pos][1], ordinal=pos - bounds[doc][0],
+                             bm25_rank=lex_rank.get(doc),
                              passage_rank=dense_rank.get(doc),
                              supplemental=route == "coverage" and doc in more))
         if context is not None:
@@ -209,7 +210,8 @@ def _rank(index, chunks, bounds, text, cos, terms, limit, mode, exclude, context
             for hit, old, pos in zip(rows, baseline, chosen, strict=True):
                 if bridge:
                     hit["shared_names"] = names[pos]
-                hit.update(ref=chunks[pos][1], text=chunks[pos][2], original_chars=lengths[old],
+                hit.update(ref=chunks[pos][1], ordinal=pos - bounds[hit["doc_id"]][0],
+                           text=chunks[pos][2], original_chars=lengths[old],
                            matched_terms=[w for w in words if w in terms[pos]][:12])
         output[route] = rows
     return output

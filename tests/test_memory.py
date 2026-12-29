@@ -82,6 +82,17 @@ class Memory(unittest.TestCase):
         self.assertEqual(changed["current_items"], [dict(index=1, item=self.record["items"][1])])
         self.assertEqual([x["id"] for x in changed["audit"]["review"]], ["rule", "fit"])
 
+    def test_duplicate_does_not_certify_stale_citations(self):
+        call = self.session(self.grant["token"])
+        self.assertEqual(call("save_memory", asset=self.record)["status"], "saved")
+        self.wb.ingest_text("lab", "rule", 2, "Limit 3 ms")
+        self.assertEqual(call("save_memory", asset=self.record)["status"], "duplicate")
+        read = call("read_memory", id="fit")
+        self.assertEqual(read["audit"]["status"], "needs_review")
+        self.assertNotIn("asset", read)
+        item, = read["current_items"]
+        self.assertEqual(self.reader.resolve(item["item"]["ref"])["text"], "Observed 4 ms")
+
     def test_same_citation_opposite_claims(self):
         """A current source is compatible with mutually contradictory annotations."""
         quotes = ["Limit 5 ms", "Observed 4 ms"]

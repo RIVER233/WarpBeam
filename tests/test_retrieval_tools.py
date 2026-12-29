@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from warpbeam import WarpBeam, inplace, mcp
+from warpbeam import StaleEvidenceError, WarpBeam, inplace, mcp
 from warpbeam.retrieval_tools import Retrieval
 from warpbeam.service import Service
 
@@ -42,6 +42,7 @@ class BatchReader(unittest.TestCase):
         self.session = mcp.Session(Service(self.wb.home), token, retrieval=tools)
         self.session.phase = "ready"
         result = self.session.dispatch(dict(id=1, jsonrpc="2.0", method="tools/list"))["result"]
+        self.descriptions = {t["name"]: t["description"] for t in result["tools"]}
         return {t["name"]: t["inputSchema"]["properties"] for t in result["tools"]}
 
     def call(self, name, **args):
@@ -51,8 +52,30 @@ class BatchReader(unittest.TestCase):
         self.assertEqual(response["isError"], "error" in body)
         return body
 
+    def test_chinese_search_and_table_navigation(self):
+        self.wb.ingest_text("lab", "one", 2, "概述\n\n试样特征\n\n表 1 切向约束\n\n|工况|荷载|\n|---|---|\n|自由|28|")
+        self.start()
+        question = "切向约束如何影响试样"
+        self.assertFalse(self.call("search", query=question)["results"])
+        self.assertTrue(self.call("search", query="切向 约束")["results"])
+        result = self.call("search_passages", queries=[question])
+        self.assertEqual(result["status"], "unverified_candidate")
+        hit, = result["results"][0]["bm25"]
+        self.assertEqual(hit["ordinal"], 2)
+        page = self.call("read", ref=hit["ref"], offset=hit["ordinal"]-1, limit=3)
+        self.assertEqual(page["passages"][1]["ref"], hit["ref"])
+        self.assertIn("28", page["passages"][2]["snippet"])
+        self.wb.ingest_text("lab", "one", 3, "新版本")
+        with self.wb.reader(self.grant["token"]) as reader:
+            with self.assertRaises(StaleEvidenceError):
+                reader.read(hit["ref"], offset=hit["ordinal"])
+
     def test_catalog_and_recovery(self):
         tools = self.start()
+        self.assertIn("AND", self.descriptions["search"])
+        self.assertIn("fixture", self.descriptions["search"])
+        self.assertIn("ordinal", self.descriptions["search_passages"])
+        self.assertIn("20", self.descriptions["read"])
         self.assertNotIn("sync_vectors", tools)
         self.assertNotIn("search_blocks", tools)
         self.assertEqual(tools["search_documents"]["mode"]["enum"], ["bm25"])
@@ -96,6 +119,12 @@ class BatchReader(unittest.TestCase):
         inplace.bind(self.wb.home, "files", "one", 1, self.root, path.name)
         self.grant = self.wb.grant("private", "files", documents=["one"], in_place=True)
         self.assertNotIn("search_blocks", self.start(self.encoder))
+        self.assertIn("gaps", self.descriptions["search"])
+        self.assertNotIn("fixture", self.descriptions["search"])
+        live, = self.call("search_passages", queries=["stone"])["results"][0]["bm25"]
+        self.assertEqual(live["ordinal"], 1)
+        page = self.call("read", ref=live["ref"], offset=live["ordinal"], limit=1)
+        self.assertEqual(page["passages"][0]["ref"], live["ref"])
         self.assertEqual(self.call("search_blocks", queries=["water"])["error"], "denied")
         self.start(self.encoder, 2)
         db = self.wb.home / "sources.sqlite"
