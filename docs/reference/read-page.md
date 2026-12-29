@@ -29,3 +29,15 @@ Cite each passage by its own `ref`. Use `get_resource(ref=...)` for a table's he
 - Without `ref`, each call reads the current revision. A supplied `ref` may point to any live passage of that same document. Replacement or withdrawal yields `stale`. A passage lost after re-parsing yields `unresolved`. Neither returns substitute text.
 - An empty `passages` list means no indexed passages matched. This covers out-of-range pages, pages awaiting OCR, excluded sections, unindexed originals, text without page numbers and exhausted offsets. It does not establish that the source lacks evidence. The tool never substitutes a neighboring page, runs OCR or returns page images.
 - A missing or withdrawn document without a pin yields `missing`. A document outside the allowlist or a reference from a different document or domain yields `denied`. An expired or revoked grant yields `unauthorized`.
+
+## When a key detail is missing
+
+| What you see | What to read next |
+| --- | --- |
+| The top search results omit the target document | Check the terms and result limit. A client that filters by document after taking the top hits across the library can miss matches. Use `read_page` if you know the physical page. |
+| The client shows an excerpt | Call `reader.resolve_evidence([ref], snapshot_id=batch["snapshot_id"])`. Check the item's `status` and read `text` when it is `ok`. |
+| The full passage starts mid-sentence or lacks a definition, denominator or condition | Find the matching `ref` and its `ordinal` in `read_page`. Check nearby passages with `reader.read(ref, offset=max(0, ordinal - 1), limit=3)`. The reference pins the revision. Omitting `offset` starts at the beginning of the document. |
+| A title or caption breaks at the bottom of the page | A null `next_offset` exhausts only that page's indexed passages. Call `reader.read_page(doc_id, page + 1, ref=ref)`. The first passage may be just a page number. Check where the text resumes. |
+| The page contains only repeated copyright lines, garbled text or a figure with a missing legend | Parse status `text` can still mean the body was missed. Check the original page if authorized, or report the gap. |
+
+A successful reference check confirms that the passage can be read. The agent still needs to check whether the context supports the claim.
