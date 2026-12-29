@@ -1,6 +1,6 @@
 """Owner-only two-source comparisons. Analysis never accepts SQL or a server DSN."""
 import argparse
-from contextlib import closing
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 import json
 import os
@@ -42,6 +42,24 @@ class Budget:
         for n, low, high in ((self.max_bytes, 1, 128 * 1024**2), (self.max_rows, 1, 20000),
                              (self.memory_mib, 1, 128), (self.timeout_ms, 1, 60000)):
             require(type(n) is int and low <= n <= high, "invalid_budget")
+
+
+class InputError(CatalogError):
+    """An owner-side failure at a known input position. Never include paths or data."""
+
+    def __init__(self, code, input_index):
+        super().__init__(code)
+        self.input_index = input_index
+
+
+@contextmanager
+def _checking_input(index):
+    try:
+        yield
+    except CatalogError as exc:
+        raise InputError(str(exc), index) from None
+    except (OSError, sqlite3.Error):
+        raise InputError("unavailable", index) from None
 
 
 def _remaining(deadline):
@@ -109,12 +127,13 @@ def _compute(engine, rows, budget, deadline):
 def _authorize(db, catalog, inputs):
     scope = None
     epochs = []
-    for source in inputs:
-        target = Target(source.path, source.instance)
-        row = catalog._checked(db, source.binding, target, "analyze")
-        kind = "file" if source.format == "pg_columns" else "sqlite"
-        require(row["role"] == "backup" and row["kind"] == kind
-                and scope in (None, row["scope"]), "unavailable")
+    for i, source in enumerate(inputs):
+        with _checking_input(i):
+            target = Target(source.path, source.instance)
+            row = catalog._checked(db, source.binding, target, "analyze")
+            kind = "file" if source.format == "pg_columns" else "sqlite"
+            require(row["role"] == "backup" and row["kind"] == kind
+                    and scope in (None, row["scope"]), "unavailable")
         scope = row["scope"]
         epochs.append(row["epoch"])
     return epochs
@@ -174,25 +193,30 @@ def analyze(catalog, run, inputs, *, rule, unit, engine="sqlite", budget=Budget(
                 [row["binding"] for row in prior["inputs"]], "unavailable")
     total = 0
     stamps = []
-    for source in inputs:
-        path = Path(source.path)
-        require(path.is_absolute() and path.resolve() == path and regular(path)
-                and not any(c in str(path) for c in "*?[]"), "invalid_file")
-        if source.format != "pg_columns":
-            _sidecars(path)
-        stamps.append(_stamp(path.stat()))
-        total += stamps[-1][2]
+    for i, source in enumerate(inputs):
+        with _checking_input(i):
+            path = Path(source.path)
+            require(path.is_absolute() and path.resolve() == path and regular(path)
+                    and not any(c in str(path) for c in "*?[]"), "invalid_file")
+            if source.format != "pg_columns":
+                _sidecars(path)
+            stamps.append(_stamp(path.stat()))
+            size = stamps[-1][2]
+            if review and source.sha256 == prior["inputs"][i]["sha256"]:
+                require(size == prior["inputs"][i]["size"], "input_changed")
+            total += size
     require(total <= budget.max_bytes, "byte_budget")
     rows, evidence = [], []
-    for source, epoch, stamp in zip(inputs, epochs, stamps):
+    for i, (source, epoch, stamp) in enumerate(zip(inputs, epochs, stamps)):
         _remaining(deadline)
-        path = Path(source.path)
-        require(_file(path, stamp) == source.sha256, "input_changed")
-        try:
-            data = _extract(path, source.format, budget.max_rows - sum(map(len, rows)), deadline)
-        except sqlite3.Error:
-            _remaining(deadline)
-            raise CatalogError("invalid_source") from None
+        with _checking_input(i):
+            path = Path(source.path)
+            require(_file(path, stamp) == source.sha256, "input_changed")
+            try:
+                data = _extract(path, source.format, budget.max_rows - sum(map(len, rows)), deadline)
+            except sqlite3.Error:
+                _remaining(deadline)
+                raise CatalogError("invalid_source") from None
         rows.append(data)
         evidence.append(dict(binding=source.binding, epoch=epoch, format=source.format,
                              version=identity(source.version), partition=identity(source.partition),
@@ -207,11 +231,12 @@ def analyze(catalog, run, inputs, *, rule, unit, engine="sqlite", budget=Budget(
                   engine_version=computed["version"], inputs=evidence, rule=rule, unit=unit,
                   batch=batch, business_consistency="unproven", identical_bytes=a.sha256 == b.sha256,
                   output=fingerprint(result))
-    for source, stamp in zip(inputs, stamps):
-        path = Path(source.path)
-        if source.format != "pg_columns":
-            _sidecars(path)
-        require(_stamp(path.stat()) == stamp and _file(path, stamp) == source.sha256, "input_changed")
+    for i, (source, stamp) in enumerate(zip(inputs, stamps)):
+        with _checking_input(i):
+            path = Path(source.path)
+            if source.format != "pg_columns":
+                _sidecars(path)
+            require(_stamp(path.stat()) == stamp and _file(path, stamp) == source.sha256, "input_changed")
     _remaining(deadline)
     with catalog._db(write=not review, timeout=min(2, _remaining(deadline))) as db:
         require(_authorize(db, catalog, inputs) == epochs, "unavailable")

@@ -12,6 +12,7 @@ license = "Apache-2.0"
 
 [project.optional-dependencies]
 analysis = ["duckdb==1.5.2"]
+partition = ["pyarrow==24.0.0"]
 
 [project.scripts]
 warpbeam-maintenance = "warpbeam_management.maintenance:main"

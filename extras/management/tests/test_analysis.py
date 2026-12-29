@@ -67,8 +67,9 @@ class Analysis(unittest.TestCase):
         self.assertEqual(changed["status"], "needs_review")
         with closing(sqlite3.connect(self.right.path)) as db, db:
             db.execute("UPDATE metrics SET amount=8 WHERE item_key='d'")
-        with self.assertRaisesRegex(CatalogError, "input_changed"):
+        with self.assertRaisesRegex(CatalogError, "input_changed") as caught:
             self.compare(review=True)
+        self.assertEqual(caught.exception.input_index, 1)
         self.inputs[1] = replace(self.right, sha256=vault.digest(Path(self.right.path)), version="v2")
         revised = self.compare(review=True)
         self.assertEqual(revised["changed_inputs"], [1])
@@ -184,8 +185,9 @@ class Analysis(unittest.TestCase):
                 db.execute("UPDATE metrics SET amount=100")
             return result
 
-        with patch.object(analysis, "_compute", mutate), self.assertRaisesRegex(CatalogError, "input_changed"):
+        with patch.object(analysis, "_compute", mutate), self.assertRaisesRegex(CatalogError, "input_changed") as caught:
             self.compare()
+        self.assertEqual(caught.exception.input_index, 0)
         self.no_record()
 
     def test_equal_copies_not_independent_and_no_live_capability(self):

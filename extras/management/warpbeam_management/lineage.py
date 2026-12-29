@@ -1,6 +1,8 @@
 """Owner-only lineage over committed P1/P4 records and explicit downstream receipts."""
 import argparse
 from collections import deque
+from dataclasses import asdict
+from time import monotonic
 import json
 from pathlib import Path
 import re
@@ -8,6 +10,7 @@ import sqlite3
 
 from warpbeam.contracts import identity
 
+from . import partition
 from .analysis import _record, check_pins, partition_key
 from .catalog import Catalog, CatalogError, fingerprint, now, read_plan, require
 
@@ -141,6 +144,90 @@ def capture(catalog, run, original, *, binding=None):
                      inputs, [output], {i["binding"] for i in inputs})
 
 
+def partition_pin(request):
+    """Arguments to impact() for an exact table, native snapshot and partition."""
+    partition.ticket(request)
+    m = request.source
+    dataset = "table-" + fingerprint([m.catalog_id, m.table_id])
+    return m.binding, dataset, m.snapshot, m.partition
+
+
+def _table_run(request):
+    return "table-" + fingerprint(["single/1", request.run])
+
+
+def _partition_record(request, grant, result):
+    binding, dataset, snapshot, part = partition_pin(request)
+    m = request.source
+    pin = dict(binding=binding, dataset=dataset, version=snapshot, partition=part,
+               digest=m.sha256, projection=fingerprint([m.schema, m.columns, m.unit, m.as_of,
+                                                        m.deletes, m.delete_receipt]))
+    origin = dict(binding=binding, request=partition.ticket(request), decision=fingerprint(asdict(grant)))
+    output = _output("analysis", _table_run(request), "1", result["result_digest"])
+    return pin, origin, output
+
+
+def partition_run(catalog, target, request, current, *, register=False, timeout_ms=None):
+    """Explicit owner SDK. Compute here, never import a caller-supplied or trial receipt."""
+    partition.ticket(request)
+    require(request.purpose == "owner-recall" and type(register) is bool, "invalid_request")
+    if timeout_ms is not None:
+        require(type(timeout_ms) is int and timeout_ms > 0, "invalid_budget")
+    deadline = monotonic() + min(timeout_ms or request.timeout_ms, request.timeout_ms) / 1000
+
+    def remaining():
+        ms = int((deadline - monotonic()) * 1000)
+        require(ms > 0, "time_budget")
+        return ms
+
+    run = _table_run(request)
+    m = request.source
+    if not register:
+        prior = inspect_run(catalog, run)
+        require(not prior["stale"] and prior["origin"].get("request") == partition.ticket(request),
+                "stale_input")
+    grant = partition.require_current(catalog, target, request, current, timeout_ms=remaining())
+    if not register:
+        require(prior["origin"]["decision"] == fingerprint(asdict(grant)), "stale_input")
+
+    def pinned(*args):
+        decision = current(*args)
+        require(decision == grant, "unavailable")
+        return decision
+
+    stamp = partition._file_stamp(target)
+    result = partition.compare(catalog, target, request, pinned, timeout_ms=remaining())
+    # A rejected final decision cannot leave an eligible parent or consume a run ID.
+    # Keep the external callback outside the write lock. Re-read P5 inside the transaction.
+    partition.require_current(catalog, target, request, current, grant, timeout_ms=remaining())
+    pin, origin, output = _partition_record(request, grant, result)
+    transform = fingerprint([m.schema, m.query, m.engine, m.unit])
+    with catalog._db(write=register, timeout=min(2, remaining() / 1000)) as db:
+        bound = catalog._checked(db, m.binding, target, "analyze")
+        require(bound["scope"] == "local" and bound["epoch"] == m.epoch, "unavailable")
+        if register:
+            _init(db)
+            # One immutable export per native table version and partition in this catalog.
+            db.execute("""CREATE TABLE IF NOT EXISTS lineage_partition(
+                dataset TEXT, snapshot TEXT, part TEXT, manifest TEXT NOT NULL,
+                PRIMARY KEY(dataset, snapshot, part))""")
+            key = (pin["dataset"], m.snapshot, m.partition)
+            db.execute("INSERT OR IGNORE INTO lineage_partition VALUES(?,?,?,?)", (*key, fingerprint(pin)))
+            existing = db.execute("""SELECT manifest FROM lineage_partition
+                WHERE dataset=? AND snapshot=? AND part=?""", key).fetchone()
+            require(existing[0] == fingerprint(pin), "version_conflict")
+            _save(db, run, transform, origin, [pin], [output.copy()], {m.binding})
+        saved = _get(db, run)
+        require(not saved["stale"] and saved["origin"] == origin and saved["inputs"] == [pin]
+                and saved["transform"] == transform and saved["outputs"] ==
+                [dict(output, ref=fingerprint(["local", run, output]))], "stale_input")
+        require(partition._file_stamp(target) == stamp, "changed_input")
+        partition._valid_now(grant)
+        remaining()
+    return dict(run=run, output=saved["outputs"][0]["ref"], result=result["result"],
+                decision=grant.revision, expires=grant.expires, evidence=result["result_digest"])
+
+
 def derive(catalog, run, transform, inputs, outputs):
     """Owner's completed run. All outputs must share these exact consumed references."""
     require(isinstance(inputs, list) and 0 < len(inputs) <= 256 and len(set(inputs)) == len(inputs)
@@ -254,9 +341,18 @@ def impact(catalog, binding, dataset, version, partition=None, *, event=None, li
         seeds = db.execute("""SELECT run,(part=? OR ?) FROM lineage_edge
             WHERE binding=? AND dataset=? AND version=? AND (part IS NULL OR ? IS NULL OR part=?)
             LIMIT ?""", (partition, whole_doc, *pin, partition, limit+1))
-        hits, remaining = _walk(db, seeds, limit)
+        hits, remaining = _walk(db, seeds, limit, internal=event is not None)
         if event is not None:
             _invalidate(db, pin, event, hits, remaining)
+            # A frozen descendant still loses eligibility. Do not return its identity or outputs.
+            visible = []
+            for hit in hits:
+                try:
+                    _get(db, hit["run"])
+                except CatalogError:
+                    continue
+                visible.append(hit)
+            hits = visible
         return dict(status="recorded" if event is not None else "preview", hits=hits,
                     coverage="registered_only" if remaining >= 0 else "incomplete")
 
@@ -276,14 +372,20 @@ def alternative(catalog, run, changed, other, *, independent=False):
         return "candidate" if not _changed(db, b) else "needs_review"
 
 
-def pending(catalog, kind):
+def pending(catalog, kind, *, ref=None):
     """Private owner queue. Only opaque-version references, never a grant or a source payload."""
     require(kind in _ACTION, "unavailable")
     with catalog._db() as db:
         if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lineage_notice'").fetchone():
             return []
-        rows = db.execute("""SELECT n.notice,n.ref,o.run FROM lineage_notice n JOIN lineage_output o USING(ref)
-                             WHERE n.acknowledged IS NULL AND o.kind=? ORDER BY n.rowid""", (kind,))
+        sql = """SELECT n.notice,n.ref,o.run FROM lineage_notice n JOIN lineage_output o USING(ref)
+                 WHERE n.acknowledged IS NULL AND o.kind=?"""
+        args = [kind]
+        if ref is not None:
+            require(isinstance(ref, str) and re.fullmatch("[0-9a-f]{64}", ref), "unavailable")
+            sql += " AND n.ref=?"
+            args.append(ref)
+        rows = db.execute(sql + " ORDER BY n.rowid", args)
         result = []
         for notice, ref, run in rows:
             try:

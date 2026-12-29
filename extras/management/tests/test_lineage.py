@@ -124,6 +124,27 @@ class Lineage(unittest.TestCase):
         self.assertFalse(inspect_run(self.cat, "new")["stale"])
         self.assertTrue(inspect_run(self.cat, "whole")["stale"])
 
+    def test_correction_across_inaccessible_branch(self):
+        visible = self.fan()
+        sibling = self.source("private", 8)
+        other = self.pair("hidden", [self.a, sibling])
+        hidden = derive(self.cat, "hidden-build", "t", [ref(other)], [output("memory", "hidden")])
+        self.cat.freeze(sibling.binding)
+        with self.assertRaisesRegex(CatalogError, "incomplete"):
+            impact(self.cat, *self.pin, event="fix", limit=1)
+        self.assertFalse(inspect_run(self.cat, "base")["stale"])
+        result = impact(self.cat, *self.pin, event="fix")
+        self.assertEqual(result["status"], "recorded")
+        self.assertEqual({r["run"] for r in result["hits"]}, {"base", "build", "summary"})
+        self.assertNotIn(ref(hidden), json.dumps(result))
+        self.assertTrue(inspect_run(self.cat, "summary")["stale"])
+        self.assertEqual([n["ref"] for n in pending(self.cat, "memory")], [ref(visible, 1)])
+        self.assertEqual(impact(self.cat, *self.pin, event="fix")["status"], "duplicate")
+        with self.cat._db() as db:
+            self.assertEqual(db.execute("SELECT sum(stale) FROM lineage_run").fetchone()[0], 5)
+        with self.assertRaises(CatalogError):
+            inspect_run(self.cat, "hidden-build")
+
     def test_no_partial_publication_or_late_result(self):
         both = self.fan()
         self.assertEqual(impact(self.cat, *self.pin, limit=1)["coverage"], "incomplete")

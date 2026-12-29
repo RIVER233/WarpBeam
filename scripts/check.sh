@@ -5,8 +5,11 @@ cd "$(dirname "$0")/.."
 # Use a disposable interpreter so both processes see this checkout first.
 "${PYTHON:-python3}" -IB - <<'PY'
 from pathlib import Path
+from importlib.util import find_spec
+import shutil
 import site
 import subprocess
+import sys
 import tempfile
 import venv
 
@@ -26,6 +29,15 @@ with tempfile.TemporaryDirectory() as folder:
     # Keep the core run independent. Only a full checkout has this optional project.
     companion = Path.cwd() / "extras/management"
     if result == 0 and (companion / "pyproject.toml").is_file():
+        # The Parquet worker only mounts this disposable prefix. A .pth pointing
+        # outside it works for discovery but cannot supply the isolated engine.
+        arrow = find_spec("pyarrow") if sys.platform == "linux" else None
+        if arrow is not None:
+            source = Path(arrow.origin).parent
+            if source.name != "pyarrow" or not arrow.submodule_search_locations:
+                raise RuntimeError("expected an installed pyarrow package")
+            shutil.copytree(source, Path(packages) / "pyarrow",
+                            symlinks=True, ignore=shutil.ignore_patterns("__pycache__", "tests"))
         (Path(packages) / "management.pth").write_text(str(companion) + "\n", encoding="utf-8")
         result = subprocess.call([python, "-IB", Path.cwd() / "scripts/check.py"], cwd=companion)
     raise SystemExit(result)
