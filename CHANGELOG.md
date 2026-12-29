@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0] · Unreleased
+
+Local release candidate. The public installation example still targets 0.2.0.
+
+- Pair local reader hosts, grant short-lived document handoffs and manage the optional per-user broker from the desktop panel. Login startup requires an explicit choice.
+- Export PDFs locally with the optional PaddleOCR-VL integration. GPU acceleration uses a separately prepared Linux runtime. The core text install still has no third-party runtime dependencies.
+- Record notebook withdrawals transactionally. The optional management companion 0.8.0 pins core 0.3.0 and checks independent notebook decisions during managed recovery. Native Vault snapshots retain capture-time semantics.
+- Keep owner-only catalog, reports, analysis, lineage, recovery and approved mirrors in the separate management package. Single-partition Parquet checks require the optional Linux runtime. Lake experiments remain source-only.
+- Preserve the frozen `agent/1` fixture. Run the Windows suite by whole modules and check the isolated Parquet runtime on Linux.
+
+Read the [upgrade and rollback guide](docs/guides/upgrade-0.3.md) before opening a copy of an existing library. Keep desktop configuration, management catalog, backups and current withdrawal decisions independently.
+
 ## [0.2.0] · 2026-12-23
 
 First stable `0.2.0` release of **WarpBeam** (renamed from `WarpBeam-MCP` to reflect its SQLite evidence-database core across Python SDK, CLI, loopback HTTP, and MCP stdio).

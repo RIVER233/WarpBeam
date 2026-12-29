@@ -8,6 +8,7 @@ recursive-include examples/objects *
 include scripts/verify_desktop.py scripts/verify_dist.py scripts/verify_upgrade.py scripts/verify_mcp.py
 include .gitattributes
 include scripts/check.py ci.lock ci-pdf.lock
+include server.json scripts/verify_transition.py
 
 include examples/editions.py examples/public_editions.py examples/sdk_quickstart.py examples/local_rerank.py examples/impact.py examples/check_report.py
 include scripts/systems.py scripts/reproduce.py examples/evidence.py

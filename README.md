@@ -22,6 +22,8 @@ An engineer measures **4 ms** of latency. The limit is **5 ms**, so the report s
 
 ## Try the offline demo
 
+**Local 0.3.0 candidate** · See [upgrade and rollback](docs/guides/upgrade-0.3.md) for the unpublished build and optional management 0.8.0. The command below installs the published 0.2.0 demo.
+
 Install the released text core in a fresh Python 3.11–3.13 virtual environment with SQLite FTS5. It has no third-party runtime dependencies. After the download, the demo runs offline with synthetic data in a temporary library. No model, account or personal documents are required.
 
 ```sh

@@ -94,6 +94,10 @@ def verify(tmp, output, pdf_wheel):
                 check((source / relative).read_bytes() == path.read_bytes(),
                       f"sdist differs from source: {relative}")
     check((source / "LICENSE").read_bytes() == (ROOT / "LICENSE").read_bytes(), "sdist license")
+    release = runpy.run_path(str(tree / "src/warpbeam/__init__.py"))["__version__"]
+    check((source / "server.json").read_bytes() == (tree / "server.json").read_bytes()
+          and json.loads((source / "server.json").read_bytes())["version"] == release,
+          "MCP metadata differs from core version")
     run([sys.executable, "-IBc", "import setuptools.build_meta as b; b.build_wheel('dist')"], source)
     wheel, = (source / "dist").glob("*.whl")
     with zipfile.ZipFile(wheel) as z:
@@ -128,8 +132,7 @@ def verify(tmp, output, pdf_wheel):
     print("Installed suite:", counts)
     cli = folder / "bin/warpbeam"
     check("source" in run([cli, "--help"]), "entry point")
-    version = runpy.run_path(str(tree / "src/warpbeam/__init__.py"))["__version__"]
-    check(run([cli, "--version"]).strip() == f"warpbeam {version}", "version flag")
+    check(run([cli, "--version"]).strip() == f"warpbeam {release}", "version flag")
     doctor = json.loads(run([cli, "doctor"]))
     check(doctor["ok"] and doctor["pypdf_detected"] == bool(pdf_wheel), "installed profile")
     print("Installed profile", "pdf" if pdf_wheel else "basic", sys.version.split()[0])

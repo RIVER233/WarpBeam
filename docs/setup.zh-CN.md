@@ -6,7 +6,9 @@
 
 [返回首页](../README.zh-CN.md) · [English](setup.md)
 
-## 宿主与动态授权（开发分支）
+## 宿主与动态授权（本地候选版 0.3.0）
+
+先核对本地候选包，再按[升级与回退指南](guides/upgrade-0.3.md)在隔离副本上验证。
 
 用包含本改动的安装版本执行 `warpbeam --home LIB gui`，进入「宿主与动态授权」。Windows 在源码目录执行 `python -m pip install ".[desktop]"`。已发布的 v0.2.0 轮包还没有这个入口。见[桌面配置与连接](guides/desktop.md)。
 

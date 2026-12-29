@@ -87,6 +87,21 @@ class Recovery(unittest.TestCase):
             restore(self.bundle, self.pin, target)
         self.assertFalse(target.exists())
 
+    def test_previous_core_set_keeps_its_pin_and_quarantine(self):
+        with patch("warpbeam_management.recovery.__version__", "0.2.0"):
+            self.new_snapshot()
+        self.assertEqual(verify(self.bundle, self.pin)[0]["version"], "0.2.0")
+        self.assertEqual(self.run_drill()["notebook_status"], "pending")
+        manifest = self.bundle / "recovery.json"
+        self.assertEqual(vault.digest(manifest), self.pin)
+        meta = json.loads(manifest.read_bytes())
+        for change in ({"version": "0.3.1"}, {"version": "0.1.0"}, {"schema": "recovery/2"}):
+            manifest.write_text(json.dumps(dict(meta, **change)), encoding="utf8")
+            with self.assertRaisesRegex(CatalogError, "pin_mismatch"):
+                verify(self.bundle, self.pin)
+            with self.assertRaisesRegex(CatalogError, "unsupported_set"):
+                verify(self.bundle, vault.digest(manifest))
+
     def notebook_fixture(self, *, after=False):
         self.note_args = dict(documents=["keep"], memory="study")
         for name in ("other", "study"):

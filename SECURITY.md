@@ -34,7 +34,7 @@ Service administration is available only in the local owner CLI and panel. The b
 
 ## Supported versions
 
-For the current WarpBeam release (`v0.2.0`), include the installed version and Git commit in reports. Historical release notes describe earlier builds.
+Include the installed version and Git commit in reports. State whether the build came from a published release or a local checkout.
 
 ## Reporting a vulnerability
 

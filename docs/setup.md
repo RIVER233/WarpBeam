@@ -6,7 +6,9 @@
 
 [Overview](../README.md) · [简体中文](setup.zh-CN.md)
 
-## Verified host pairing (development branch)
+## Verified host pairing (local 0.3.0 candidate)
+
+Use a verified local wheel and follow [upgrade and rollback](guides/upgrade-0.3.md) before testing with existing data.
 
 Open `warpbeam --home LIB gui` and choose the first tab. On Windows install this branch with `python -m pip install ".[desktop]"` for pywin32 and psutil. The published v0.2.0 wheel predates this feature. Use a separate library on each operating system.
 
