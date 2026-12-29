@@ -30,7 +30,13 @@ warpbeam --home LIB quota apply --domain papers --doc DOC --revision REV --sha25
 
 - `quota local --domain papers --doc DOC --revision REV --sha256 SHA --result-file FILE` 预览本地 JSON 或 ZIP，输出包含原文差异，请仅在可信本机查看。也可将 `--result-file FILE` 改为 `--ocr chi_sim+eng`，需要本机 pdftoppm、Tesseract 和相应语言包。
 - 人工复核页码、数字、公式和引用后，重复同一命令并附加 `--apply-digest DIGEST`。结果变动时拒绝写入。
-- `quota inspect --domain papers --doc DOC --revision REV --sha256 SHA` 返回当前解析 ID。将 `inspect` 换成 `rollback` 并附加 `--parse-id ID` 可回退上一份投影。修改索引可能使旧引文失效，先备份，再用 `audit_report` 核对受影响结论。
+- `quota inspect --domain papers --doc DOC --revision REV --sha256 SHA` 返回当前解析 ID 和逐页质量。原生导入或回退到原生文本时 ID 为空，按需从原件复查，缺少可选 PDF 依赖时质量为空。将 `inspect` 换成 `rollback` 并附加 `--parse-id ID` 可回退上一份投影。修改索引可能使旧引文失效，先备份，再用 `audit_report` 核对受影响结论。
+
+### 文件能打开，中文搜不到
+
+1. 在原页选一个能辨认的短词，检查 `quality.pages`。原生 `covered` 统计通过文字层检查的页数，`passages` 才是分段数。参考文献等页面可能有文本但没有索引段。英文能搜到也不能证明中文可读。
+2. `unmapped_cid` 表示本页使用了缺少 Unicode 映射的 Adobe-GB1 Identity 字体，字形编号可能被读成无关字符。此标记加入 `ocr` 建议页，保留原生段落供比较，不自动覆盖。检测仅覆盖这类字体，仍需抽查表格、符号与正文。
+3. 先预览已有的离线解析结果，或显式用 `--ocr chi_sim+eng` 重识别建议页。OCR 按行合并相邻汉字，保留数字和单位边界。若映射异常页没识别出汉字，预览返回 `ocr_failed`，当前索引不变。检查 `low_confidence`、变化页和关键数字后再确认摘要。应用后用原短词复查物理页和引文，结果不可靠时按当前解析 ID 回退。
 
 ### PaddleOCR-VL-1.8
 

@@ -148,6 +148,13 @@ class Blocks(unittest.TestCase):
         with patch("shutil.which",return_value="bin"),patch.object(q,"_run",return_value=b"eng"),self.assertRaisesRegex(SourceError,"ocr_language_missing"):
             q.local_ocr(b"", "chi_sim")
 
+    def test_ocr_chinese_words_keep_lines_numbers_and_units(self):
+        words = [(1, "负"), (1, "泊"), (1, "松"), (1, "比"), (2, "强"), (2, "度"), (2, "13"), (2, "MPa")]
+        tsv = "\n".join(f"5\t1\t1\t1\t{line}\t1\t0\t0\t0\t0\t97\t{w}" for line,w in words).encode()
+        with patch.object(q, "_run", side_effect=[b"image", tsv]):
+            text, _ = q._recognize("renderer", "ocr", "sample.pdf", 1, "chi_sim+eng")
+        self.assertEqual(text, "负泊松比\n强度 13 MPa")
+
 
 @unittest.skipUnless(importlib.util.find_spec("pypdf"),"requires PDF profile")
 class Workflow(unittest.TestCase):
@@ -262,6 +269,36 @@ class Workflow(unittest.TestCase):
         self.call("apply_parse",**a,ticket=draft["ticket"])
         self.assertEqual([p["text"] for p in self.lib.document(a["doc"])["passages"]],["kN","Original 13"])
 
+    def test_unmapped_cid_is_reviewable_and_reversible(self):
+        from integration.test_pdf import fixture
+        font = (b"<< /Type /Font /Subtype /Type0 /BaseFont /Example /Encoding /Identity-H "
+                b"/DescendantFonts [<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example "
+                b"/CIDSystemInfo << /Registry (Adobe) /Ordering (GB1) /Supplement 4 >> >>] >>")
+        codes = b"\x05\x61\x06\x45"
+        self.data = fixture(codes, font=font)
+        self.sha = hashlib.sha256(self.data).hexdigest()
+        parts, report = q.inspect_pdf(self.data)
+        self.assertTrue(parts)
+        self.assertEqual(report["pages"][1]["flags"], ["unmapped_cid"])
+        self.assertEqual(report["ocr"], [1,2])
+        other = fixture(codes, font=font.replace(b"(GB1)", b"(Identity)"))
+        self.assertEqual(q.inspect_pdf(other)[1]["ocr"], [1])
+        self.assertFalse(ingestion._unmapped_gb1({"/Encoding": "/Identity-H", "/ToUnicode": object()}))
+        a = self.publish()
+        before = self.lib.document(a["doc"])["passages"]
+        with patch("shutil.which", return_value="bin"), patch.object(q, "_run", return_value=b"chi_sim"):
+            with patch.object(q, "_recognize", side_effect=[("", -1), ("Latin only", 98)]):
+                with self.assertRaisesRegex(SourceError, "ocr_failed"):
+                    self.call("preview_parse", **a, mode="ocr", language="chi_sim")
+            self.assertEqual(self.lib.document(a["doc"])["passages"], before)
+            with patch.object(q, "_recognize", side_effect=[("", -1), ("负泊松比材料", 72)]):
+                draft = self.call("preview_parse", **a, mode="ocr", language="chi_sim")
+        self.assertIn("low_confidence", draft["quality"]["pages"][1]["flags"])
+        self.call("apply_parse", **a, ticket=draft["ticket"])
+        self.assertEqual(self.lib.store.search("负泊松比")["results"][0]["page_start"], 2)
+        self.call("rollback_parse", **a, id=draft["id"])
+        self.assertEqual(self.lib.document(a["doc"])["passages"], before)
+
     def test_invalid_import_keeps_index(self):
         a = self.publish()
         for changes,code in [({"schema":"wrong"},"unsupported_schema"),({"source_sha256":"bad"},"source_mismatch"),
@@ -302,12 +339,16 @@ class Workflow(unittest.TestCase):
         preview = call("local", *args)
         with self.assertRaisesRegex(SourceError, "conflict"):
             call("local", *args, "--apply-digest", "wrong")
-        self.assertIsNone(call("inspect")["parse_id"])
+        native = call("inspect")
+        self.assertIsNone(native["parse_id"])
+        self.assertEqual(native["quality"]["covered"], 1)
+        with patch.object(q, "inspect_pdf", side_effect=SourceError("pdf_unavailable")):
+            self.assertIsNone(call("inspect")["quality"])
         call("local", *args, "--apply-digest", preview["digest"])
         key = call("inspect")["parse_id"]
         self.assertTrue(key)
         call("rollback", "--parse-id", key)
-        self.assertIsNone(call("inspect")["parse_id"])
+        self.assertEqual(call("inspect"), native)
 
     def test_docling_owner_requires_matching_destination_and_budget(self):
         from warpbeam.cli import parser, run

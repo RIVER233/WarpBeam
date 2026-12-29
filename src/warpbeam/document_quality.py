@@ -14,19 +14,28 @@ from .contracts import SourceError
 PDF = "application/pdf"
 
 
-def summarize(count, passages, raw=None):
+def _issue(text, unmapped):
+    if ingestion.garbled(text):
+        return "garbled"
+    if not ingestion.TERM.search(text):
+        return "no_text"
+    if unmapped:
+        return "unmapped_cid"
+
+
+def summarize(count, passages, raw=None, *, unmapped=()):
     grouped = defaultdict(list)
     for p in passages:
         grouped[p.page].append(p)
-    rows = []
+    rows, missing = [], []
     for pg in range(1, count+1):
         parts = grouped[pg]
         text = raw[pg] if raw is not None else "\n".join(p.text for p in parts)
         flags = []
-        if ingestion.garbled(text):
-            flags.append("garbled")
-        elif not ingestion.TERM.search(text):
-            flags.append("no_text")
+        issue = _issue(text, pg in unmapped)
+        if issue:
+            flags.append(issue)
+            missing.append(pg)
         if any(p.asset_type == "table" and not p.headers for p in parts):
             flags.append("missing_header")
         if (text.count("$$") % 2 or text.count("{") != text.count("}")
@@ -35,15 +44,14 @@ def summarize(count, passages, raw=None):
         if any(p.asset_type == "figure" and not p.image_key for p in parts):
             flags.append("unbound_caption")
         rows.append(dict(page=pg, chars=len("".join(text.split())), flags=flags, passages=len(parts)))
-    missing = [r["page"] for r in rows if {"garbled", "no_text"}.intersection(r["flags"])]
     return dict(pages=rows, count=count, covered=count-len(missing), ocr=missing,
                 status="pending_ocr" if len(missing) == count else "mixed" if missing else "text")
 
 
 def inspect_pdf(data):
-    rows = []
-    passages = ingestion.extract(PDF, data, inspection=rows)
-    return passages, summarize(len(rows), passages, dict(rows))
+    rows, unmapped = [], set()
+    passages = ingestion.extract(PDF, data, inspection=rows, unmapped=unmapped)
+    return passages, summarize(len(rows), passages, dict(rows), unmapped=unmapped)
 
 
 def _run(cmd, data=None):
@@ -76,6 +84,9 @@ def _recognize(render, ocr, source, pg, language):
         if not scores:
             continue
         value = "\n".join(" ".join(words) for words in lines.values())
+        # Joining TSV words can break every Chinese bigram in the passage index.
+        if "chi_sim" in lang:
+            value = re.sub(r"(?<=[一-鿿]) (?=[一-鿿])", "", value)
         if ingestion.garbled(value) or not ingestion.TERM.search(value):
             continue
         score = sum(scores)/len(scores)
@@ -99,9 +110,13 @@ def local_ocr(data, language):
     with TemporaryDirectory() as tmp:
         source = Path(tmp) / "document.pdf"
         source.write_bytes(data)
-        for pg, raw in ingestion.pages(PDF, data):
-            if ingestion.garbled(raw) or not ingestion.TERM.search(raw):
+        unmapped = set()
+        for pg, raw in ingestion.pages(PDF, data, unmapped=unmapped):
+            if _issue(raw, pg in unmapped):
                 value, score = _recognize(render,ocr,source,pg,language)
+                if pg in unmapped and not re.search("[一-鿿]", value):
+                    # Do not replace an existing bilingual page with only its Latin text.
+                    raise SourceError("ocr_failed")
                 if not value:
                     continue
                 if score < 80:

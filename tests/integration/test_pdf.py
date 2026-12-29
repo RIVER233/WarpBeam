@@ -9,14 +9,14 @@ from warpbeam.contracts import Event, SourceError
 from warpbeam.store import SourceStore
 
 
-def fixture(text):
+def fixture(text, *, font=b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"):
     stream = b"BT /F1 12 Tf 10 100 Td (" + text + b") Tj ET"
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 /MediaBox [0 0 300 300] >>",
         b"<< /Type /Page /Parent 2 0 R /Resources << >> >>",
         b"<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R >>",
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        font,
         b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
     ]
     pdf = bytearray(b"%PDF-1.4\n")

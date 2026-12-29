@@ -204,7 +204,20 @@ def _split_markdown_blocks(body: str) -> list[str]:
     return blocks
 
 
-def pages(media_type, payload):
+def _unmapped_gb1(font):
+    # Identity maps character codes to glyph IDs, not to Unicode. Only inspect
+    # fonts actually used to draw text, including those nested in form XObjects.
+    if (not font or "/ToUnicode" in font or font.get("/Encoding") not in ("/Identity-H", "/Identity-V")
+            or not font.get("/DescendantFonts")):
+        return False
+    try:
+        info = font["/DescendantFonts"][0].get_object()["/CIDSystemInfo"]
+        return info.get("/Registry") == "Adobe" and info.get("/Ordering") == "GB1"
+    except (KeyError, IndexError, TypeError, AttributeError):
+        return False
+
+
+def pages(media_type, payload, *, unmapped=None):
     if media_type in ("text/plain", "text/markdown"):
         try:
             yield None, payload.decode("utf-8-sig")
@@ -221,8 +234,14 @@ def pages(media_type, payload):
             raise SourceError("encrypted_pdf")
         if not len(reader.pages):
             raise SourceError("invalid_pdf")
+
+        def observe(text, cm, tm, font, size):
+            if number not in unmapped and not text.isascii() and _unmapped_gb1(font):
+                unmapped.add(number)
+
+        visitor = observe if unmapped is not None else None
         for number, page in enumerate(reader.pages, 1):
-            yield number, page.extract_text() or ""
+            yield number, page.extract_text(visitor_text=visitor) or ""
     except SourceError:
         raise
     except Exception:
@@ -288,11 +307,11 @@ def _parts(text, kind="text"):
             start = next_start if next_start > start else end
 
 
-def extract(media_type, payload, *, inspection=None):
+def extract(media_type, payload, *, inspection=None, unmapped=None):
     passages = []
     size = 0
     finished = False
-    for page, raw in pages(media_type, payload):
+    for page, raw in pages(media_type, payload, unmapped=unmapped):
         size += len(raw)
         if size > MAX_TEXT:
             raise SourceError("text_too_large")

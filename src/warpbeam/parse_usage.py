@@ -204,9 +204,17 @@ def _local(lib, args, request):
     if args.action == "inspect":
         with lib.store.connect() as db:
             db.execute("BEGIN")
-            lib.parsing.source(db, request)
+            _, _, data = lib.parsing.source(db, request)
             info = parse_session.meta(db, lib.domain, args.doc)
-            return dict(parse_id=info.get("id"), provider=info.get("provider"), quality=info.get("quality"))
+        quality = info.get("quality")
+        if not info:
+            from .document_quality import inspect_pdf
+            try:
+                _, quality = inspect_pdf(data)
+            except SourceError as exc:
+                if str(exc) != "pdf_unavailable":
+                    raise
+        return dict(parse_id=info.get("id"), provider=info.get("provider"), quality=quality)
     if args.action == "rollback":
         return lib.parsing.finish(dict(request, action="rollback_parse", id=args.parse_id))
     if args.result_file:
