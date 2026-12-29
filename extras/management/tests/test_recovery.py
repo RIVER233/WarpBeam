@@ -11,12 +11,13 @@ import time
 import unittest
 from unittest.mock import patch
 
-from warpbeam import WarpBeam, retrieval, vault
+from warpbeam import UnauthorizedError, ValidationError, WarpBeam, assets, memory, retrieval, vault
 from warpbeam.contracts import SourceError
 from warpbeam.store import SourceStore
 from warpbeam_management import Catalog, CatalogError, Target
 from warpbeam_management.authority import advance
 from warpbeam_management.drill import drill, rescue
+from warpbeam_management.notebooks import export_notebook
 from warpbeam_management.recovery import Component, build, restore, verify
 from warpbeam_management.restic import Restic
 from warpbeam_management.recover import main
@@ -85,6 +86,138 @@ class Recovery(unittest.TestCase):
         with self.assertRaisesRegex(CatalogError, "missing_required"):
             restore(self.bundle, self.pin, target)
         self.assertFalse(target.exists())
+
+    def notebook_fixture(self, *, after=False):
+        self.note_args = dict(documents=["keep"], memory="study")
+        for name in ("other", "study"):
+            grant = self.wb.grant("writer", "lab", documents=["keep"], memory=name, memory_write=True)
+            with self.wb.reader(grant["token"]) as reader:
+                for uid in ("N", "K"):
+                    record = reader.pack_asset(dict(id=uid, items=[dict(ref=self.journal["approval"]["allow"])],
+                        claims=[dict(id="fact", text="Approved", by="writer", requires=[0])]))
+                    reader.save_memory(record)
+                    if uid == "N":
+                        link = reader.save_memory(reader.pack_asset(assets.revise(record)))["link"]
+        if not after:
+            self.new_snapshot()
+        with self.wb.reader(grant["token"]) as reader:
+            reader.withdraw_memory(**link)
+        if after:
+            self.new_snapshot()
+        self.scope = memory.scope_pin(self.wb.home, grant["token"])
+        section = export_notebook(self.cat, self.key, self.target, self.bundle, self.pin, self.scope)
+        self.journal.update(schema="decisions/2", notebook=section)
+        return section
+
+    def check_notebook(self, parts):
+        wb = WarpBeam(parts.parent / "library")
+        for args in (dict(memory="other", documents=["keep"]), dict(memory="study"),
+                     dict(self.note_args, memory_write=True)):
+            with self.assertRaises(UnauthorizedError):
+                wb.grant("check", "lab", **args)
+        grant = wb.grant("check", "lab", **self.note_args)
+        try:
+            with WarpBeam(wb.home).reader(grant["token"]) as reader:
+                self.assertEqual([i["id"] for i in reader.search_memory("")["items"]], ["K"])
+                for revision in (None, 1, 2):
+                    with self.assertRaisesRegex(ValidationError, "missing"):
+                        reader.read_memory("N", revision=revision)
+                self.assertEqual(reader.read_memory("K")["audit"]["status"], "current")
+                self.assertTrue(reader.search("Approved")["results"])
+            with SourceStore(wb.home, readonly=True).connect() as db:
+                rows = db.execute("SELECT scope,withdrawn_by FROM memory_records WHERE id='N' AND revision=2")
+                self.assertEqual({json.loads(s)[0]: bool(v) for s, v in rows}, {"study": True, "other": False})
+        finally:
+            wb.revoke(grant["id"])
+        return True
+
+    def test_notebook_replay_and_reopen(self):
+        section = self.notebook_fixture()
+        self.assertEqual(section["through"], 1)
+        self.assertNotIn("Approved", json.dumps(section))
+        for _ in range(2):
+            outcome = self.run_drill(verify_parts=self.check_notebook)
+            self.assertEqual((outcome["notebook_status"], outcome["notebook_through"]), ("scope_verified", 1))
+            self.assertFalse(outcome["ready_for_service"])
+
+    def test_notebook_withdrawal_already_in_snapshot(self):
+        self.notebook_fixture(after=True)
+        self.assertTrue(self.run_drill(verify_parts=self.check_notebook)["business_verified"])
+
+    def test_legacy_documents_cannot_admit_notebooks(self):
+        self.notebook_fixture()
+        self.journal.pop("notebook")
+        self.journal["schema"] = "decisions/1"
+
+        def pending(parts):
+            with self.assertRaises(UnauthorizedError):
+                WarpBeam(parts.parent / "library").grant("check", "lab", **self.note_args)
+            return True
+
+        result = self.run_drill(verify_parts=pending)
+        self.assertEqual(result["notebook_status"], "pending")
+        self.assertTrue(result["grant_tested"])
+        self.journal["schema"] = "decisions/2"
+        with self.assertRaisesRegex(CatalogError, "wrong_notebook"):
+            self.run_drill()
+
+    def test_notebook_identity_gap_and_conflicts(self):
+        section = self.notebook_fixture()
+        event = section["events"][0]
+        with patch.object(WarpBeam, "grant", side_effect=AssertionError):
+            for obj, key, value, reason in (
+                (section, "epoch", 3, "wrong_notebook"),
+                (section, "pin", "0" * 64, "wrong_notebook"),
+                (section, "scope", "0" * 64, "wrong_notebook"),
+                (section, "through", 2, "notebook_gap"),
+                (event, "seq", 2, "notebook_gap"),
+                (event, "revision", 1, "notebook_revision_conflict"),
+                (event, "sha256", "0" * 64, "notebook_revision_conflict"),
+            ):
+                with self.subTest(key=key), patch.dict(obj, {key: value}), self.assertRaisesRegex(CatalogError, reason):
+                    self.run_drill()
+            heads = iter([True, True, True, False])
+            with self.assertRaisesRegex(CatalogError, "decisions_stale"):
+                self.run_drill(head=lambda: vault.digest(self.decisions) if next(heads) else "")
+
+    def test_notebook_checkpoint_rejects_rollback_and_fork(self):
+        section = self.notebook_fixture()
+        self.publish(initialize=True)
+        self.journal["generation"] = 10
+        with patch.dict(section, through=0, events=[]), self.assertRaisesRegex(CatalogError, "authority_rollback"):
+            self.publish()
+        with patch.dict(section["events"][0], id="K"), self.assertRaisesRegex(CatalogError, "authority_fork"):
+            self.publish()
+        with patch.dict(section, scope="0" * 64), patch.dict(section["events"][0], scope="0" * 64):
+            with self.assertRaisesRegex(CatalogError, "wrong_decisions"):
+                self.publish()
+
+    def test_notebook_legacy_tombstone_and_missing_scope(self):
+        self.notebook_fixture()
+        with SourceStore(self.wb.home).connect() as db:
+            db.execute("DROP TABLE memory_withdrawals")
+        with self.assertRaisesRegex(CatalogError, "notebook_history_incomplete"):
+            export_notebook(self.cat, self.key, self.target, self.bundle, self.pin, self.scope)
+        with self.assertRaisesRegex(CatalogError, "notebook_missing"):
+            export_notebook(self.cat, self.key, self.target, self.bundle, self.pin, "0" * 64)
+
+    def test_cli_notebook_and_document_checkpoint_upgrade(self):
+        section = self.notebook_fixture()
+        with patch("sys.argv", ["warpbeam-recovery", "notebook", "--catalog", str(self.cat.path),
+                                "--binding", self.key, "--home", str(self.target.path),
+                                "--instance", self.target.instance, "--bundle", str(self.bundle),
+                                "--pin", self.pin, "--scope-pin", self.scope]), redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(main(), 0)
+            self.assertEqual(json.loads(output.getvalue()), section)
+        del self.journal["notebook"]
+        self.journal["schema"] = "decisions/1"
+        self.publish(initialize=True)
+        with patch.dict(self.journal, schema="decisions/2", generation=10, notebook=section):
+            self.publish()
+            self.assertEqual(self.run_drill(authority=self.authority)["notebook_status"], "scope_verified")
+        self.journal["generation"] = 11
+        with self.assertRaisesRegex(CatalogError, "wrong_decisions"):
+            self.publish()
 
     def test_missing_index_cannot_pass(self):
         (self.parts / "idx").unlink()

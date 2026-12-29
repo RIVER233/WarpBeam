@@ -11,6 +11,7 @@ from warpbeam import WarpBeamError
 from .authority import advance
 from .catalog import Catalog, CatalogError, Target, read_plan, require
 from .drill import drill, rescue
+from .notebooks import export_notebook
 from .recovery import Component, MissingRequired, batch_status, build, verify
 from .restic import Restic
 
@@ -27,6 +28,9 @@ def _head(path):
 
 
 def run(args):
+    if args.action == "notebook":
+        return export_notebook(Catalog(args.catalog), args.binding, Target(args.home, args.instance),
+                               args.bundle, args.pin, args.scope_pin)
     if args.action == "build":
         spec = _read(args.plan)
         components = {k: Component(**row) for k, row in spec["components"].items()}
@@ -65,20 +69,24 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser(prog="warpbeam-recovery")
     commands = parser.add_subparsers(dest="action", required=True)
-    for name in ("build", "verify", "store", "lookup", "check-repo", "fetch", "drill", "advance", "rescue"):
+    for name in ("build", "notebook", "verify", "store", "lookup", "check-repo", "fetch", "drill", "advance", "rescue"):
         sub = commands.add_parser(name)
-        if name in ("build", "verify", "store", "drill"):
+        if name in ("build", "notebook", "verify", "store", "drill"):
             sub.add_argument("--bundle", required=True, type=Path)
-        if name in ("verify", "store", "drill"):
+        if name in ("notebook", "verify", "store", "drill"):
             sub.add_argument("--pin", required=True)
         if name in ("store", "lookup", "check-repo", "fetch", "rescue"):
             for flag in ("--restic", "--repo", "--password-file"):
                 sub.add_argument(flag, required=True, type=Path)
-        if name == "build":
-            for flag in ("--catalog", "--home", "--plan"):
+        if name in ("build", "notebook"):
+            for flag in ("--catalog", "--home"):
                 sub.add_argument(flag, required=True, type=Path)
             sub.add_argument("--instance", required=True)
             sub.add_argument("--binding", required=True)
+            if name == "build":
+                sub.add_argument("--plan", required=True, type=Path)
+            else:
+                sub.add_argument("--scope-pin", required=True)
         if name == "store":
             sub.add_argument("--journal", required=True, type=Path)
         if name == "lookup":

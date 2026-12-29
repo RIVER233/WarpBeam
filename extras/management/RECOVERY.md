@@ -115,3 +115,67 @@ warpbeam-recovery rescue --restic "$RESTIC" --repo "$REPO_COPY" --password-file 
 ```
 
 检查 `repository_checked`、`through`、`generation`、`fts`、`grant_tested` 和业务验证标记。rescue 只演练，退出时清理取回和还原目录。CLI 不自动完成宿主业务断言。T17 最终验收还要求独立物理主机与介质、原机断联、重新获取当前权威裁决、应用级查询和独立记录的恢复时间。
+
+## P2.9　笔记撤回与恢复时点
+
+**先选恢复语义。** 原生 Vault 还原捕获时点的数据。用旧快照重新授权可能看到后来撤回的笔记。需要核对当前撤回状态时，使用同一开发版本的核心和管理包，按下面步骤做受管恢复。演练不自动开放服务，普通文档授权和 T17 异机要求保持不变。
+
+### 受管演练
+
+1. 在原库用获准的笔记读者调用 `warpbeam.memory.scope_pin(home, token)`，只把返回的范围标识交给所有者。它对应笔记本名、域、来源模式和精确文档白名单。保密保存裁决文件与记录编号。升级所有写入端后，每次首次撤回会在同一 SQLite 事务内追加一条有序记录，重试同一链接不会重复计数。
+2. 在原库仍可核对时，由所有者从已认领的实例导出指定范围的完整撤回序列。每次撤回后更新并独立保存。导出只读，不会更新检查点或批准访问。
+
+```bash
+warpbeam-recovery notebook --catalog "$CAT" --binding "$B" --home "$LIB" --instance "$INSTANCE" \
+  --bundle ./bundle --pin "$PIN" --scope-pin "$SCOPE_PIN"
+```
+
+3. 将上面的完整 JSON 对象放在独立裁决的 `notebook` 字段，把顶层 `schema` 改为 `decisions/2`。沿用原文档事件和批准信息，更新有效期和递增的顶层 `generation`。笔记的 `through` 从零独立计数，事件从 1 连续编号，每条包含 `withdraw_memory`、范围、记录 ID、版次与摘要。核对绑定、代次、域和快照 pin，确认当前水位后再按 P2.6–P2.8 更新独立摘要与 `advance` 检查点。不得从旧快照自行推算空序列。裁决仍受 256 KiB 限制，不可截断。
+4. 每个检查点对应一个快照和一个精确笔记范围。原文档检查点可在保留历史且代次前进时扩展到该范围，之后不能降级、换范围、回退或替换事件前缀。其他范围另行核对。更新时暂停相关写入，避免独立裁决落后于原库。缺失最新裁决、发现旧版无序列的撤回记录或版本冲突时，停止恢复该笔记范围并人工复核。
+5. 执行原有 `drill` 或 `rescue`。报告中的 `captured` 为快照时点，`grant_tested` 对应文档测试。缺少裁决或仅有 `decisions/1` 时，`notebook_status=pending`，受管副本拒绝未核对的笔记授权。`scope_verified` 表示隔离副本已核对到 `notebook_through`，仅该精确范围可在演练中另行申请只读授权。可信宿主可在 `verify_parts` 中验证并撤销临时授权。CLI 不发放笔记凭据。演练退出清理副本，`ready_for_service` 始终为假。
+
+### 历史反例与验收
+
+**最小反例（2026-12-27）。** [笔记本测试](../../tests/test_memory.py)中的原文保持不变。只撤回笔记 N，保留引用同一原文的笔记 K。用 [Vault](../../src/warpbeam/vault.py) 分别恢复撤回前、后的快照，明确重新授予同名、同域、相同来源模式和文档白名单的笔记读权。本机开发线 `83dee1b` 与远端 main `14939eb` 的固定副本结果一致。
+
+| 样本 | 搜索可见 | 直接读 N 第 1 版 | 原文 |
+| --- | --- | --- | --- |
+| 原库撤回后 | K | 缺失 | 有效 |
+| 撤回前快照，重新授权后 | K、N | 返回原记录，依据复核无异常 | 有效 |
+| 撤回后快照，重新授权后 | K | 缺失 | 有效 |
+
+重开两份原生恢复库后结果相同。两个快照均拒绝旧令牌和只有文档权限的新读者。差异来自备份时点。文档裁决仍拒绝 `withdraw_memory`，仅在 [独立笔记序列](warpbeam_management/notebooks.py) 中处理该动作。
+
+<details>
+<summary>从正式仓根复现快照时点差异（只用临时合成库）</summary>
+
+```bash
+PYTHONPATH=src:tests python3 -B - <<'PY'
+from test_memory import Memory, WarpBeam, vault, ValidationError
+f = Memory()
+f.setUp()
+try:
+    link = f.reader.save_memory(f.record)["link"]
+    for stage in ("before", "after"):
+        if stage == "after":
+            f.reader.withdraw_memory(**link)
+        backup = f.root / stage
+        vault.transfer(f.wb.home, "backup", backup)
+        new = WarpBeam(f.root / ("restored-" + stage))
+        vault.transfer(new.home, "restore", backup)
+        grant = new.grant("fresh", "lab", documents=["test", "rule"], memory="study")
+        with new.reader(grant["token"]) as reader:
+            count = len(reader.search_memory("")["items"])
+            try:
+                print(stage, count, "asset" in reader.read_memory("fit", revision=1))
+            except ValidationError as error:
+                assert "missing" in str(error)
+                print(stage, count, "missing")
+finally:
+    f.doCleanups()
+PY
+```
+
+</details>
+
+[笔记本测试](../../tests/test_memory.py)核对事务失败和重试。[恢复演练测试](tests/test_recovery.py)核对撤回前后的快照、重新打开与重复演练。重放后，搜索、当前版和历史版均看不到 N，K 和原文仍可用。另一笔记本的同名记录保留。断号、回退、来源或修订冲突、签权前水位变化都阻断验收。

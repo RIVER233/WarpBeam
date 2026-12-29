@@ -11,7 +11,7 @@ import shutil
 import sqlite3
 import tempfile
 
-from warpbeam import vault, __version__
+from warpbeam import memory, vault, __version__
 from warpbeam.contracts import unique_keys
 
 from .catalog import CatalogError, now, require
@@ -201,6 +201,12 @@ def restore(bundle, pin, destination):
         require({p.name for p in (stage / "library").iterdir()} == native_files.keys()
                 and all(vault.digest(stage / "library" / name) == digest
                         for name, digest in native_files.items()), "vault_mismatch")
+        # Only the managed copy is gated. Never inherit a previous drill's admission.
+        with closing(sqlite3.connect(stage / "library" / vault.DB)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT 1 FROM sqlite_master WHERE name='memory_records'").fetchone():
+                require(hasattr(memory, "quarantine"), "notebook_upgrade_required")
+                memory.quarantine(db)
         (stage / "parts").mkdir()
         for name, row in meta["components"].items():
             if name not in rebuild:

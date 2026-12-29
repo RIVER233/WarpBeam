@@ -1,11 +1,13 @@
 """Exercise scoped memory between independent sessions using synthetic sources."""
 import os
+import sqlite3
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
 from warpbeam import ConflictError, UnauthorizedError, ValidationError, WarpBeam, assets, inplace, mcp, vault
 from warpbeam.service import Service
+from warpbeam.store import SourceStore
 
 
 class Memory(unittest.TestCase):
@@ -34,6 +36,25 @@ class Memory(unittest.TestCase):
             return result["structuredContent"] if name else [t["name"] for t in result["tools"]]
         return call
 
+    def test_scope_pin_reauthorizes_the_exact_notebook(self):
+        from warpbeam.memory import scope_pin
+        from warpbeam.contracts import SourceError
+
+        def pin(name, docs):
+            grant = self.wb.grant("guest", "lab", documents=docs, memory=name)
+            return scope_pin(self.wb.home, grant["token"])
+
+        token = self.grant["token"]
+        initial = scope_pin(self.wb.home, token)
+        self.assertRegex(initial, r"^[a-f0-9]{64}$")
+        self.assertEqual(initial, pin("study", ["test", "rule"]))
+        self.assertNotEqual(initial, pin("other", ["rule", "test"]))
+        self.assertNotEqual(initial, pin("study", ["rule"]))
+        self.assertNotEqual(initial, pin("study", None))
+        self.wb.revoke(self.grant["id"])
+        with self.assertRaises(SourceError):
+            scope_pin(self.wb.home, token)
+
     def test_new_grant_scope_and_changed_source(self):
         call = self.session(self.grant["token"])
         self.assertIn("save_memory", call())
@@ -60,6 +81,31 @@ class Memory(unittest.TestCase):
         self.assertEqual(changed["audit"]["current"], [1])
         self.assertEqual(changed["current_items"], [dict(index=1, item=self.record["items"][1])])
         self.assertEqual([x["id"] for x in changed["audit"]["review"]], ["rule", "fit"])
+
+    def test_same_citation_opposite_claims(self):
+        """A current source is compatible with mutually contradictory annotations."""
+        quotes = ["Limit 5 ms", "Observed 4 ms"]
+        anchors = [dict(ref=self.reader.search(q)["results"][0]["ref"], quote=q) for q in quotes]
+        items = [row["citation"] for row in self.reader.resolve_evidence(anchors)["results"]]
+        record = self.reader.pack_asset(dict(id="polarity", items=items, claims=[
+            dict(id="positive", text="The limit is 5 ms.", by="writer", requires=[0]),
+            dict(id="negative", text="The limit is not 5 ms.", by="critic", requires=[0],
+                 opposes="positive"),
+            dict(id="observation", text="Observed 4 ms.", by="lab", requires=[1]),
+            dict(id="derived", text="Within the stated limit.", by="writer", requires=[1],
+                 depends_on=["positive"]),
+        ]))
+        link = self.reader.save_memory(record)["link"]
+        saved = self.reader.read_memory(link["id"], revision=link["revision"])
+        self.assertEqual(saved["asset"], record)
+        self.assertEqual(saved["audit"]["status"], "current")
+        self.wb.ingest_text("lab", "rule", 2, "Limit 3 ms")
+        changed = self.reader.read_memory(link["id"])
+        self.assertNotIn("asset", changed)
+        self.assertEqual(changed["audit"]["current"], [1])
+        self.assertEqual({row["id"] for row in changed["audit"]["review"]},
+                         {"positive", "negative", "derived"})
+        self.assertNotIn("Limit 3 ms", str(changed))
 
     def test_revision_conflict_history_and_withdrawal(self):
         first = self.reader.save_memory(self.record)["link"]
@@ -94,6 +140,21 @@ class Memory(unittest.TestCase):
         restored = new.reader(grant["token"])
         self.assertEqual(restored.read_memory("fit", revision=1)["asset"], self.record)
         self.assertEqual(restored.read_memory("fit")["link"]["revision"], 2)
+
+    def test_withdrawal_stream_is_atomic_and_idempotent(self):
+        link = self.reader.save_memory(self.record)["link"]
+        self.reader.withdraw_memory(**link)
+        self.reader.withdraw_memory(**link)
+        other = self.reader.pack_asset(dict(id="kept", items=self.record["items"], claims=self.record["claims"]))
+        keep = self.reader.save_memory(other)["link"]
+        with SourceStore(self.wb.home).connect() as db:
+            self.assertEqual(db.execute("SELECT seq,id,revision,digest FROM memory_withdrawals").fetchall(),
+                             [(1, "fit", 1, link["sha256"])])
+            db.execute("""CREATE TRIGGER interrupt_log BEFORE INSERT ON memory_withdrawals
+                          BEGIN SELECT RAISE(ABORT, 'write failed'); END""")
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "write failed"):
+            self.reader.withdraw_memory(**keep)
+        self.assertEqual(self.reader.read_memory("kept")["link"], keep)
 
     def test_no_implicit_rights_and_no_stale_write(self):
         plain = self.wb.grant("third", "lab")

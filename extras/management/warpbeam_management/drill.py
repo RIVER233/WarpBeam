@@ -8,6 +8,7 @@ from warpbeam.contracts.evidence import Reference
 from warpbeam.store import SourceStore, managed
 
 from .authority import guard
+from . import notebooks
 from .indexes import ensure_fts
 from .recovery import batch_status, load, regular, require, restore
 
@@ -108,7 +109,7 @@ def drill(bundle, pin, *, decisions=None, head=None, authority=None, old_token=N
         outcome = dict(schema="drill/1", operation=meta["operation"], ready_for_service=False,
                        state="quarantined", rebuild_required=len(rebuild), captured=meta["captured"],
                        batch_status=batch_status(meta), business_verified=False,
-                       old_token_checked=False, grant_tested=False)
+                       old_token_checked=False, grant_tested=False, notebook_status="pending")
         if old_token is not None:
             _denied(WarpBeam(home), old_token)
             outcome["old_token_checked"] = True
@@ -119,7 +120,7 @@ def drill(bundle, pin, *, decisions=None, head=None, authority=None, old_token=N
         require(not path.resolve().is_relative_to(Path(bundle).resolve()), "independent_decisions_required")
         anchor = head()
         journal = load(path, anchor)
-        require(journal["schema"] == "decisions/1" and journal["pin"] == pin
+        require(journal["schema"] in ("decisions/1", "decisions/2") and journal["pin"] == pin
                 and type(journal["epoch"]) is int and type(journal["after"]) is int
                 and journal["binding"] == meta["binding"] and journal["epoch"] == meta["epoch"]
                 and journal["domain"] == meta["domain"] and journal["after"] == meta["watermark"],
@@ -151,7 +152,12 @@ def drill(bundle, pin, *, decisions=None, head=None, authority=None, old_token=N
             outcome.update(rebuilt_indexes=len(rebuild), rebuild_required=0)
         if rebuild_fts:
             outcome["fts"] = ensure_fts(home, meta["domain"])
+        if journal["schema"] == "decisions/2":
+            current()
+            count = notebooks.replay(home, journal, current)
+            outcome.update(notebook_status="scope_verified", notebook_through=count)
         if verify_parts is not None:
+            current()
             require(verify_parts(root / "parts") is True, "business_check_failed")
             outcome["business_verified"] = True
         outcome["generation"] = journal.get("generation", journal["through"])

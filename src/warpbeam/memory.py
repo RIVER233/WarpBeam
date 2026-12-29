@@ -1,4 +1,5 @@
 """Opt-in local storage for sealed knowledge records. No inference or graph writes."""
+import hashlib
 import json
 import re
 import sqlite3
@@ -38,7 +39,20 @@ def options(command):
     command.add_argument("--memory-write", action="store_true", help="also save, revise and withdraw records")
 
 
+def quarantine(db):
+    """Mark a verified managed copy as pending. Do not carry admission across restores."""
+    db.execute("CREATE TABLE IF NOT EXISTS memory_quarantine(scope TEXT PRIMARY KEY)")
+    db.execute("DELETE FROM memory_quarantine")
+
+
 def enable(db, key, name, write):
+    # Managed restores start in quarantine. A drill can admit a single exact
+    # read scope. Native Vault snapshots keep their point-in-time semantics.
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name='memory_quarantine'").fetchone():
+        domain, digest = db.execute("SELECT domain,digest FROM grants WHERE id=?", (key,)).fetchone()
+        scope = _partition(name, domain, digest.startswith("files:"), access.scope(db, key, digest))
+        if write or not db.execute("SELECT 1 FROM memory_quarantine WHERE scope=?", (scope,)).fetchone():
+            raise SourceError("denied")
     db.execute("""CREATE TABLE IF NOT EXISTS memory_access(
         grant_id TEXT PRIMARY KEY, notebook TEXT NOT NULL, writable INTEGER NOT NULL)""")
     db.execute("""CREATE TABLE IF NOT EXISTS memory_records(
@@ -67,7 +81,24 @@ def _scope(db, grant, action):
     if not rights or grant["role"] != "reader" or (action in (SAVE, WITHDRAW) and not rights[1]):
         raise SourceError("denied")
     # Exact allowlists partition even IDs and conflict responses across grants.
-    return json.dumps([rights[0], grant["domain"], bool(grant.get("in_place")), grant["documents"]])
+    return _partition(rights[0], grant["domain"], bool(grant.get("in_place")), grant["documents"])
+
+
+def _partition(name, domain, in_place, documents):
+    return json.dumps([name, domain, in_place, documents])
+
+
+def _pin(scope):
+    return hashlib.sha256(("notebook/1:" + scope).encode()).hexdigest()
+
+
+def scope_pin(home, token):
+    """Identify this reader's notebook partition without exporting its allowlist or grant."""
+    with SourceStore(home, readonly=True).connect() as db:
+        db.execute("BEGIN")
+        grant = access.authorize(db, token, allow_files=True)
+        scope = _scope(db, grant, READ)
+        return _pin(scope)
 
 
 def _valid_id(value):
@@ -118,6 +149,25 @@ def verify_history(db):
 def _head(db, scope, uid):
     return db.execute("""SELECT revision,digest,withdrawn_by FROM memory_records
         WHERE scope=? AND id=? ORDER BY revision DESC LIMIT 1""", (scope, uid)).fetchone()
+
+
+def _withdraw(db, scope, link, actor):
+    """Append one fact in the same writer transaction as the tombstone."""
+    uid, revision, digest = (link[k] for k in ("id", "revision", "sha256"))
+    head = _head(db, scope, uid)
+    if not head or head[:2] != (revision, digest):
+        raise SourceError("conflict")
+    if head[2] is not None:
+        return
+    db.execute("""CREATE TABLE IF NOT EXISTS memory_withdrawals(
+        scope TEXT NOT NULL, seq INTEGER NOT NULL, id TEXT NOT NULL,
+        revision INTEGER NOT NULL, digest TEXT NOT NULL,
+        PRIMARY KEY(scope,seq), UNIQUE(scope,id)) WITHOUT ROWID""")
+    db.execute("UPDATE memory_records SET withdrawn_by=? WHERE scope=? AND id=? AND revision=?",
+               (actor, scope, uid, revision))
+    db.execute("""INSERT INTO memory_withdrawals
+        SELECT ?, coalesce(max(seq),0)+1, ?, ?, ? FROM memory_withdrawals WHERE scope=?""",
+               (scope, uid, revision, digest, scope))
 
 
 def _save(db, grant, scope, asset):
@@ -185,9 +235,5 @@ def run(home, token, action, args):
             return _read(db, grant, scope, uid, head, revision)
         if args.keys() != assets._LINK.keys() or not isinstance(args["sha256"], str):
             raise SourceError("invalid_arguments")
-        if not head or head[:2] != (revision, args["sha256"]):
-            raise SourceError("conflict")
-        if head[2] is None:
-            db.execute("UPDATE memory_records SET withdrawn_by=? WHERE scope=? AND id=? AND revision=?",
-                       (grant["id"], scope, uid, revision))
+        _withdraw(db, scope, args, grant["id"])
         return dict(status="withdrawn", link=args)
