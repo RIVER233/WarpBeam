@@ -20,8 +20,23 @@ Approval is a separate opt-in. Changing an existing binding requires explicit ro
 Load [warpbeam-organize](../../skills/warpbeam-organize/SKILL.md) from the local checkout in an Agent Skills client. Use an authorized `imports` connection for one trusted inbox. The skill grants no access.
 
 1. “Preview the bound inbox for the Materials and Methods projects. Keep shared sources together and flag omissions.” One request starts a read-only preview. With separate file access, the agent can reconcile the disk list with the scan. Four paths might yield two index candidates (a PDF and a note), one CSV and one hidden note outside the scan. With MCP alone, total disk coverage is unknown.
-2. “Stage the reviewed inbox and show me the plans.” Staging affects the whole root, including move records, even with an offset. Inspect each digest, action, impact and any parsing warnings. Only approve specific ready ID and plan pairs from that review. Each approval permits one publication. A changed plan needs a fresh decision.
+2. “Stage the reviewed items and show me the plans together.” Review common actions once and exceptions separately. Each row must identify its project, file and full ID and plan. You can explicitly approve several listed pairs in one reply, decline others and correct individual assignments. Only ready items may be published, one call per approved pair. Changed plans need fresh decisions.
 3. “Save the assignments in my private project file. Next time show only changes and reopen the shared note.” Use a single file outside the inbox and library. Link both project labels to one document ID. On restart check the binding, scan again and resolve the saved passage. Recheck evidence after a revision. Missing files remain in the library. Only report a verified search or read for the items actually checked.
+
+### Large or mixed inboxes
+
+Inspect the connected tool schema. Both modes read the **entire bound folder**. A narrower authorization needs a matching binding. `library_scan` is read-only. Page through both lists by 50 until the offset covers `total` and `missing_count`. A file over 32 MiB can appear as `unreadable` with a reason and no digest. Separate those files from ambiguous identities, omitted formats and missing sources.
+
+If `library_sync` offers `selection`, send up to 50 exact scan rows (file, doc, state, sha256, bytes) and at most 128 MiB per call. Exclude unresolved copies across all pages. This client example uses two reviewed rows.
+
+```python
+batch = [first_row, second_row]
+result = call("library_sync", stage=True, selection=batch)
+```
+
+Only selected new or changed items enter the queue. A selected move updates the stored path immediately. The returned items and total cover the selection. Check missing IDs on the full scan. A stale or conflicting selection requires a new preview. If interrupted after publishing, rescan and reconcile receipts with current IDs and hashes before updating the private map. Keep user corrections.
+
+Without selection, `stage:true` stages the entire root (100 pending items, 128 MiB) including moves. Offset only pages the response and repeats the work. Never mix offset with selection or retry a failed selection as a whole-folder write.
 
 ## Paper tools and permissions
 

@@ -174,9 +174,26 @@ def destination(source, target):
         out.rename(target)
 
 
-def sync(home, domain, folder, stage):
+def _selection(rows):
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 50:
+        raise SourceError("invalid_arguments")
+    selected = {}
+    for row in rows:
+        if (not isinstance(row, dict) or set(row) != {"file", "doc", "sha256", "state", "bytes"}
+                or not all(isinstance(row[k], str) and row[k] for k in ("file", "doc", "sha256"))
+                or row["state"] not in ("new", "changed", "moved")
+                or type(row["bytes"]) is not int or row["bytes"] < 0 or row["file"] in selected):
+            raise SourceError("invalid_arguments")
+        selected[row["file"]] = row
+    return selected
+
+
+def sync(home, domain, folder, stage, *, selection=None):
     from .library_import import Inbox, check_domain
     identity(domain)
+    selected = _selection(selection) if selection is not None else None
+    if selected and not stage:
+        raise SourceError("invalid_arguments")
     if not folder.is_dir() or not (home/DB).is_file():
         raise SourceError("missing")
     check_domain(home,domain)
@@ -186,6 +203,7 @@ def sync(home, domain, folder, stage):
     inbox = Inbox(home,domain,folder.resolve(),None)
     rows, pending, aliases = [], [], []
     by_hash, by_name, active, seen = {}, {}, {}, set()
+    uncertain = set()
     total = 0
     with SourceStore(home,readonly=True).connect() as db:
         db.execute("BEGIN")
@@ -201,29 +219,42 @@ def sync(home, domain, folder, stage):
             if name:
                 by_name.setdefault(name,[]).append(doc)
         for path,name in sorted(inbox.files()):
-            data=intake.read_file(path)
+            named=by_name.get(name,[])
+            try:
+                data=intake.read_file(path)
+            except (OSError, SourceError) as exc:
+                if stage and not selected:
+                    raise
+                reason = str(exc) if isinstance(exc, SourceError) else "unreadable_file"
+                rows.append(dict(file=name,state="unreadable",reason=reason))
+                uncertain.update(named)
+                seen.update(named)
+                continue
             sha=intake.sha(data)
             exact=by_hash.get(sha,[])
-            named=by_name.get(name,[])
-            item=dict(file=name,sha256=sha)
+            item=dict(file=name,sha256=sha,bytes=len(data))
             rows.append(item)
             if len(named)>1 or (exact and named and named[0] not in exact) or (len(exact)>1 and not named):
+                uncertain.update(named)
+                uncertain.update(exact)
                 item.update(state="ambiguous")
                 continue
             if exact:
                 doc=(named or exact)[0]
                 item.update(state="unchanged" if named else "moved",doc=doc)
                 seen.add(doc)
-                aliases.append((domain,doc,name))
+                if not selected or name in selected:
+                    aliases.append((domain,doc,name))
                 continue
             doc=named[0] if named else "file-"+intake.sha(name.encode())[:24]
             if not named and intake.head(db,domain,doc):
+                uncertain.add(doc)
                 item.update(state="ambiguous")
                 continue
             record=intake.binding(db,domain,doc)
             item.update(state="changed" if named else "new",doc=doc)
             seen.add(doc)
-            if stage:
+            if stage and (not selected or name in selected):
                 total+=len(data)
                 if total>128*1024*1024 or len(pending)>=100:
                     raise SourceError("batch_too_large")
@@ -232,6 +263,17 @@ def sync(home, domain, folder, stage):
                 pending.append((item,candidate))
     if stage:
         counts=Counter(row["doc"] for row in rows if "doc" in row)
+        if selected:
+            # Always match names against the enumerated inbox, never open a client path.
+            # Check the whole preview before either alias or queue writes.
+            rows=[row for row in rows if row["file"] in selected]
+            if selected != {row["file"]: row for row in rows}:
+                raise SourceError("conflict")
+            if sum(row["bytes"] for row in rows)>128*1024*1024:
+                raise SourceError("batch_too_large")
+            if (any(row["doc"] in uncertain or counts[row["doc"]] != 1 for row in rows)
+                    or len({row["sha256"] for row in rows}) != len(rows)):
+                raise SourceError("ambiguous_file")
         if any(item["state"]=="ambiguous" for item in rows) or any(counts[item["doc"]]>1 for item,_ in pending):
             raise SourceError("ambiguous_file")
         with SourceStore(home).connect() as db:

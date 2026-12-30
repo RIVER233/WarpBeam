@@ -44,6 +44,42 @@ class Vault(unittest.TestCase):
             vault.transfer(self.new,"restore",self.backup)
         self.assertFalse(self.new.exists())
 
+    def test_stale_selection_cannot_record_moves(self):
+        self.file.rename(self.folder/"moved.txt")
+        note = self.folder/"note.md"
+        note.write_text("New source.")
+
+        def scan():
+            return vault.sync(self.home, "demo", self.folder, False)["items"]
+
+        moved, new = scan()
+        self.assertEqual(moved["state"], "moved")
+        note.write_text("New source!")
+        with self.assertRaisesRegex(SourceError, "conflict"):
+            vault.sync(self.home, "demo", self.folder, True, selection=[moved, new])
+        self.assertEqual(len(intake_queue.listing(self.home)), 1)
+        self.assertEqual(scan()[0], moved)
+        vault.sync(self.home, "demo", self.folder, True, selection=scan()[1:])
+        self.assertEqual(scan()[0], moved)
+        vault.sync(self.home, "demo", self.folder, True, selection=[moved])
+        self.assertEqual(scan()[0]["state"], "unchanged")
+
+    def test_unreadable_original_and_duplicate(self):
+        (self.folder/"copy.txt").write_bytes(self.file.read_bytes())
+        with self.file.open("wb") as stream:
+            stream.truncate(32*1024*1024+1)
+        (self.folder/"safe.md").write_text("Independent study.")
+        result = vault.sync(self.home, "demo", self.folder, False)
+        bad, copy, good = result["items"]
+        self.assertEqual(bad, dict(file="a.txt", state="unreadable", reason="object_too_large"))
+        self.assertEqual(result["missing"], [])
+        with self.assertRaisesRegex(SourceError, "object_too_large"):
+            vault.sync(self.home, "demo", self.folder, True)
+        with self.assertRaisesRegex(SourceError, "ambiguous_file"):
+            vault.sync(self.home, "demo", self.folder, True, selection=[copy])
+        row, = vault.sync(self.home, "demo", self.folder, True, selection=[good])["items"]
+        self.assertEqual(row["status"], "ready")
+
     def test_incremental(self):
         moved=self.file.rename(self.folder/"b.txt")
         def scan():

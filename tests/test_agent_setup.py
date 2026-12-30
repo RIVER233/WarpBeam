@@ -86,6 +86,46 @@ class AgentSetup(unittest.TestCase):
             self.assertEqual(rpc("library_sync", stage=True)["items"][:2], current[:2])
             self.assertEqual(rpc("library_scan")["items"], current)
 
+    def test_select_staged_rows_from_preview(self):
+        from warpbeam import intake, intake_queue, maintenance
+
+        with tempfile.TemporaryDirectory() as tmp:
+            home, folder = Path(tmp)/"lib", Path(tmp)/"inbox"
+            folder.mkdir()
+            publication.manage(home, "papers")
+            key = clients.issue(home, "intake", "papers", "reader", [], 3600, None)
+            maintenance.intake_policy(home, key).write_text(json.dumps(str(folder.resolve())), encoding="utf8")
+            token = clients.load(home, key)
+
+            def sync(**args):
+                return maintenance.call(home, token, key, "library_sync", args)
+
+            for i in range(101):
+                (folder/f"{i:03}.md").write_text(f"Study number {i}.")
+            rows = [r for offset in (0, 50, 100) for r in
+                    maintenance.call(home, token, key, "library_scan", dict(offset=offset))["items"]]
+            self.assertEqual(len(rows), 101)
+            for args in (dict(selection=rows[:1]), dict(stage=True, selection=rows[:1], offset=0),
+                         *(dict(stage=True, selection=bad) for bad in (
+                             [], None, rows[:51], rows[:1]*2, [None], [{"file":"a"}], [dict(rows[0], bytes=True)]))):
+                with self.assertRaisesRegex(SourceError, "invalid_arguments"):
+                    sync(**args)
+            with self.assertRaisesRegex(SourceError, "conflict"):
+                sync(stage=True, selection=[dict(rows[0], file="../outside.md")])
+            self.assertFalse((home/"intake.sqlite").exists())
+            with patch.object(intake, "candidate", wraps=intake.candidate) as parse:
+                for start in (0, 50, 100):
+                    batch = rows[start:start+50]
+                    result = sync(stage=True, selection=batch)
+                    self.assertEqual(result["total"], len(batch))
+                    self.assertEqual([r["file"] for r in result["items"]], [r["file"] for r in batch])
+                self.assertEqual(parse.call_count, 101)
+            self.assertEqual(len(intake_queue.listing(home)), 101)
+            self.assertEqual(sync(stage=True, selection=rows[-1:]), result)
+            access.revoke(home, key)
+            with self.assertRaises(SourceError):
+                sync(stage=True, selection=rows[-1:])
+
     def test_management(self):
         from warpbeam import maintenance
         with tempfile.TemporaryDirectory() as tmp:

@@ -19,17 +19,24 @@ def tool(name, description, props=None, required=(), read=False):
 TEXT = {"type":"string"}
 CONFIRM = {"type":"boolean","const":True}
 NUMBER = {"type":"integer","minimum":0}
+SELECTION = dict(type="array", minItems=1, maxItems=50, items=dict(
+    type="object", additionalProperties=False, required=["file", "doc", "sha256", "state", "bytes"],
+    properties=dict(file=TEXT, doc=TEXT, sha256=TEXT, bytes=NUMBER,
+                    state=dict(type="string", enum=["new", "changed", "moved"]))))
 TOOLS = {t["name"]:t for t in [
     tool("library_health","Check stored source and cache digests, SQLite integrity and the latest local snapshot.",read=True),
     tool("library_status","Library totals, local MinerU usage and limits, cache and snapshot IDs.",read=True),
     tool("library_scan","Read-only preview of the entire bound folder (.pdf, .md, .markdown, .txt, excluding dot paths). "
          "Page items and missing separately with the same offset, 50 each. Missing never implies withdrawal.",
          dict(offset=NUMBER),read=True),
-    tool("library_sync","Preview first with library_scan. stage=true queues changes across the entire bound folder "
-         "and records moves immediately. If multiple paths match one document its stored path stays unchanged. "
-         "Offset only pages the reply. Review duplicate hashes, status, reasons, warnings and impact. "
+    tool("library_sync","Preview first with library_scan. stage=true queues changes and records moves immediately. "
+         "By default this affects the entire bound folder. Offset only pages the reply. "
+         "For a batch pass selection with 1-50 exact new/changed/moved scan rows, stage=true, no offset, "
+         "at most 128 MiB. Still reads the whole folder. Only selected rows are staged and returned. "
+         "If multiple paths match one document its stored path stays unchanged. Hold ambiguous or unreadable files. "
+         "Review duplicate hashes, status, reasons, warnings and impact. "
          "Only ready items can be approved. Missing files stay in the library.",
-         dict(stage={"type":"boolean"},offset=NUMBER)),
+         dict(stage={"type":"boolean"},offset=NUMBER,selection=SELECTION)),
     tool("library_publish","Publish a reviewed staged file. Requires explicit user approval of this ID and plan.",
          dict(id=TEXT,plan=TEXT,confirm=CONFIRM),("id","plan","confirm")),
     tool("library_backup","Create a full local snapshot in the authorized backup directory. Includes all domains."),
@@ -139,7 +146,7 @@ def call(home,token,key,name,args):
     schema=spec["inputSchema"]
     props=schema["properties"]
     if (not isinstance(args,dict) or set(args)-props.keys() or set(schema["required"])-args.keys()
-            or any(type(v) is not {"boolean":bool,"string":str,"integer":int}[props[k]["type"]]
+            or any(type(v) is not {"boolean":bool,"string":str,"integer":int,"array":list}[props[k]["type"]]
                    for k,v in args.items()) or any(type(v) is int and v<0 for v in args.values())):
         raise SourceError("invalid_arguments")
     if "confirm" in props and args["confirm"] is not True:
@@ -155,7 +162,10 @@ def call(home,token,key,name,args):
               key=lambda p:p.stat().st_mtime_ns)]
         return dict(domain=domain,usage=parse_usage.inventory(home,"mineru"),snapshots=ids[-100:],count=len(ids))
     if name in ("library_scan","library_sync"):
-        result=vault.sync(home,domain,folder,name=="library_sync" and args.get("stage",False))
+        stage=name=="library_sync" and args.get("stage",False)
+        if "selection" in args and (not stage or "offset" in args):
+            raise SourceError("invalid_arguments")
+        result=vault.sync(home,domain,folder,stage,selection=args.get("selection"))
         start=args.get("offset",0)
         return dict(items=result["items"][start:start+50],total=len(result["items"]),
                     missing=result["missing"][start:start+50],missing_count=len(result["missing"]))
