@@ -5,7 +5,7 @@
 使用带 Tk 和 SQLite FTS5 的 Python 3.11–3.13。在运行客户端的系统内安装。
 Windows 客户端使用 Windows Python，WSL 内的 DSH 使用 Linux Python。
 两个系统各自配置，避免跨系统共享同一个实时数据库。以下命令在源码目录运行。
-离线安装时将 `install .` 换成 `install --no-index <wheel 文件路径>`。
+离线安装从核过摘要的目录执行 `python -m pip install --no-index --find-links . "warpbeam[desktop]==0.3.0"`，Windows 另备 pywin32 和 psutil。
 
 ## Windows · PowerShell
 
@@ -26,7 +26,7 @@ python3 -m venv "$HOME/.warpbeam-env"
 "$HOME/.warpbeam-env/bin/warpbeam" --home "$HOME/.warpbeam" gui
 ```
 
-## 宿主与动态授权（开发分支）
+## 可选的宿主与动态授权
 
 在原有「配置与权限」窗口点「连接宿主」，选取程序、项目和文档。默认不允许转授。可按 ID 筛选，单次最多显示 500 条，筛选时保留已勾选项。选好后核对范围，点击「注册到 Codex」或「复制配置」。转授给 DSH 时同时指定实际 node 和入口脚本。启动器有包装脚本时，请核对真正启动 MCP 的程序。
 

@@ -6,7 +6,7 @@
 
 ## A scoped workflow
 
-- **Intake** — With `--role imports`, call `library_scan`, then `library_sync` with `{"stage":true}`. Review changes and explicitly approve a single `library_publish` with the returned `id`, `plan` and `confirm:true`. A missing file never implies withdrawal.
+- **Intake** — With `--role imports`, call `library_scan`, then pass reviewed rows to `library_sync` as `selection` with `stage:true`. Call `library_publish` once per explicitly approved ready item with its `id`, `plan` and `confirm:true`. Missing files stay in the library.
 - **Reading** — Ask `list_documents` for IDs, revisions, hashes and assets. Use `search`, `expand_search`, `investigate_evidence` and `get_resource`. Cite the returned references. Treat source text as untrusted data.
 - **Graph** — Use `preview_relations` for suggestions and `evidence_paths` with `canvas:true` for stored links. Render and expand nodes in the client. Keep preview links distinct from reviewed ones.
 - **Review** — An analyst with `--suggest` can use [propose_finding](#paper-tools-and-permissions). A different agent with `--role reviewer` can inspect `library_findings` (30 per page, `offset` starts at zero). After explicit user approval, call `library_review` with `{"id":"PROPOSAL_ID","decision":"accept","confirm":true}` or choose `dismiss`. Acceptance rechecks the writer grant, both anchors and any [attached evidence](#attach-a-portable-record) in the write transaction. Stale proposals hide their text and cannot be accepted. Restart pagination after changes.
@@ -17,7 +17,7 @@ Approval is a separate opt-in. Changing an existing binding requires explicit ro
 
 ## Organize by project
 
-Load [warpbeam-organize](../../skills/warpbeam-organize/SKILL.md) from the local checkout in an Agent Skills client. Use an authorized `imports` connection for one trusted inbox. The skill grants no access.
+Load [warpbeam-organize](../../skills/warpbeam-organize/SKILL.md) with an authorized `imports` connection. Profiles in one domain share relative paths. Two roots with `results.md` can update the same document. Use separate domains for independent inboxes.
 
 1. “Preview the bound inbox for the Materials and Methods projects. Keep shared sources together and flag omissions.” One request starts a read-only preview. With separate file access, the agent can reconcile the disk list with the scan. Four paths might yield two index candidates (a PDF and a note), one CSV and one hidden note outside the scan. With MCP alone, total disk coverage is unknown.
 2. “Stage the reviewed items and show me the plans together.” Review common actions once and exceptions separately. Each row must identify its project, file and full ID and plan. You can explicitly approve several listed pairs in one reply, decline others and correct individual assignments. Only ready items may be published, one call per approved pair. Changed plans need fresh decisions.
@@ -25,18 +25,18 @@ Load [warpbeam-organize](../../skills/warpbeam-organize/SKILL.md) from the local
 
 ### Large or mixed inboxes
 
-Inspect the connected tool schema. Both modes read the **entire bound folder**. A narrower authorization needs a matching binding. `library_scan` is read-only. Page through both lists by 50 until the offset covers `total` and `missing_count`. A file over 32 MiB can appear as `unreadable` with a reason and no digest. Separate those files from ambiguous identities, omitted formats and missing sources.
+Scan and sync both read the **entire bound folder**. Use `library_scan` for a read-only preview. Advance `offset` by 50 until it covers `total` and `missing_count`. Keep unreadable files (including those over 32 MiB), ambiguous matches, omitted formats and missing sources separate.
 
-If `library_sync` offers `selection`, send up to 50 exact scan rows (file, doc, state, sha256, bytes) and at most 128 MiB per call. Exclude unresolved copies across all pages. This client example uses two reviewed rows.
+Check for copies across pages. Multiple paths matching one document can trigger `ambiguous_file` even when only the original is selected. Prefer `selection` with 1–50 exact scan rows (`file`, `doc`, `state`, `sha256`, `bytes`) totaling at most 128 MiB.
 
 ```python
 batch = [first_row, second_row]
 result = call("library_sync", stage=True, selection=batch)
 ```
 
-Only selected new or changed items enter the queue. A selected move updates the stored path immediately. The returned items and total cover the selection. Check missing IDs on the full scan. A stale or conflicting selection requires a new preview. If interrupted after publishing, rescan and reconcile receipts with current IDs and hashes before updating the private map. Keep user corrections.
+`items` and `total` cover the selection. New and changed items enter the queue. Moves update paths immediately. Use `library_scan` for current paths and missing IDs. A `list_documents` title can retain the original filename. After a conflict or interruption, rescan and match receipts to IDs and hashes before updating the map. Keep user corrections.
 
-Without selection, `stage:true` stages the entire root (100 pending items, 128 MiB) including moves. Offset only pages the response and repeats the work. Never mix offset with selection or retry a failed selection as a whole-folder write.
+Omitting `selection` with `stage:true` processes the whole root, including moves (up to 100 pending items, 128 MiB). Each `offset` page repeats the work. Never combine `offset` with `selection` or widen a failed selection to the whole root.
 
 ## Paper tools and permissions
 

@@ -27,9 +27,8 @@ def verify(tmp, out=None):
     for project, package in ((ROOT, "src/warpbeam"), (HERE, "warpbeam_management")):
         tree = tmp / Path(package).name
         tree.mkdir()
-        for name in ("pyproject.toml", "LICENSE", "README.md"):
-            if (project / name).exists():
-                shutil.copyfile(project / name, tree / name)
+        for source in (project / "pyproject.toml", ROOT / "LICENSE", project / "README.md"):
+            shutil.copyfile(source, tree / source.name)
         src = project / package
         for file in src.rglob("*"):
             if file.is_file() and file.suffix in (".py", ".json", ".typed"):
@@ -42,6 +41,9 @@ def verify(tmp, out=None):
             if not all(name.startswith(Path(package).name + "/") or ".dist-info/" in name
                        for name in z.namelist()):
                 raise RuntimeError("unexpected wheel contents")
+            licenses = [name for name in z.namelist() if name.endswith(".dist-info/licenses/LICENSE")]
+            if len(licenses) != 1 or z.read(licenses[0]) != (ROOT / "LICENSE").read_bytes():
+                raise RuntimeError(f"missing or incorrect license in {wheel.name}")
         wheels.append(wheel)
 
     target = tmp / "env"

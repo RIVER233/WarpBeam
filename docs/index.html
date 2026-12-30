@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WarpBeam · Local evidence database for people and agents</title>
+<title>WarpBeam · Local evidence database for agents and reviewers</title>
 <style>
 :root{
   color-scheme:light;
@@ -73,7 +73,7 @@ footer{padding:28px 0 42px;color:var(--muted);font-size:13.5px}
 <body>
 <header>
   <div class="wrap nav">
-    <div class="brand"><b>WarpBeam</b><span class="ver">v0.3.0rc2</span></div>
+    <div class="brand"><b>WarpBeam</b><span class="ver">v0.3.0</span></div>
     <nav class="nav-links" aria-label="Primary">
       <a id="setup-guide" href="https://github.com/RIVER233/WarpBeam/blob/main/docs/setup.md" data-en="Setup" data-zh="部署指南">Setup</a>
       <a id="faq-guide" href="https://github.com/RIVER233/WarpBeam/blob/main/docs/faq.md" data-en="FAQ" data-zh="常见问题">FAQ</a>
@@ -99,7 +99,7 @@ footer{padding:28px 0 42px;color:var(--muted);font-size:13.5px}
   <section id="install">
     <div class="wrap">
       <h2 data-en="Interactive Install & MCP Configurator" data-zh="交互式安装与 MCP 配置器">Interactive Install &amp; MCP Configurator</h2>
-      <p class="sub" data-en="Use Python 3.11–3.13 with SQLite FTS5. Run in a private directory. Offline installs require a local wheel for each dependency." data-zh="使用带 SQLite FTS5 的 Python 3.11–3.13，在私有目录运行。离线安装前请备齐所需的 wheel 文件。"></p>
+      <p class="sub" data-en="Use Python 3.11–3.13 with SQLite FTS5. Run in a private directory. Verify the local 0.3.0 wheel and dependencies before installing." data-zh="使用带 SQLite FTS5 的 Python 3.11–3.13，在私有目录运行。离线安装前核对 0.3.0 wheel 和所需依赖。"></p>
       <div class="installer">
         <div class="opt-group">
           <span class="opt-label" data-en="1. Operating System" data-zh="1. 操作系统">1. Operating System</span>
@@ -118,8 +118,8 @@ footer{padding:28px 0 42px;color:var(--muted);font-size:13.5px}
         <div class="opt-group">
           <span class="opt-label" data-en="3. Source" data-zh="3. 安装来源">3. Source</span>
           <div class="pills" data-group="source">
-            <button type="button" data-val="git" aria-pressed="true" data-en="GitHub (main)" data-zh="GitHub（main）">GitHub (main)</button>
-            <button type="button" data-val="wheel" aria-pressed="false" data-en="Offline Wheel (.whl)" data-zh="离线 Wheel包">Offline Wheel (.whl)</button>
+            <button type="button" data-val="git" aria-pressed="false" data-en="GitHub (v0.3.0)" data-zh="GitHub（v0.3.0）">GitHub (v0.3.0)</button>
+            <button type="button" data-val="wheel" aria-pressed="true" data-en="Offline Wheel (.whl)" data-zh="离线 Wheel包">Offline Wheel (.whl)</button>
             <button type="button" data-val="local" aria-pressed="false" data-en="Clone and build" data-zh="克隆源码目录">Clone and build</button>
           </div>
         </div>
@@ -143,7 +143,7 @@ footer{padding:28px 0 42px;color:var(--muted);font-size:13.5px}
 <script>
 "use strict";
 let lang = (location.hash === "#zh" || (location.hash !== "#en" && /^zh/i.test(navigator.language))) ? "zh" : "en";
-const state = { os: "unix", profile: "mcp", source: "git" };
+const state = { os: "unix", profile: "mcp", source: "wheel" };
 
 function buildCommands() {
   const win = state.os === "win";
@@ -153,18 +153,18 @@ function buildCommands() {
   const extra = state.profile === "pdf" ? "[pdf]" : "";
   let install = "";
   if (state.source === "git") {
-    const pkg = extra ? `"warpbeam${extra} @ git+https://github.com/RIVER233/WarpBeam.git@main"` : "git+https://github.com/RIVER233/WarpBeam.git@main";
+    const pkg = extra ? `"warpbeam${extra} @ git+https://github.com/RIVER233/WarpBeam.git@v0.3.0"` : "git+https://github.com/RIVER233/WarpBeam.git@v0.3.0";
     install = `${py} -m venv .venv\n${act}\n${pip} install ${pkg}`;
   } else if (state.source === "wheel") {
-    install = `${py} -m venv .venv\n${act}\n${pip} install --no-index --pre --find-links . "warpbeam${extra}"`;
+    install = `${py} -m venv .venv\n${act}\n${pip} install --no-index --find-links . "warpbeam${extra}==0.3.0"`;
   } else {
     const spec = extra ? `".${extra}"` : ".";
-    install = `git clone https://github.com/RIVER233/WarpBeam.git\ncd WarpBeam\n${py} -m venv .venv\n${act}\n${pip} install ${spec}`;
+    install = `git clone --branch v0.3.0 https://github.com/RIVER233/WarpBeam.git\ncd WarpBeam\n${py} -m venv .venv\n${act}\n${pip} install ${spec}`;
   }
 
-  const noteEn = "Register the returned stdio command and arguments in your client. Reload and call list_documents. The reader sees the entire papers domain for one hour.";
-  const noteZh = "将返回的 stdio 命令和参数注册到客户端。重新加载后调用 list_documents。默认只读权限覆盖整个 papers 资料域，有效期一小时。";
-  const run = `\n\nwarpbeam agent guide\nwarpbeam --home "$HOME/warpbeam-data" agent setup trial --role reader`;
+  const noteEn = "Use only for an approved one-hour grant to all current and future documents in papers. Register the returned stdio command and arguments, reload and call list_documents.";
+  const noteZh = "仅在获准读取整个 papers 域时使用，含新增文档，有效期一小时。将返回的 stdio 命令和参数注册到客户端，重载后调用 list_documents。";
+  const run = `\n\nwarpbeam --version\nwarpbeam agent guide\nwarpbeam --home "$HOME/warpbeam-data" agent setup trial --role reader`;
   return { cmd: install + run, note: lang === "zh" ? noteZh : noteEn };
 }
 

@@ -89,7 +89,7 @@ class Recovery(unittest.TestCase):
         self.assertFalse(target.exists())
 
     def test_previous_core_set_keeps_its_pin_and_quarantine(self):
-        for version in ("0.2.0", "0.3.0rc1"):
+        for version in ("0.2.0", "0.3.0rc1", "0.3.0rc2"):
             with patch("warpbeam_management.recovery.__version__", version):
                 self.new_snapshot(version)
             self.assertEqual(verify(self.bundle, self.pin)[0]["version"], version)

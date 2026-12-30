@@ -1,23 +1,14 @@
 # Changelog
 
-## [0.3.0rc2] · Release candidate
+## [0.3.0]
 
-The stable installation example still targets 0.2.0.
+- Use a scoped MCP reader to find evidence, resolve a revision and check the claims in a supplied report manifest. A current reference confirms the passage only.
+- Preview an inbox and stage selected rows. Confirm moves before staging. Each publication needs its own approved plan. A conflicting move cancels the move batch. Use separate domains for independent inboxes.
+- Keep the registered server name when checking a rotated setup profile. Optional desktop pairing and the per-user broker require separate consent and host verification.
+- Check indexed PDF passages by physical page. Inspect missing text layers and coverage before approval. Rollback restores the previous indexing state, including after an upgrade from 0.2.0.
+- Restore verified Vault copies with WAL enabled. Native snapshots reflect capture time. The optional management package 0.8.0 requires core 0.3.0 and accepts pinned `recovery/1` manifests from 0.2.0, 0.3.0rc1 and 0.3.0rc2. Reconcile later withdrawals before reopening a library.
 
-- Check live path and content ownership once per move batch under the write lock. A conflicting move cancels the entire batch. Keep RC1 recovery manifests and their original pins valid.
-- Reject stale inbox plans after a move or competing owner import. Preserve nested paths through review and report PDF coverage before approval.
-- Restore the prior index state on PDF rollback, including first rollback after upgrading from 0.2.0. Recheck imported SDK sources during history replay.
-- Re-enable WAL on verified restore copies. Managed drills replay withdrawals from paused domains and verify valid scans awaiting OCR.
-- Read indexed passages on a physical PDF page with the SDK or the optional managed MCP `read_page` tool. Keep a live reference when continuing a page.
-- Collect PDF text and positions in one pass per page. Reuse passage tokens when building each authorized BM25 batch. Preview and confirmation still validate the attachment independently.
-- Document the existing investigation defaults and evidence snapshot rules. Reject malformed hop counts without ending the MCP session.
-- Pair local reader hosts, grant short-lived document handoffs and manage the optional per-user broker from the desktop panel. Login startup requires an explicit choice.
-- Export PDFs locally with the optional PaddleOCR-VL integration. GPU acceleration uses a separately prepared Linux runtime. The core text install still has no third-party runtime dependencies.
-- Record notebook withdrawals transactionally. The optional management companion 0.8.0rc2 pins core 0.3.0rc2 and checks independent notebook decisions during managed recovery. Native Vault snapshots retain capture-time semantics.
-- Keep owner-only catalog, reports, analysis, lineage, recovery and approved mirrors in the separate management package. Single-partition Parquet checks require the optional Linux runtime. Lake experiments remain source-only.
-- Preserve the frozen `agent/1` fixture. Run the Windows suite by whole modules and check the isolated Parquet runtime on Linux.
-
-Read the [upgrade and rollback guide](docs/guides/upgrade-0.3.md) before opening a copy of an existing library. Keep desktop configuration, management catalog, backups and current withdrawal decisions independently.
+See [upgrade and rollback](docs/guides/upgrade-0.3.md). The text core requires Python 3.11–3.13 with SQLite FTS5. The frozen `agent/1` contract is unchanged.
 
 ## [0.2.0] · 2026-12-23
 

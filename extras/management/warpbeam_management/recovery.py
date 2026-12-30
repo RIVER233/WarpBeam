@@ -157,7 +157,8 @@ def verify(bundle, pin):
             "invalid_set")
     meta = load(root / "recovery.json", pin)
     # Accept compatible snapshots without rewriting the owner's pinned manifest.
-    require(meta["schema"] == "recovery/1" and meta["version"] in ("0.2.0", "0.3.0rc1", __version__),
+    require(meta["schema"] == "recovery/1"
+            and meta["version"] in ("0.2.0", "0.3.0rc1", "0.3.0rc2", __version__),
             "unsupported_set")
     native, parts = root / "native", root / "parts"
     require(directory(native) and directory(parts) and all(regular(f) for f in native.iterdir()),
