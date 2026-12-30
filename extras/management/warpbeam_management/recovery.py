@@ -156,9 +156,8 @@ def verify(bundle, pin):
     require(directory(root) and {p.name for p in root.iterdir()} == {"recovery.json", "native", "parts"},
             "invalid_set")
     meta = load(root / "recovery.json", pin)
-    # The previous development companion produced the same recovery/1 format.
-    # Keep the original manifest and its independent pin intact during upgrade.
-    require(meta["schema"] == "recovery/1" and meta["version"] in ("0.2.0", __version__),
+    # Accept compatible snapshots without rewriting the owner's pinned manifest.
+    require(meta["schema"] == "recovery/1" and meta["version"] in ("0.2.0", "0.3.0rc1", __version__),
             "unsupported_set")
     native, parts = root / "native", root / "parts"
     require(directory(native) and directory(parts) and all(regular(f) for f in native.iterdir()),

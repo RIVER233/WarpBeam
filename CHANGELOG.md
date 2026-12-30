@@ -1,9 +1,10 @@
 # Changelog
 
-## [0.3.0rc1] · Release candidate
+## [0.3.0rc2] · Release candidate
 
 The stable installation example still targets 0.2.0.
 
+- Check live path and content ownership once per move batch under the write lock. A conflicting move cancels the entire batch. Keep RC1 recovery manifests and their original pins valid.
 - Reject stale inbox plans after a move or competing owner import. Preserve nested paths through review and report PDF coverage before approval.
 - Restore the prior index state on PDF rollback, including first rollback after upgrading from 0.2.0. Recheck imported SDK sources during history replay.
 - Re-enable WAL on verified restore copies. Managed drills replay withdrawals from paused domains and verify valid scans awaiting OCR.
@@ -12,7 +13,7 @@ The stable installation example still targets 0.2.0.
 - Document the existing investigation defaults and evidence snapshot rules. Reject malformed hop counts without ending the MCP session.
 - Pair local reader hosts, grant short-lived document handoffs and manage the optional per-user broker from the desktop panel. Login startup requires an explicit choice.
 - Export PDFs locally with the optional PaddleOCR-VL integration. GPU acceleration uses a separately prepared Linux runtime. The core text install still has no third-party runtime dependencies.
-- Record notebook withdrawals transactionally. The optional management companion 0.8.0rc1 pins core 0.3.0rc1 and checks independent notebook decisions during managed recovery. Native Vault snapshots retain capture-time semantics.
+- Record notebook withdrawals transactionally. The optional management companion 0.8.0rc2 pins core 0.3.0rc2 and checks independent notebook decisions during managed recovery. Native Vault snapshots retain capture-time semantics.
 - Keep owner-only catalog, reports, analysis, lineage, recovery and approved mirrors in the separate management package. Single-partition Parquet checks require the optional Linux runtime. Lake experiments remain source-only.
 - Preserve the frozen `agent/1` fixture. Run the Windows suite by whole modules and check the isolated Parquet runtime on Linux.
 

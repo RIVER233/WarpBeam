@@ -89,14 +89,16 @@ class Recovery(unittest.TestCase):
         self.assertFalse(target.exists())
 
     def test_previous_core_set_keeps_its_pin_and_quarantine(self):
-        with patch("warpbeam_management.recovery.__version__", "0.2.0"):
-            self.new_snapshot()
-        self.assertEqual(verify(self.bundle, self.pin)[0]["version"], "0.2.0")
-        self.assertEqual(self.run_drill()["notebook_status"], "pending")
-        manifest = self.bundle / "recovery.json"
-        self.assertEqual(vault.digest(manifest), self.pin)
+        for version in ("0.2.0", "0.3.0rc1"):
+            with patch("warpbeam_management.recovery.__version__", version):
+                self.new_snapshot(version)
+            self.assertEqual(verify(self.bundle, self.pin)[0]["version"], version)
+            self.assertEqual(self.run_drill()["notebook_status"], "pending")
+            manifest = self.bundle / "recovery.json"
+            self.assertEqual(vault.digest(manifest), self.pin)
         meta = json.loads(manifest.read_bytes())
-        for change in ({"version": "0.3.1"}, {"version": "0.1.0"}, {"schema": "recovery/2"}):
+        for change in ({"version": "0.3.0rc0"}, {"version": "0.3.1"},
+                       {"version": "0.1.0"}, {"schema": "recovery/2"}):
             manifest.write_text(json.dumps(dict(meta, **change)), encoding="utf8")
             with self.assertRaisesRegex(CatalogError, "pin_mismatch"):
                 verify(self.bundle, self.pin)
@@ -433,8 +435,8 @@ class Recovery(unittest.TestCase):
         self.assertEqual((result["rebuilt_indexes"], result["rebuild_required"]), (1, 0))
         self.assertFalse((self.parts / "idx").exists())
 
-    def new_snapshot(self):
-        self.bundle = self.root / "other"
+    def new_snapshot(self, name="other"):
+        self.bundle = self.root / name
         self.pin = build(self.cat, self.key, self.target, self.bundle, self.rows, watermark=7)["pin"]
         self.journal["pin"] = self.pin
 
