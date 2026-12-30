@@ -150,7 +150,6 @@ class Vault(unittest.TestCase):
             live = vault.sync(self.home, "demo", self.folder, False)["items"][-1]
             self.assertEqual((live["state"], live["doc"]), (state, path.stem))
 
-    @unittest.skipUnless(importlib.util.find_spec("pypdf"), "requires PDF profile")
     def test_pdf_selection_preserves_unindexed_last_page(self):
         from integration.test_pdf import fixture
         from warpbeam.library import Library
@@ -160,6 +159,10 @@ class Vault(unittest.TestCase):
         (self.folder / "scan.pdf").write_bytes(fixture(b""))
         rows = vault.sync(self.home, "demo", self.folder, False)["items"]
         item, scan = vault.sync(self.home, "demo", self.folder, True, selection=rows[1:])["items"]
+        if importlib.util.find_spec("pypdf") is None:
+            for row in (item, scan):
+                self.assertEqual((row["status"], row["reasons"]), ("blocked", ["pdf_unavailable"]))
+            return
         self.assertEqual(scan["reasons"], ["no_searchable_text"])
         self.assertIn("no_text", item["warnings"])
         self.assertEqual(item["quality"], dict(status="mixed", count=2, covered=1, ocr=[2]))
