@@ -1,4 +1,4 @@
-"""Offline 0.2.0 -> 0.3.0 -> 0.2.0 rehearsal. Never accepts a live library."""
+"""Offline 0.2.0 -> 0.3.0rc1 -> 0.2.0 rehearsal. Never accepts a live library."""
 import argparse
 import hashlib
 import json
@@ -88,7 +88,7 @@ def verify(previous, candidate, tmp):
         return {p: digest(p) for root in ("before", "seed") for p in (tmp / root).iterdir() if p.is_file()}
 
     baseline = frozen()
-    upgraded = run(new, "-IBc", PROBE, "upgrade", "0.3.0")
+    upgraded = run(new, "-IBc", PROBE, "upgrade", "0.3.0rc1")
     rolled_back = run(old, "-IBc", PROBE, "rollback", "0.2.0")
     if frozen() != baseline or not before == upgraded == rolled_back:
         raise RuntimeError("original, backup, citation or notebook changed")
@@ -99,7 +99,7 @@ def verify(previous, candidate, tmp):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("previous", type=Path, help="published 0.2.0 wheel")
-    parser.add_argument("candidate", type=Path, help="trusted local 0.3.0 wheel")
+    parser.add_argument("candidate", type=Path, help="trusted 0.3.0rc1 wheel")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as directory:
         verify(args.previous.resolve(), args.candidate.resolve(), Path(directory))

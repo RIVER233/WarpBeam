@@ -6,7 +6,7 @@
 
 [Overview](../README.md) · [简体中文](setup.zh-CN.md)
 
-## Verified host pairing (local 0.3.0 candidate)
+## Verified host pairing (0.3.0rc1)
 
 Use a verified local wheel and follow [upgrade and rollback](guides/upgrade-0.3.md) before testing with existing data.
 

@@ -109,7 +109,7 @@ warpbeam-recovery advance --authority "$AUTHORITY" --decisions "$DECISIONS" --he
 构建端在已备好构建工具的正式仓运行 `python3 -IB extras/management/verify_install.py --out /private/new-wheels`，只在安装、测试和卸载通过后向全新目录导出两个 wheel。用可信渠道分发并独立确认程序和回执。目标预备兼容的 Python 3.11+、SQLite FTS5 与本地 restic。将只读仓库复制到目标私有临时位置供 restic 加锁，凭据仅放到独立受控路径。
 
 ```bash
-python3 -m pip install --no-index --find-links "$WHEELS" warpbeam-management==0.8.0
+python3 -m pip install --no-index --find-links "$WHEELS" warpbeam-management==0.8.0rc1
 warpbeam-recovery rescue --restic "$RESTIC" --repo "$REPO_COPY" --password-file "$PASSWORD_FILE" \
   --receipt "$RECEIPT" --decisions "$DECISIONS" --head "$HEAD_FILE" --authority "$AUTHORITY" --rebuild-fts
 ```
