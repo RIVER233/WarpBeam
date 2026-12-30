@@ -89,7 +89,7 @@ class Vault(unittest.TestCase):
         read = intake.read_file
 
         def interleave(path):
-            if path == self.folder / "y.txt":
+            if path.samefile(self.folder / "y.txt"):
                 publish(claim, "third")
             return read(path)
 
