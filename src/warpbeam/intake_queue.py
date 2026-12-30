@@ -141,7 +141,7 @@ def revise(home, key, plan, *, file=None, title=None, doi=None, split=None, reas
         path = (file or Path(row["path"])).absolute()
         meta = json.loads(row["metadata"])
         # A metadata-only edit or reattachment must keep the reviewed subdirectory.
-        if file and not path.as_posix().endswith("/" + meta["file"]):
+        if file and not intake.matches_file(path, meta["file"]):
             meta["file"] = path.name
         for field, value in (("title", title), ("doi", doi)):
             if value is not None:

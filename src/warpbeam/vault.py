@@ -295,7 +295,8 @@ def sync(home, domain, folder, stage, *, selection=None):
                         continue
                     if intake.head(db,scope,doc) != active[doc]:
                         raise SourceError("conflict")
-                    intake.check_location(db, scope, doc, name, previous=paths.get(doc), inbox=True)
+                    intake.check_location(db, scope, doc, name, previous=paths.get(doc),
+                                          inbox_sha=active[doc]["sha256"])
                     db.execute("INSERT OR REPLACE INTO source_locations VALUES(?,?,?)",(scope,doc,name))
         if pending:
             batch=secrets.token_hex(16)

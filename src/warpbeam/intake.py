@@ -218,7 +218,7 @@ def location(db, domain, doc):
     return row[0] if row else ""
 
 
-def check_location(db, domain, doc, name, *, previous=None, inbox=False):
+def check_location(db, domain, doc, name, *, previous=None, inbox_sha=None):
     """Check both ends of an inbox move under the source writer lock."""
     current = location(db, domain, doc)
     if current and current != (previous or name):
@@ -230,7 +230,7 @@ def check_location(db, domain, doc, name, *, previous=None, inbox=False):
         raise SourceError("conflict")
     # Scans fall back to the original binding when there is no move. A CLI
     # import can claim a pending inbox path without changing this doc's head.
-    if inbox or doc == "file-" + sha(name.encode())[:24]:
+    if inbox_sha or doc == "file-" + sha(name.encode())[:24]:
         unmoved = "" if current is None else """AND NOT EXISTS (
             SELECT 1 FROM source_locations l WHERE l.domain=b.domain AND l.doc=b.doc)"""
         if db.execute(f"""SELECT 1 FROM import_bindings b JOIN heads h
@@ -239,6 +239,18 @@ def check_location(db, domain, doc, name, *, previous=None, inbox=False):
                           AND json_extract(b.record,'$.metadata.file')=? {unmoved}""",
                       (domain, doc, name)).fetchone():
             raise SourceError("conflict")
+    # A rescan would now see a move or an ambiguity, even when a CLI import
+    # recorded only the basename. Keep explicit owner imports independent.
+    if inbox_sha and db.execute("""SELECT 1 FROM heads WHERE source_id=? AND doc_id<>?
+                      AND payload IS NOT NULL AND json_extract(event,'$.sha256')=?""",
+                      (domain, doc, inbox_sha)).fetchone():
+        raise SourceError("conflict")
+
+
+def matches_file(path, name):
+    """Compare complete components using the host's path case rules."""
+    relative = Path(name)
+    return Path(*path.absolute().parts[-len(relative.parts):]) == relative
 
 
 def candidate(db, domain, kind, path, meta, data, *, passages=None, inspection=None, inbox=False):
@@ -249,7 +261,7 @@ def candidate(db, domain, kind, path, meta, data, *, passages=None, inspection=N
     # when the selected file actually includes all its directory components.
     if old and meta.get("file") == path.name:
         moved = location(db, domain, key) or (previous or {}).get("metadata", {}).get("file")
-        if moved and path.absolute().as_posix().endswith("/" + moved):
+        if moved and matches_file(path, moved):
             meta = dict(meta, file=moved)
     media = {
         ".txt": "text/plain",

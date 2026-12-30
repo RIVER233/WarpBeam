@@ -82,6 +82,7 @@ class AgentSetup(unittest.TestCase):
             current = rpc("library_scan")["items"]
             self.assertEqual([i["doc"] for i in current[:2]], [a["doc"], a["doc"]])
             self.assertEqual([i["state"] for i in current[:2]], ["unchanged", "moved"])
+            self.assertIn("error", rpc("library_publish", id=b["id"], plan=b["plan"], confirm=True))
             # A copy cannot take over the path of a still-present original.
             self.assertEqual(rpc("library_sync", stage=True)["items"][:2], current[:2])
             self.assertEqual(rpc("library_scan")["items"], current)

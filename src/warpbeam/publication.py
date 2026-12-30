@@ -125,7 +125,7 @@ def _commit(home, row, *, attach=None, runs=None):
         if binding and not duplicate:
             # An inbox move changes neither the document revision nor its bytes.
             intake.check_location(db, domain, doc, json.loads(row["metadata"])["file"],
-                                  inbox=report.get("inbox", False))
+                                  inbox_sha=report["sha256"] if report.get("inbox") else None)
         revision = report["base"] + (0 if duplicate else 1)
         if not duplicate:
             op = "withdraw" if report["operation"] == "withdraw" else "upsert"

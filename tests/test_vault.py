@@ -117,8 +117,11 @@ class Vault(unittest.TestCase):
         path = self.folder / "project/note.txt"
         path.write_text("Shared note.")
         _, pending = vault.sync(self.home, "demo", self.folder, True)["items"]
+        alternate = self.folder / "PROJECT/NOTE.TXT"
+        if alternate.is_file():
+            path = alternate
         pending = intake_queue.revise(self.home, pending["id"], pending["plan"],
-                                      title="Shared note.", reason="confirmed title")
+                                      file=path, title="Shared note.", reason="confirmed title")
         self.assertTrue(pending["report"]["inbox"])
         intake_queue.decide(self.home, pending["id"], "approve", pending["plan"])
         doc = publication.publish(self.home, pending["id"])["doc_id"]
@@ -130,17 +133,22 @@ class Vault(unittest.TestCase):
         self.assertEqual((live["doc"], live["state"]), (doc, "unchanged"))
 
     def test_owner_claims_new_path(self):
-        path = self.folder / "note.txt"
-        path.write_text("Shared note.")
-        _, pending = vault.sync(self.home, "demo", self.folder, True)["items"]
-        owner, = intake_queue.stage(self.home, "demo", [path], kind="note", key="original")["items"]
-        for row in (owner, pending):
-            intake_queue.decide(self.home, row["id"], "approve", row["plan"])
-        publication.publish(self.home, owner["id"])
-        with self.assertRaisesRegex(SourceError, "conflict"):
-            publication.publish(self.home, pending["id"])
-        _, live = vault.sync(self.home, "demo", self.folder, False)["items"]
-        self.assertEqual((live["state"], live["doc"]), ("unchanged", "original"))
+        (self.folder / "project").mkdir()
+        for name, state in (("note.txt", "changed"), ("project/copy.txt", "moved")):
+            path = self.folder / name
+            path.write_text(name)
+            pending = vault.sync(self.home, "demo", self.folder, True)["items"][-1]
+            if state == "changed":
+                path.write_text("Owner revision.")
+            owner, = intake_queue.stage(self.home, "demo", [path], kind="note", key=path.stem)["items"]
+            for row in (owner, pending):
+                intake_queue.decide(self.home, row["id"], "approve", row["plan"])
+            publication.publish(self.home, owner["id"])
+            path.write_text(name)
+            with self.assertRaisesRegex(SourceError, "conflict"):
+                publication.publish(self.home, pending["id"])
+            live = vault.sync(self.home, "demo", self.folder, False)["items"][-1]
+            self.assertEqual((live["state"], live["doc"]), (state, path.stem))
 
     @unittest.skipUnless(importlib.util.find_spec("pypdf"), "requires PDF profile")
     def test_pdf_selection_preserves_unindexed_last_page(self):
