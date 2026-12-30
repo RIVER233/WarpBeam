@@ -166,7 +166,7 @@ def _rank(index, chunks, bounds, text, cos, terms, limit, mode, exclude, context
             maxima = np.maximum.reduceat(cos, [i for i, _ in bounds.values()]) if bounds else []
         dense = sorted(((d, float(s)) for d, s in zip(bounds, maxima) if d != exclude),
                        key=lambda p: (-p[1], p[0]))[:100]
-    picked = {}
+    picked, inflected = {}, {}
     def locate(doc):
         if doc not in picked:
             i, j = bounds[doc]
@@ -174,6 +174,15 @@ def _rank(index, chunks, bounds, text, cos, terms, limit, mode, exclude, context
                 pos = max(range(i, j), key=cos.__getitem__)
             else:
                 pos = max(range(i, j), key=lambda n: len(terms[n].intersection(words)))
+                if words and terms[pos].isdisjoint(words):
+                    # Porter can match a different spelling. Ask the same FTS row for
+                    # one actual hit before fixing the passage and its reading budget.
+                    expr = " OR ".join('"' + w + '"' for w in words)
+                    hit = index.execute("""SELECT snippet(lex,1,'','','',1) FROM lex
+                                           WHERE rowid=? AND lex MATCH ?""", (i + 1, expr)).fetchone()
+                    if hit:
+                        pos = next((n for n in range(i, j) if hit[0] in terms[n]), pos)
+                        inflected[doc] = hit[0]
             picked[doc] = pos
         return picked[doc]
 
@@ -199,8 +208,9 @@ def _rank(index, chunks, bounds, text, cos, terms, limit, mode, exclude, context
                              supplemental=route == "coverage" and doc in more))
         if context is not None:
             tokens, lengths, bridge, reranker, flexible = context
-            groups = [range(*bounds[h["doc_id"]]) for h in rows]
             baseline = [locate(h["doc_id"]) for h in rows]
+            groups = [(pos,) if h["doc_id"] in inflected else range(*bounds[h["doc_id"]])
+                      for h, pos in zip(rows, baseline)]
             if bridge or flexible:
                 from .evidence_review import refine
                 chosen, names = refine(text, groups, tokens, lengths, cos, baseline, _STOP, chunks, reranker, flexible)
@@ -214,7 +224,8 @@ def _rank(index, chunks, bounds, text, cos, terms, limit, mode, exclude, context
                     hit["shared_names"] = names[pos]
                 hit.update(ref=chunks[pos][1], ordinal=pos - bounds[hit["doc_id"]][0],
                            text=chunks[pos][2], original_chars=lengths[old],
-                           matched_terms=[w for w in words if w in terms[pos]][:12])
+                           matched_terms=([inflected[hit["doc_id"]]] if hit["doc_id"] in inflected
+                                          else [w for w in words if w in terms[pos]][:12]))
         output[route] = rows
     return output
 
@@ -323,7 +334,7 @@ def search(home, token, queries, provider, *, mode="linear", limit=10, owner_dom
                     tokens.append([w for w in seq if w not in _STOP] if localize else ())
                     lengths.append(len(body))
                 bounds[doc] = (start, len(terms))
-                index.execute("INSERT INTO lex VALUES(?,?)", (doc, " ".join(words)))
+                index.execute("INSERT INTO lex(rowid,doc,terms) VALUES(?,?,?)", (start + 1, doc, " ".join(words)))
                 del words
         results = []
         for start in range(0, len(queries), 64):

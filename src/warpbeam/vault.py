@@ -143,6 +143,12 @@ def verify(folder, out=None):
         raise SourceError("invalid_backup") from None
 
 
+def restore_wal(db):
+    # Snapshots are single-file DELETE databases. Only change the verified working copy.
+    if db.execute("PRAGMA journal_mode=WAL").fetchone()[0] != "wal":
+        raise SourceError("wal_unavailable")
+
+
 def transfer(home, action, folder):
     if action == "verify":
         return verify(folder)
@@ -153,6 +159,8 @@ def transfer(home, action, folder):
             result=verify(out)
         else:
             result=verify(source,out)
+            with closing(sqlite3.connect(out / DB)) as db:
+                restore_wal(db)
     return result
 
 
@@ -243,7 +251,7 @@ def sync(home, domain, folder, stage, *, selection=None):
                 doc=(named or exact)[0]
                 item.update(state="unchanged" if named else "moved",doc=doc)
                 seen.add(doc)
-                if not selected or name in selected:
+                if stage and not named and (not selected or name in selected):
                     aliases.append((domain,doc,name))
                 continue
             doc=named[0] if named else "file-"+intake.sha(name.encode())[:24]
@@ -276,12 +284,18 @@ def sync(home, domain, folder, stage, *, selection=None):
                 raise SourceError("ambiguous_file")
         if any(item["state"]=="ambiguous" for item in rows) or any(counts[item["doc"]]>1 for item,_ in pending):
             raise SourceError("ambiguous_file")
-        with SourceStore(home).connect() as db:
-            db.execute("BEGIN IMMEDIATE")
-            db.execute("""CREATE TABLE IF NOT EXISTS source_locations(
-                domain TEXT, doc TEXT, path TEXT, PRIMARY KEY(domain,doc))""")
-            for scope,doc,name in aliases:
-                if counts[doc]==1 and intake.head(db,scope,doc)==active[doc]:
+        if aliases:
+            with SourceStore(home).connect() as db:
+                db.execute("BEGIN IMMEDIATE")
+                db.execute("""CREATE TABLE IF NOT EXISTS source_locations(
+                    domain TEXT, doc TEXT, path TEXT, PRIMARY KEY(domain,doc))""")
+                db.execute("CREATE INDEX IF NOT EXISTS source_paths ON source_locations(domain,path)")
+                for scope,doc,name in aliases:
+                    if counts[doc] != 1:
+                        continue
+                    if intake.head(db,scope,doc) != active[doc]:
+                        raise SourceError("conflict")
+                    intake.check_location(db, scope, doc, name, previous=paths.get(doc))
                     db.execute("INSERT OR REPLACE INTO source_locations VALUES(?,?,?)",(scope,doc,name))
         if pending:
             batch=secrets.token_hex(16)
@@ -297,6 +311,12 @@ def sync(home, domain, folder, stage, *, selection=None):
                         item.update(id=result["id"],plan=result["plan"])
                     item.update({key: candidate.report[key]
                                  for key in ("status", "impact", "reasons", "warnings")})
+                    quality = candidate.report.get("quality")
+                    if quality:
+                        # Keep per-page details in the reviewed record, not in a 50-file reply.
+                        item["quality"] = {k: quality[k] for k in ("status", "count", "covered")}
+                        if quality["ocr"]:
+                            item["quality"]["ocr"] = quality["ocr"][:10]
     return dict(items=rows,missing=sorted(set(active)-seen))
 
 

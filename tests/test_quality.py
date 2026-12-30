@@ -348,6 +348,8 @@ class Workflow(unittest.TestCase):
             self.call("rollback_parse", **a, id=draft["id"])
             self.assertEqual(self.lib.document(a["doc"])["quality"], before["quality"])
             self.assertFalse(self.lib.store.search("Verified")["results"])
+            call, _ = self.offline_cli(a["doc"])
+            self.assertTrue(call("inspect")["indexed"])
 
     def test_confirmed_positions_used_only_for_matching_repair(self):
         from integration.test_pdf import fixture
@@ -425,16 +427,18 @@ class Workflow(unittest.TestCase):
         with self.lib.store.connect() as db:
             self.assertFalse(db.execute("SELECT * FROM parse_history").fetchall())
 
-    def test_offline_cli_review_and_rollback(self):
+    def offline_cli(self, doc):
         from warpbeam.cli import parser, run
-        source = self.publish()
         path = self.root / "parsed.json"
         path.write_text(json.dumps(dict(schema="paper_schema/1", source_sha256=self.sha,
                                         blocks=[dict(type="text", text="A verified sentence.", page=1)])))
         def call(action, *options):
             return run(parser().parse_args(["--home", str(self.lib.home), "quota", action,
-                "--domain", "test", "--doc", source["doc"], "--revision", "1", "--sha256", self.sha, *options]))[0]
-        args = ("--result-file", str(path))
+                "--domain", "test", "--doc", doc, "--revision", "1", "--sha256", self.sha, *options]))[0]
+        return call, ("--result-file", str(path))
+
+    def test_offline_cli_review_and_rollback(self):
+        call, args = self.offline_cli(self.publish()["doc"])
         preview = call("local", *args)
         with self.assertRaisesRegex(SourceError, "conflict"):
             call("local", *args, "--apply-digest", "wrong")
@@ -448,6 +452,29 @@ class Workflow(unittest.TestCase):
         self.assertTrue(key)
         call("rollback", "--parse-id", key)
         self.assertEqual(call("inspect"), native)
+
+    def test_source_only_pdf_rollback_allows_same_revision_ingest(self):
+        from warpbeam import WarpBeam
+        from warpbeam.contracts import Event
+        (self.folder / self.sha).write_bytes(self.data)
+        event = Event("source/1", "test", "paper", "upsert", 1, q.PDF, self.sha)
+        for neighbour in (False, True):
+            with self.subTest(indexed_neighbour=neighbour):
+                self.lib = Library(self.root / str(neighbour), "test", None, self.root)
+                store = self.lib.store
+                wb = WarpBeam(self.lib.home)
+                if neighbour:
+                    wb.ingest_text("test", "note", 1, "Existing note")
+                store.apply(event, self.folder)
+                call, args = self.offline_cli(event.doc_id)
+                draft = call("local", *args)
+                call("local", *args, "--apply-digest", draft["digest"])
+                call("rollback", "--parse-id", call("inspect")["parse_id"])
+                self.assertFalse(call("inspect")["indexed"])
+                self.assertEqual(store.ingest(event, self.folder), "indexed")
+                hit, = store.search("7319")["results"]
+                self.assertIn("7319", store.resolve(hit["ref"])["text"])
+                self.assertEqual(wb.sync_candidates("test")["indexed"], 1)
 
     def test_docling_owner_requires_matching_destination_and_budget(self):
         from warpbeam.cli import parser, run

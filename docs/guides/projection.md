@@ -138,10 +138,9 @@ explicit. The agent decides whether to search again and which links to review.
 
 ### Following a numbered reference such as [18]
 
-1. Keep the inline ref. Numbers are local to the paper. Check its bibliography
-   with `read_page`. If the entry wraps across pages, pin the next page to the
-   same revision. For nearby paragraphs use
-   `read(ref, offset=max(0, ordinal-1), limit=3)`. Captions may interrupt a title.
+1. Keep the inline ref. Numbers are local to the paper. Native extraction stops at
+   a standalone References or 参考文献 heading. Check the authorized original.
+   For an indexed bibliography, use `read_page` and pin subsequent pages to the same revision.
 2. Search by DOI or try title fragments, authors and year separately. Strict
    `search` needs the terms in one passage and preserves hyphenated terms such as
    `macro-fragile`. Try `search_passages` if needed. Match the original's title

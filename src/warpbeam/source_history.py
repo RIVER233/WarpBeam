@@ -23,12 +23,31 @@ def _count(db, domain):
                       (domain,)).fetchone()[0]
 
 
+def _check_baseline(db, domain):
+    """Pre-management heads have no import record. Only their native index can pin replay."""
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    native = """EXISTS(SELECT 1 FROM indexed i WHERE i.domain=h.source_id
+        AND i.doc_id=h.doc_id AND i.revision=h.revision AND typeof(i.digest)='text'
+        AND length(i.digest)=64 AND i.digest NOT GLOB '*[^0-9a-f]*')""" if "indexed" in tables else "0"
+    if "parse_history" in tables:
+        native += """ AND NOT EXISTS(SELECT 1 FROM parse_history p
+            WHERE p.domain=h.source_id AND p.doc_id=h.doc_id)"""
+    # A lost managed binding must never be treated as an SDK import.
+    invalid = db.execute(f"""SELECT 1 FROM heads h LEFT JOIN import_bindings b
+        ON b.domain=h.source_id AND b.doc=h.doc_id
+        WHERE h.source_id=? AND h.payload IS NOT NULL AND b.doc IS NULL
+        AND (NOT ({native}) OR h.doc_id IN (SELECT json_extract(result,'$.doc_id')
+            FROM import_receipts WHERE json_extract(result,'$.domain')=?)) LIMIT 1""", (domain, domain))
+    _require(not invalid.fetchone(), "projection_mismatch")
+
+
 def enable(home, domain):
     identity(domain)
     _require((home / vault.DB).is_file(), "missing")
     with SourceStore(home).connect() as db:
         db.execute("BEGIN IMMEDIATE")
         _require(managed(db, domain), "managed_domain_required")
+        _check_baseline(db, domain)
         db.execute("""CREATE TABLE IF NOT EXISTS source_streams(
             domain TEXT PRIMARY KEY, stream TEXT, prior INTEGER)""")
         db.execute("""CREATE TABLE IF NOT EXISTS source_history(
@@ -114,6 +133,7 @@ def export(home, domain, snapshot, target):
         _require(start["stream"] == stop["stream"] and first <= stop["position"]
                  and all(a == b for a, b in zip(_prefix(base, domain, first), _prefix(db, domain, first))),
                  "history_fork")
+        _check_baseline(base, domain)
         header = dict(format=FORMAT, base=vault.digest(snapshot / "manifest.json"),
                       start=first, **stop)
         with vault.destination(home, target) as out:
@@ -162,11 +182,18 @@ def _apply(db, event, data, binding):
 
 
 def _seed(base, db, domain):
+    _check_baseline(base, domain)
     rows = base.execute("""SELECT h.event,h.payload,b.record FROM heads h LEFT JOIN import_bindings b
         ON h.source_id=b.domain AND h.doc_id=b.doc WHERE h.source_id=?""", (domain,))
     for raw, data, binding in rows:
         event = Event.parse(json.loads(raw))
         _require(event.source_id == domain)
+        if binding is None and data is not None and event.operation == "upsert":
+            digest = base.execute("SELECT digest FROM indexed WHERE domain=? AND doc_id=? AND revision=?",
+                                  (domain, event.doc_id, event.revision)).fetchone()
+            _require(digest, "projection_mismatch")
+            binding = intake.canonical(dict(kind="note", metadata=dict(record_key=event.doc_id),
+                                            policy=intake.POLICY, projection=digest[0]))
         _apply(db, event, data, binding)
     db.executemany("INSERT INTO import_receipts VALUES(?,?,?,?)", base.execute(
         "SELECT id,plan,result,binding FROM import_receipts WHERE json_extract(result,'$.domain')=?", (domain,)))

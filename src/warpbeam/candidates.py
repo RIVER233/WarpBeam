@@ -238,9 +238,14 @@ def sync_locked(db, domain: str) -> dict[str, int]:
     """Incrementally update candidate signals for changed/new/withdrawn docs in one transaction."""
     identity(domain)
     _install(db)
+    # A source-only head can gain passages later without changing revision.
+    if not retrieval.initialized(db):
+        return {"indexed": 0, "removed": 0, "unchanged": 0}
     live: dict[str, tuple[int, str]] = {}
     for doc_id, rev, raw in db.execute(
-        "SELECT doc_id, revision, event FROM heads WHERE source_id=? AND payload IS NOT NULL",
+        """SELECT h.doc_id, h.revision, h.event FROM indexed i JOIN heads h
+           ON h.source_id=i.domain AND h.doc_id=i.doc_id AND h.revision=i.revision
+           WHERE i.domain=? AND h.payload IS NOT NULL""",
         (domain,),
     ):
         live[doc_id] = (rev, json.loads(raw)["sha256"])

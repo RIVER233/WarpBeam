@@ -34,10 +34,10 @@ TOOLS = {t["name"]:t for t in [
          "For a batch pass selection with 1-50 exact new/changed/moved scan rows, stage=true, no offset, "
          "at most 128 MiB. Still reads the whole folder. Only selected rows are staged and returned. "
          "If multiple paths match one document its stored path stays unchanged. Hold ambiguous or unreadable files. "
-         "Review duplicate hashes, status, reasons, warnings and impact. "
+         "Review hashes, status, reasons, warnings and impact. PDF quality gives covered/count and up to 10 OCR pages. "
          "Only ready items can be approved. Missing files stay in the library.",
          dict(stage={"type":"boolean"},offset=NUMBER,selection=SELECTION)),
-    tool("library_publish","Publish a reviewed staged file. Requires explicit user approval of this ID and plan.",
+    tool("library_publish","Publish only the approved ID and plan. On conflict, rescan and review again.",
          dict(id=TEXT,plan=TEXT,confirm=CONFIRM),("id","plan","confirm")),
     tool("library_backup","Create a full local snapshot in the authorized backup directory. Includes all domains."),
     tool("library_verify","Check integrity of a local snapshot.",dict(snapshot=TEXT),("snapshot",),True),

@@ -23,10 +23,19 @@ def _withdraw(home, domain, event):
             "withdrawal_conflict")
     with store.connect() as db:
         controlled = managed(db, domain)
+        paused = controlled and db.execute("SELECT epoch FROM import_domains WHERE domain=?",
+                                           (domain,)).fetchone()[0] is None
     if controlled:
-        item = publication.withdraw(home, domain, doc)
-        intake_queue.decide(home, item["id"], "approve", item["plan"])
-        publication.publish(home, item["id"])
+        # A fresh epoch in quarantine admits only the new withdrawal plan.
+        if paused:
+            publication.manage(home, domain)
+        try:
+            item = publication.withdraw(home, domain, doc)
+            intake_queue.decide(home, item["id"], "approve", item["plan"])
+            publication.publish(home, item["id"])
+        finally:
+            if paused:
+                publication.manage(home, domain, paused=True)
     else:
         WarpBeam(home).withdraw(domain, doc, revision, sha256=current["sha256"])
     after = store.status(domain, doc)

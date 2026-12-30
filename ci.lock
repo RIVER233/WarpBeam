@@ -1,2 +1,4 @@
 pip==26.3 --hash=sha256:f3b60b20ffaadd4415ed7957212a38ac63fa4c5fa375bd0f4a797777940fad13
 setuptools==84.2.1 --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2
+pywin32==312 ; sys_platform == "win32" and python_version == "3.12" and platform_machine == "AMD64" --hash=sha256:b457f6d628a47e8a7346ce22acb7e1a46a4a78b52e1d17e1af56871bd19a93bc
+psutil==7.2.2 ; sys_platform == "win32" and python_version == "3.12" and platform_machine == "AMD64" --hash=sha256:eb7e81434c8d223ec4a219b5fc1c47d0417b12be7ea866e24fb5ad6e84b3d988

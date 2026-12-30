@@ -10,7 +10,7 @@
 
 Use a verified local wheel and follow [upgrade and rollback](guides/upgrade-0.3.md) before testing with existing data.
 
-Open `warpbeam --home LIB gui` and choose the first tab. On Windows install this branch with `python -m pip install ".[desktop]"` for pywin32 and psutil. The published v0.2.0 wheel predates this feature. Use a separate library on each operating system.
+On Windows install this branch with `python -m pip install ".[desktop]"`. Open `warpbeam --home LIB gui`. Paired readers can search, read and resolve references. Page reads and batch search require a fixed profile with those tools enabled. Agents should check `tools/list` on the active connection.
 
 Select the executable launching MCP and up to 128 document IDs. For Node, also select the absolute entry script. Check the program paths before granting access. Register Codex or copy the generated configuration. Confirm login startup during pairing or enable it later on the host tab. The broker runs independently after the window closes. Existing pairings do not silently opt in.
 

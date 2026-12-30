@@ -12,6 +12,7 @@ import unittest
 from unittest.mock import patch
 
 from warpbeam import UnauthorizedError, ValidationError, WarpBeam, assets, memory, retrieval, vault
+from warpbeam import document_quality, publication
 from warpbeam.contracts import SourceError
 from warpbeam.store import SourceStore
 from warpbeam_management import Catalog, CatalogError, Target
@@ -439,13 +440,19 @@ class Recovery(unittest.TestCase):
 
     def test_missing_domain_fts_rebuilt_after_withdrawal(self):
         tbl = retrieval._domain_table("lab")
+        publication.manage(self.target.path, "lab")
+        publication.manage(self.target.path, "lab", paused=True)
         with SourceStore(self.target.path).connect() as db:
             db.execute(f"DROP TABLE {tbl}")
             db.execute("DELETE FROM domain_meta WHERE domain=?", ("lab",))
         self.new_snapshot()
+        publication.manage(self.target.path, "lab")
 
         def search(parts):
             store = SourceStore(parts.parent / "library", readonly=True)
+            with store.connect() as db:
+                self.assertEqual(db.execute("PRAGMA journal_mode").fetchone(), ("wal",))
+                self.assertEqual(db.execute("SELECT epoch FROM import_domains WHERE domain='lab'").fetchone(), (None,))
             self.assertFalse(store.search("Expired", domain="lab")["results"])
             return store.search("Approved", domain="lab")["results"][0]["ref"] == self.journal["approval"]["allow"]
 
@@ -453,6 +460,27 @@ class Recovery(unittest.TestCase):
         self.assertEqual(outcome["fts"], {"rebuilt": True, "passages": 2})
         with SourceStore(self.target.path).connect() as db:
             self.assertIsNone(retrieval._domain_fts_ready(db, "lab"))
+            self.assertIsNotNone(db.execute("SELECT epoch FROM import_domains WHERE domain='lab'").fetchone()[0])
+
+    def test_fts_accepts_pending_ocr_but_not_lost_passages(self):
+        from warpbeam.library import Library
+        from warpbeam_management.indexes import ensure_fts
+        publication.manage(self.target.path, "lab")
+        lib = Library(self.target.path, "lab", None, self.root)
+        path = self.root / "scan.pdf"
+        path.write_bytes(document_quality.sample().replace(b"WarpBeam 7319", b" " * 13))
+        # Exercise the owner publication path even in the dependency-free install.
+        with patch.object(document_quality, "inspect_pdf", return_value=([], document_quality.summarize(1, []))):
+            preview, = lib.inbox.preview([(path, path.name)])
+            scan, = lib.inbox.confirm([preview["ticket"]])
+        self.assertEqual(preview["quality"]["status"], "pending_ocr")
+        self.new_snapshot()
+        self.assertEqual(self.run_drill(rebuild_fts=True)["fts"]["passages"], 2)
+        with lib.store.connect() as db:
+            db.execute("UPDATE indexed SET digest=(SELECT digest FROM indexed WHERE doc_id='keep') "
+                       "WHERE doc_id=?", (scan["doc_id"],))
+        with self.assertRaisesRegex(CatalogError, "index_mismatch"):
+            ensure_fts(self.target.path, "lab")
 
     def test_partial_fts_cannot_pass(self):
         tbl = retrieval._domain_table("lab")

@@ -16,7 +16,16 @@ def meta(db, domain, key):
     return {}
 
 
+def indexed(db, domain, key, rev):
+    return retrieval.initialized(db) and db.execute(
+        "SELECT 1 FROM indexed WHERE domain=? AND doc_id=? AND revision=?",
+        (domain, key, rev)).fetchone() is not None
+
+
 def snapshot(db, domain, key, rev):
+    # A source-only PDF has no projection. A pending OCR scan has an empty one.
+    if not indexed(db, domain, key, rev):
+        return dict(parts=[], media={}, md="", provider="", meta={}, indexed=False)
     attrs = retrieval.read_assets(db, domain, key, rev)
     parts = [dict(text=text, page=page, chunk_id=chunk, **attrs.get(i, {}))
              for i, text, page, chunk in db.execute(
@@ -152,8 +161,10 @@ class ParseSession:
             db.execute("""CREATE TABLE IF NOT EXISTS parser_requests (
                 domain TEXT, doc_id TEXT, job TEXT NOT NULL, PRIMARY KEY(domain,doc_id))""")
             db.execute("INSERT OR REPLACE INTO parser_requests VALUES(?,?,?)", (domain,key,job))
-            before = db.execute("SELECT page,body FROM passages WHERE domain=? AND doc_id=? ORDER BY ordinal",
-                                (domain,key)).fetchall()
+            before = []
+            if indexed(db, domain, key, event.revision):
+                before = db.execute("SELECT page,body FROM passages WHERE domain=? AND doc_id=? ORDER BY ordinal",
+                                    (domain,key)).fetchall()
         if cached is not None:
             parsed = cached
         elif archive is not None:
@@ -243,10 +254,12 @@ class ParseSession:
                 provider = info["provider"]
                 markdown = "\n\n".join(f"<!-- page:{part.page} -->\n{part.text}" for part in parts)
             db.execute("DELETE FROM parser_requests WHERE domain=? AND doc_id=?", (domain,key))
-            previous = snapshot(db,domain,key,rev)
+            previous = snapshot(db,domain,key,rev) if info else None
             passage_index.invalidate(db,domain,key,parts)
             retrieval.clear_index(db,(domain,key))
-            retrieval.write_index(db,event,parts)
+            reindex = not rollback or prior.get("indexed", True)
+            if reindex:
+                retrieval.write_index(db,event,parts)
             if info:
                 db.execute("""CREATE TABLE IF NOT EXISTS parse_history (
                     domain TEXT, doc_id TEXT, current TEXT, previous TEXT, PRIMARY KEY(domain,doc_id))""")
@@ -264,7 +277,8 @@ class ParseSession:
                     PRIMARY KEY(domain,doc_id,revision,media_key))""")
                 db.executemany("INSERT INTO parsed_media VALUES(?,?,?,?,?,?)",
                                ((domain,key,rev,name,mime,blob) for name,(mime,blob) in media.items()))
-            if db.execute("SELECT 1 FROM sqlite_master WHERE name='candidate_docs'").fetchone():
+            # Leave removed documents visible to sync so it also drops their old signals.
+            if reindex and db.execute("SELECT 1 FROM sqlite_master WHERE name='candidate_docs'").fetchone():
                 db.execute("DELETE FROM candidate_docs WHERE domain=? AND doc_id=?", (domain,key))
             candidates.sync_locked(db,domain)
         return dict(doc_id=key, provider=provider, passages=len(parts), images=len(media),

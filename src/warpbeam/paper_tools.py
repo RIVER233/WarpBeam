@@ -41,7 +41,7 @@ PAGE_TOOL = "read_page"
 PAGE_SCHEMA = {
     "name": PAGE_TOOL,
     "description": "Read indexed passages on one physical PDF page (1-based, including covers). "
-                   "Printed labels may differ. Empty passages mean no indexed match, including scans. "
+                   "Printed labels may differ. Scans and bibliographies may be unindexed. Check the original if needed. "
                    "Use each passage's ref to cite it. To continue, pass next_offset and a returned ref.",
     "inputSchema": {
         "type": "object",

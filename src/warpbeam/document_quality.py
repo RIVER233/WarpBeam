@@ -59,9 +59,13 @@ def summarize(count, passages, raw=None, *, unmapped=(), gaps=None):
                 status="pending_ocr" if len(missing) == count else "mixed" if missing else "text")
 
 
-def inspect_pdf(data, *, runs=None):
-    rows, unmapped, gaps = [], set(), {}
+def inspect_pdf(data, *, runs=None, strict=False):
+    rows, unmapped, gaps = [], set(), None if strict else {}
     passages = ingestion.extract(PDF, data, inspection=rows, unmapped=unmapped, gaps=gaps, runs=runs)
+    if strict and not passages:
+        raise SourceError("no_searchable_text")
+    if strict and any(ingestion.garbled(raw) for _, raw in rows):
+        raise SourceError("invalid_glyph")
     return passages, summarize(len(rows), passages, dict(rows), unmapped=unmapped, gaps=gaps)
 
 

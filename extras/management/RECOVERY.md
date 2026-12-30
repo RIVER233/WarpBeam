@@ -1,6 +1,6 @@
 # P2　跨组件恢复与隔离验收
 
-适用范围为单一所有者、可信本机、明确指定的文件和一套本地 restic 仓库。恢复动作由所有者逐次发起。管理包 0.3.0 复用核心 0.2.0，不改 Vault 格式、来源库表结构、读者 SDK、MCP 或 agent/1。未安装 restic 时仍可组包、核验及隔离演练。
+适用于可信本机上的单一所有者。按[管理包说明](README.md)安装配套核心。所有者逐次发起恢复并指定文件和本地 restic 仓库。未安装 restic 时仍可组包、核验及隔离演练。
 
 ## 开发顺序与验收标准
 
@@ -76,7 +76,7 @@ warpbeam-recovery drill --bundle ./new/bundle --pin "$PIN" --decisions "$DECISIO
 
 ## P2.6–P2.8　脱离原机的恢复计划与验收
 
-0.3.0 管理包继续只依赖同仓核心 0.2.0。复用一份本地 restic 仓库、SQLite FTS5 和受保护的所有者文件。核心及管理目录不迁移。升级后只给旧版 decisions 和 head 会保持隔离，须另接当前权威水位。
+复用一份本地 restic 仓库、SQLite FTS5 和受保护的所有者文件。升级后只给旧版 decisions 和 head 会保持隔离，须另接当前权威水位。
 
 | 步骤与依赖 | 复用与新增 | 必须通过 | 失败处理 |
 |---|---|---|---|
@@ -109,7 +109,7 @@ warpbeam-recovery advance --authority "$AUTHORITY" --decisions "$DECISIONS" --he
 构建端在已备好构建工具的正式仓运行 `python3 -IB extras/management/verify_install.py --out /private/new-wheels`，只在安装、测试和卸载通过后向全新目录导出两个 wheel。用可信渠道分发并独立确认程序和回执。目标预备兼容的 Python 3.11+、SQLite FTS5 与本地 restic。将只读仓库复制到目标私有临时位置供 restic 加锁，凭据仅放到独立受控路径。
 
 ```bash
-python3 -m pip install --no-index --find-links "$WHEELS" warpbeam-management==0.3.0
+python3 -m pip install --no-index --find-links "$WHEELS" warpbeam-management==0.8.0
 warpbeam-recovery rescue --restic "$RESTIC" --repo "$REPO_COPY" --password-file "$PASSWORD_FILE" \
   --receipt "$RECEIPT" --decisions "$DECISIONS" --head "$HEAD_FILE" --authority "$AUTHORITY" --rebuild-fts
 ```

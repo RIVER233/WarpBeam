@@ -10,7 +10,7 @@
 
 先核对本地候选包，再按[升级与回退指南](guides/upgrade-0.3.md)在隔离副本上验证。
 
-用包含本改动的安装版本执行 `warpbeam --home LIB gui`，进入「宿主与动态授权」。Windows 在源码目录执行 `python -m pip install ".[desktop]"`。已发布的 v0.2.0 轮包还没有这个入口。见[桌面配置与连接](guides/desktop.md)。
+Windows 在源码目录执行 `python -m pip install ".[desktop]"`，运行 `warpbeam --home LIB gui`。动态配对提供搜索、读段和引用核对。按页回读和批量检索需启用相应工具的固定授权。Agent 以当前连接的 `tools/list` 为准。见[桌面配置](guides/desktop.md)。
 
 1. 点击「连接宿主」，核对实际启动 MCP 的程序，选择项目标识、知识域和文档。使用 Node 的 DSH 必须同时选择 node 和入口脚本。转授默认关闭。确需转授时再核对接收程序与脚本。
 2. 确认后选择「注册到 Codex」或「复制配置」。重载宿主。首次配对时核对「登录时启动」。确认后代理独立运行，关闭窗口不影响访问。已有配对可在面板点「开启登录自启」。未勾选时只启动本次后台服务。

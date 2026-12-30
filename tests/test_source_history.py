@@ -2,7 +2,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from warpbeam import intake_queue, publication, source_history as history, vault
+from warpbeam import WarpBeam, intake, intake_queue, publication, source_history as history, vault
 from warpbeam.contracts import SourceError
 from warpbeam.store import SourceStore
 
@@ -52,6 +52,27 @@ class Recovery(unittest.TestCase):
             self.assertEqual(db.execute("SELECT * FROM import_domains").fetchall(), [("lab", None)])
         with self.assertRaisesRegex(SourceError, "new_destination_required"):
             history.replay(self.base, self.delta, self.home, delta["sha256"])
+
+    def test_managed_sdk_baseline(self):
+        self.home = self.root / "adopted"
+        WarpBeam(self.home).ingest_text("lab", "rule", 1, "Original requirement.")
+        ref = SourceStore(self.home).search("requirement")["results"][0]["ref"]
+        publication.manage(self.home, "lab")
+        history.enable(self.home, "lab")
+        base = self.root / "adopted-base"
+        vault.transfer(self.home, "backup", base)
+        self.publish("Additional instructions.")
+        delta = history.export(self.home, "lab", base, self.delta)
+        result = history.replay(base, self.delta, self.new, delta["sha256"])
+        self.assertEqual((result["documents"], result["position"]), (2, 1))
+        restored = SourceStore(self.new)
+        self.assertEqual(restored.search("requirement")["results"][0]["ref"], ref)
+        with restored.connect() as db:
+            self.assertEqual(intake.binding(db, "lab", "rule")["metadata"], {"record_key": "rule"})
+        with SourceStore(self.home).connect() as db:
+            db.execute("DELETE FROM indexed WHERE doc_id='rule'")
+        with self.assertRaisesRegex(SourceError, "projection_mismatch"):
+            history.enable(self.home, "lab")
 
     def test_missing_or_damaged(self):
         row = self.publish("A replacement source.")

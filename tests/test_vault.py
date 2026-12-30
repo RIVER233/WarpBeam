@@ -1,3 +1,4 @@
+import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
@@ -33,6 +34,12 @@ class Vault(unittest.TestCase):
         for path,expected in ((self.new,1),(self.home,0)):
             with SourceStore(path).connect() as db:
                 self.assertEqual(db.execute("SELECT revoked FROM grants").fetchone()[0],expected)
+        with SourceStore(self.new, readonly=True).connect() as reader:
+            reader.execute("BEGIN")
+            reader.execute("SELECT * FROM heads").fetchall()
+            self.assertEqual(reader.execute("PRAGMA journal_mode").fetchone()[0], "wal")
+            publication.manage(self.new, "demo", paused=True)
+        self.assertTrue(vault.verify(self.backup)["verified"])
         with self.assertRaisesRegex(SourceError,"new_destination_required"):
             vault.transfer(self.home,"restore",self.backup)
 
@@ -80,8 +87,52 @@ class Vault(unittest.TestCase):
         row, = vault.sync(self.home, "demo", self.folder, True, selection=[good])["items"]
         self.assertEqual(row["status"], "ready")
 
+    def test_move_invalidates_both_pending_paths(self):
+        def stage():
+            rows = vault.sync(self.home, "demo", self.folder, False)["items"]
+            return vault.sync(self.home, "demo", self.folder, True, selection=rows)["items"]
+
+        store = SourceStore(self.home)
+        ref = store.search("offline")["results"][0]["ref"]
+        original = self.file.read_bytes()
+        target = self.folder / "b.txt"
+        self.file.write_text("Revised draft")
+        target.write_text("Separate draft")
+        update, create = stage()
+        self.assertEqual((update["state"], create["state"]), ("changed", "new"))
+        self.file.unlink()
+        target.write_bytes(original)
+        self.assertEqual(stage()[0]["state"], "moved")
+        self.file.write_text("Revised draft")
+        target.write_text("Separate draft")
+        for row in (update, create):
+            intake_queue.decide(self.home, row["id"], "approve", row["plan"])
+            with self.assertRaisesRegex(SourceError, "conflict"):
+                publication.publish(self.home, row["id"])
+        self.assertEqual(store.resolve(ref)["status"], "ok")
+        self.assertFalse(store.search("draft")["results"])
+
+    @unittest.skipUnless(importlib.util.find_spec("pypdf"), "requires PDF profile")
+    def test_pdf_selection_preserves_unindexed_last_page(self):
+        from integration.test_pdf import fixture
+        from warpbeam.library import Library
+
+        paper = fixture(b"First page text").replace(b"[3 0 R 4 0 R]", b"[4 0 R 3 0 R]")
+        (self.folder / "paper.pdf").write_bytes(paper)
+        (self.folder / "scan.pdf").write_bytes(fixture(b""))
+        rows = vault.sync(self.home, "demo", self.folder, False)["items"]
+        item, scan = vault.sync(self.home, "demo", self.folder, True, selection=rows[1:])["items"]
+        self.assertEqual(scan["reasons"], ["no_searchable_text"])
+        self.assertIn("no_text", item["warnings"])
+        self.assertEqual(item["quality"], dict(status="mixed", count=2, covered=1, ocr=[2]))
+        intake_queue.decide(self.home, item["id"], "approve", item["plan"])
+        publication.publish(self.home, item["id"])
+        doc = Library(self.home, "demo", None, self.root).document(item["doc"])
+        self.assertEqual((doc["page_count"], doc["quality"]["ocr"]), (2, [2]))
+
     def test_incremental(self):
-        moved=self.file.rename(self.folder/"b.txt")
+        (self.folder / "sub").mkdir()
+        moved=self.file.rename(self.folder/"sub/b.txt")
         def scan():
             return vault.sync(self.home,"demo",self.folder,True)
         self.assertEqual(scan()["items"][0]["state"],"moved")
@@ -92,6 +143,11 @@ class Vault(unittest.TestCase):
         self.assertEqual(scan()["items"][0]["id"],item["id"])
         intake_queue.decide(self.home,item["id"],"approve",item["plan"])
         self.assertEqual(publication.publish(self.home,item["id"])["revision"],2)
+        moved.write_text("Approved with the owner CLI.")
+        row, = intake_queue.stage(self.home, "demo", [moved], kind="note", key=item["doc"])["items"]
+        intake_queue.decide(self.home, row["id"], "approve", row["plan"])
+        self.assertEqual(publication.publish(self.home, row["id"])["revision"], 3)
+        self.assertEqual(scan()["items"][0]["state"], "unchanged")
         moved.unlink()
         self.assertEqual(scan()["missing"],[item["doc"]])
-        self.assertEqual(SourceStore(self.home).status("demo",item["doc"])["revision"],2)
+        self.assertEqual(SourceStore(self.home).status("demo",item["doc"])["revision"],3)

@@ -57,6 +57,12 @@ class TestReading(unittest.TestCase):
         self.assertEqual(result["query_vectors"],0)
         self.assertEqual(result["results"][0]["bm25"][0]["matched_terms"],["alpha"])
         self.assertEqual(result["results"][1]["bm25"],[])
+        self.wb.ingest_text("lib", "a", 2, "Title\n\nMethod\n\nA major fracture was observed.")
+        for localize in (False, True):
+            row, = self.r.search_passages(["fractures"], mode="bm25", localize=localize)["results"]
+            hit, = row["bm25"]
+            self.assertEqual(hit["ordinal"], 2)
+            self.assertIn("fracture", self.r.resolve(hit["ref"])["text"])
         for options in (dict(limit=11),dict(mode="all")):
             with self.assertRaises(ValidationError):
                 self.r.search_passages(["alpha"],self.p,localize=True,**options)

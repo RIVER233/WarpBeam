@@ -161,8 +161,8 @@ class HostPanel:
             b.configure(state="disabled")
         if not r:
             self.title.set("选择要连接的宿主与文档")
-            self.details.set("仅共享选定文档，新增文档默认不可见。可随时暂停或撤销。\n"
-                             "已连接的宿主按需续期，无需向对话粘贴密钥。")
+            self.details.set("动态配对仅在选定文档内搜索、读段和核对引用。新增文档默认不可见。\n"
+                             "按页回读和批量检索请使用已启用相应工具的固定授权。")
             self.hint.set("首次使用请点「连接宿主」。临时授权和管理权限在「固定授权」中配置。")
             return
         host = r["host"]
@@ -181,7 +181,7 @@ class HostPanel:
         docs = ", ".join(r["documents"])
         self.details.set(f'{route}     |     {r["leases"]} 个短期凭据     |     最迟 {date(r["expires"])} 到期\n'
                          + (docs[:160]+"…" if len(docs)>160 else docs))
-        self.hint.set("连续 7 天未使用将到期。暂停或调整范围会断开现有会话，并撤销子授权。"
+        self.hint.set("基础只读 · 连续 7 天未使用将到期。暂停或调整范围会断开现有会话，并撤销子授权。"
                       if host else "建议重新连接并核对宿主程序，再撤销旧配对。")
 
     def current(self):

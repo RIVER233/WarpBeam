@@ -210,9 +210,37 @@ def binding(db, domain, key):
     return None
 
 
+def location(db, domain, doc):
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='source_locations'").fetchone():
+        return None
+    row = db.execute("SELECT path FROM source_locations WHERE domain=? AND doc=?",
+                     (domain, doc)).fetchone()
+    return row[0] if row else ""
+
+
+def check_location(db, domain, doc, name, *, previous=None):
+    """Check both ends of an inbox move under the source writer lock."""
+    current = location(db, domain, doc)
+    if current is None:
+        return
+    if current and current != (previous or name):
+        raise SourceError("conflict")
+    if db.execute("""SELECT 1 FROM source_locations l JOIN heads h
+                     ON h.source_id=l.domain AND h.doc_id=l.doc
+                     WHERE l.domain=? AND l.path=? AND l.doc<>? AND h.payload IS NOT NULL""",
+                  (domain, name, doc)).fetchone():
+        raise SourceError("conflict")
+
+
 def candidate(db, domain, kind, path, meta, data, *, passages=None, inspection=None):
     key = identity(meta["record_key"])
     old = head(db, domain, key)
+    # The owner CLI supplies a basename. Pin the confirmed relative path only
+    # when the selected file actually includes all its directory components.
+    if old and meta.get("file") == path.name:
+        moved = location(db, domain, key)
+        if moved and path.absolute().as_posix().endswith("/" + moved):
+            meta = dict(meta, file=moved)
     media = {
         ".txt": "text/plain",
         ".md": "text/markdown",
@@ -228,11 +256,14 @@ def candidate(db, domain, kind, path, meta, data, *, passages=None, inspection=N
             raise SourceError("unsupported_media")
         if data.startswith(b"%PDF-") != (media == "application/pdf"):
             raise SourceError("format_mismatch")
+        if media == "application/pdf" and passages is None:
+            from .document_quality import inspect_pdf
+            passages, quality = inspect_pdf(data, runs=(inspection or {}).get("runs"),
+                                            strict=inspection is None)
+            report["quality"] = quality
+            report["warnings"].extend(sorted({flag for page in quality["pages"] for flag in page["flags"]}))
         if inspection is not None:
-            if media == "application/pdf":
-                from .document_quality import inspect_pdf
-                passages, report["quality"] = inspect_pdf(data, runs=inspection.get("runs"))
-            else:
+            if passages is None:
                 passages = extract(media, data)
             inspection["passages"] = passages
         status, reasons, advice = assess(media, data, meta, kind, report, passages)

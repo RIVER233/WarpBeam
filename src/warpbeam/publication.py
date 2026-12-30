@@ -95,8 +95,8 @@ def _prepare(home, row, report, *, runs=None):
         raise SourceError("conflict")
     record = dict(metadata=meta, kind=report["kind"], projection=report["projection"],
                   policy=report["policy"])
-    if "quality" in report:
-        record["quality"] = report["quality"]
+    if "quality" in fresh.report:
+        record["quality"] = fresh.report["quality"]
     return passages, intake.canonical(record)
 
 
@@ -121,6 +121,9 @@ def _commit(home, row, *, attach=None, runs=None):
             current.pop("impact")
         if any(report[k] != v for k, v in current.items()):
             raise SourceError("conflict")
+        if binding and not duplicate:
+            # An inbox move changes neither the document revision nor its bytes.
+            intake.check_location(db, domain, doc, json.loads(row["metadata"])["file"])
         revision = report["base"] + (0 if duplicate else 1)
         if not duplicate:
             op = "withdraw" if report["operation"] == "withdraw" else "upsert"
