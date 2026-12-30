@@ -237,11 +237,52 @@ def location(db, domain, doc):
     return row[0] if row else ""
 
 
+def _check_origin(current, previous, name):
+    # An identical first move may already have committed.
+    if (previous or current) and current != (previous or name):
+        raise SourceError("conflict")
+
+
+def check_moves(db, domain, moves, active, paths):
+    """Revalidate the entire batch against one live scan under BEGIN IMMEDIATE."""
+    # For one file the point lookups and SQL existence checks avoid sending
+    # every live document through Python.
+    if len(moves) == 1:
+        doc, name = next(iter(moves.items()))
+        if head(db, domain, doc) != active[doc]:
+            raise SourceError("conflict")
+        return check_location(db, domain, doc, name, previous=paths.get(doc),
+                              inbox_sha=active[doc]["sha256"])
+
+    targets = {name: doc for doc, name in moves.items()}
+    digests = {active[doc]["sha256"]: doc for doc in moves}
+    if len(targets) != len(moves) or len(digests) != len(moves):
+        raise SourceError("conflict")
+    # Map requests, not existing owners. Even one extra live owner conflicts.
+    remaining = set(moves)
+    for doc, raw, path, name, digest in db.execute("""
+            SELECT h.doc_id, h.event, l.path,
+                   coalesce(l.path, json_extract(b.record,'$.metadata.file')),
+                   json_extract(h.event,'$.sha256')
+            FROM heads h
+            LEFT JOIN source_locations l ON l.domain=h.source_id AND l.doc=h.doc_id
+            LEFT JOIN import_bindings b ON b.domain=h.source_id AND b.doc=h.doc_id
+            WHERE h.source_id=? AND h.payload IS NOT NULL""", (domain,)):
+        if (name in targets and targets[name] != doc) or (digest in digests and digests[digest] != doc):
+            raise SourceError("conflict")
+        if doc in moves:
+            if json.loads(raw) != active[doc]:
+                raise SourceError("conflict")
+            _check_origin(path, paths.get(doc), moves[doc])
+            remaining.remove(doc)
+    if remaining:
+        raise SourceError("conflict")
+
+
 def check_location(db, domain, doc, name, *, previous=None, inbox_sha=None):
     """Check both ends of an inbox move under the source writer lock."""
     current = location(db, domain, doc)
-    if current and current != (previous or name):
-        raise SourceError("conflict")
+    _check_origin(current, previous, name)
     if current is not None and db.execute("""SELECT 1 FROM source_locations l JOIN heads h
                      ON h.source_id=l.domain AND h.doc_id=l.doc
                      WHERE l.domain=? AND l.path=? AND l.doc<>? AND h.payload IS NOT NULL""",

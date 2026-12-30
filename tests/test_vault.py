@@ -2,8 +2,9 @@ import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from warpbeam import intake_queue, publication, vault, services_config, access
+from warpbeam import intake, intake_queue, publication, vault, services_config, access
 from warpbeam.store import SourceStore
 from warpbeam.contracts import SourceError
 
@@ -70,6 +71,32 @@ class Vault(unittest.TestCase):
         self.assertEqual(scan()[0], moved)
         vault.sync(self.home, "demo", self.folder, True, selection=[moved])
         self.assertEqual(scan()[0]["state"], "unchanged")
+
+    def test_concurrent_claim_aborts_both_moves(self):
+        def publish(path, key):
+            item, = intake_queue.stage(self.home, "demo", [path], kind="note", key=key)["items"]
+            intake_queue.decide(self.home, item["id"], "approve", item["plan"])
+            publication.publish(self.home, item["id"])
+
+        other = self.folder / "b.txt"
+        other.write_text("Second original.")
+        publish(other, "second")
+        self.file.rename(self.folder / "x.txt")
+        other.rename(self.folder / "y.txt")
+        selection = vault.sync(self.home, "demo", self.folder, False)["items"]
+        claim = self.root / "y.txt"
+        claim.write_text("Independent owner import.")
+        read = intake.read_file
+
+        def interleave(path):
+            if path == self.folder / "y.txt":
+                publish(claim, "third")
+            return read(path)
+
+        with patch.object(intake, "read_file", interleave), self.assertRaisesRegex(SourceError, "conflict"):
+            vault.sync(self.home, "demo", self.folder, True, selection=selection)
+        first, second = vault.sync(self.home, "demo", self.folder, False)["items"]
+        self.assertEqual((first["state"], second["state"]), ("moved", "ambiguous"))
 
     def test_unreadable_original_and_duplicate(self):
         (self.folder/"copy.txt").write_bytes(self.file.read_bytes())

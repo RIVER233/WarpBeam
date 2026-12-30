@@ -209,7 +209,7 @@ def sync(home, domain, folder, stage, *, selection=None):
         if stage and not intake.baseline(db,domain,"probe")["epoch"]:
             raise SourceError("inactive_plan")
     inbox = Inbox(home,domain,folder.resolve(),None)
-    rows, pending, aliases = [], [], []
+    rows, pending = [], []
     by_hash, by_name, active, seen = {}, {}, {}, set()
     uncertain = set()
     total = 0
@@ -251,8 +251,6 @@ def sync(home, domain, folder, stage, *, selection=None):
                 doc=(named or exact)[0]
                 item.update(state="unchanged" if named else "moved",doc=doc)
                 seen.add(doc)
-                if stage and not named and (not selected or name in selected):
-                    aliases.append((domain,doc,name))
                 continue
             doc=named[0] if named else "file-"+intake.sha(name.encode())[:24]
             if not named and intake.head(db,domain,doc):
@@ -284,20 +282,17 @@ def sync(home, domain, folder, stage, *, selection=None):
                 raise SourceError("ambiguous_file")
         if any(item["state"]=="ambiguous" for item in rows) or any(counts[item["doc"]]>1 for item,_ in pending):
             raise SourceError("ambiguous_file")
-        if aliases:
+        moves = {row["doc"]: row["file"] for row in rows
+                 if row["state"] == "moved" and counts[row["doc"]] == 1}
+        if moves:
             with SourceStore(home).connect() as db:
                 db.execute("BEGIN IMMEDIATE")
                 db.execute("""CREATE TABLE IF NOT EXISTS source_locations(
                     domain TEXT, doc TEXT, path TEXT, PRIMARY KEY(domain,doc))""")
                 db.execute("CREATE INDEX IF NOT EXISTS source_paths ON source_locations(domain,path)")
-                for scope,doc,name in aliases:
-                    if counts[doc] != 1:
-                        continue
-                    if intake.head(db,scope,doc) != active[doc]:
-                        raise SourceError("conflict")
-                    intake.check_location(db, scope, doc, name, previous=paths.get(doc),
-                                          inbox_sha=active[doc]["sha256"])
-                    db.execute("INSERT OR REPLACE INTO source_locations VALUES(?,?,?)",(scope,doc,name))
+                intake.check_moves(db, domain, moves, active, paths)
+                db.executemany("INSERT OR REPLACE INTO source_locations VALUES(?,?,?)",
+                               ((domain, doc, name) for doc, name in moves.items()))
         if pending:
             batch=secrets.token_hex(16)
             with intake_queue.queue(home) as db:
