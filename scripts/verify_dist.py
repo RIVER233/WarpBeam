@@ -23,6 +23,21 @@ def check(condition, message):
         raise RuntimeError(message)
 
 
+def anonymize_sdist(archive):
+    # tar copies the build account into each member, including directories.
+    clean = archive.parent / "clean" / archive.name
+    clean.parent.mkdir()
+    with tarfile.open(archive) as src, tarfile.open(clean, "w:gz") as dst:
+        for member in src:
+            check(member.isfile() or member.isdir(), "expected ordinary files and directories")
+            member.uid = member.gid = 0
+            member.uname = member.gname = ""
+            for key in ("uid", "gid", "uname", "gname"):
+                member.pax_headers.pop(key, None)
+            dst.addfile(member, src.extractfile(member) if member.isfile() else None)
+    clean.replace(archive)
+
+
 def audit(name, data):
     for marker in (b"/home/", b"/mnt/", b"zotero" + b"_mcp", b"pymu" + b"pdf",
                    b"import " + b"fitz", b"import " + b"redis",
@@ -78,9 +93,12 @@ def verify(tmp, output, pdf_wheel):
 
     run([sys.executable, "-IBc", "import setuptools.build_meta as b; b.build_sdist('dist')"], tree)
     archive, = (tree / "dist").glob("*.tar.gz")
+    anonymize_sdist(archive)
     with tarfile.open(archive) as tar:
         for item in tar:
             check(item.isfile() or item.isdir(), "expected ordinary files and directories")
+            check(not (item.uid or item.gid or item.uname or item.gname), "unexpected archive owner")
+            check(Path(item.name).name.lower() not in {"agent.md", "agents.md"}, "local instructions")
             if item.isfile():
                 audit(item.name, tar.extractfile(item).read())
         tar.extractall(tmp / "unpacked", filter="data")
