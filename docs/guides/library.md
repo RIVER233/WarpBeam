@@ -17,7 +17,7 @@ Approval is a separate opt-in. Changing an existing binding requires explicit ro
 
 ## Organize by project
 
-Load [warpbeam-organize](../../skills/warpbeam-organize/SKILL.md) with an authorized `imports` connection. Profiles in one domain share relative paths. Two roots with `results.md` can update the same document. Use separate domains for independent inboxes.
+Use an authorized `imports` connection with [warpbeam-organize](../../skills/warpbeam-organize/SKILL.md). Each domain binds one inbox. A different root returns `inbox_root_conflict`, even after rotation. Use separate domains for independent roots. For an older or restored domain with records, the owner must specify the verified original folder with `--folder`.
 
 1. “Preview the bound inbox for the Materials and Methods projects. Keep shared sources together and flag omissions.” One request starts a read-only preview. With separate file access, the agent can reconcile the disk list with the scan. Four paths might yield two index candidates (a PDF and a note), one CSV and one hidden note outside the scan. With MCP alone, total disk coverage is unknown.
 2. “Stage the reviewed items and show me the plans together.” Review common actions once and exceptions separately. Each row must identify its project, file and full ID and plan. You can explicitly approve several listed pairs in one reply, decline others and correct individual assignments. Only ready items may be published, one call per approved pair. Changed plans need fresh decisions.
@@ -25,7 +25,7 @@ Load [warpbeam-organize](../../skills/warpbeam-organize/SKILL.md) with an author
 
 ### Large or mixed inboxes
 
-Scan and sync both read the **entire bound folder**. Use `library_scan` for a read-only preview. Advance `offset` by 50 until it covers `total` and `missing_count`. Keep unreadable files (including those over 32 MiB), ambiguous matches, omitted formats and missing sources separate.
+Scan and sync both read the **entire bound folder**. Use `library_scan` for a read-only preview. Use `next_offset` when present, otherwise advance `offset` by 50 until it covers `total` and `missing_count`. Keep unreadable files (including those over 32 MiB), ambiguous matches, omitted formats and missing sources separate.
 
 Check for copies across pages. Multiple paths matching one document can trigger `ambiguous_file` even when only the original is selected. Prefer `selection` with 1–50 exact scan rows (`file`, `doc`, `state`, `sha256`, `bytes`) totaling at most 128 MiB.
 
@@ -34,13 +34,13 @@ batch = [first_row, second_row]
 result = call("library_sync", stage=True, selection=batch)
 ```
 
-`items` and `total` cover the selection. New and changed items enter the queue. Moves update paths immediately. Use `library_scan` for current paths and missing IDs. A `list_documents` title can retain the original filename. After a conflict or interruption, rescan and match receipts to IDs and hashes before updating the map. Keep user corrections.
+`items` and `total` cover the selection. New and changed items enter the queue. Apply reviewed moves only with `stage:true`, the exact `selection` and `confirm_moves:true`. Without confirmation, `move_confirmation_required` leaves the batch untouched. On `batch_too_large`, split the selection and keep every ID and plan intact. Use `library_scan` for current paths and missing IDs. A `list_documents` title can retain the original filename. After a conflict or interruption, rescan and match receipts to IDs and hashes before updating the map. Keep user corrections.
 
-Omitting `selection` with `stage:true` processes the whole root, including moves (up to 100 pending items, 128 MiB). Each `offset` page repeats the work. Never combine `offset` with `selection` or widen a failed selection to the whole root.
+Without `selection`, `stage:true` covers the whole inbox (up to 50 rows, 128 MiB) and refuses moves. Each `offset` page repeats the work. Never widen a failed selection. The owner CLI requires `vault sync FOLDER --domain DOMAIN --stage --confirm-moves` to apply all reviewed moves.
 
 ## Paper tools and permissions
 
-The default profile reads an entire domain. For a proposal writer restricted to two existing documents use a distinct profile and the returned stdio configuration.
+A default setup reader covers an entire domain. Add `--graph` for paper resources, graph traversal and extended audits. For a proposal writer restricted to two existing documents use a distinct profile and the returned stdio configuration.
 
 ```sh
 warpbeam --home LIB agent connect analyst --domain papers --doc paper-a --doc paper-b --graph --suggest

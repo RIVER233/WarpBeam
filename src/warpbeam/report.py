@@ -10,10 +10,9 @@ TOOL = "audit_report"
 ID = "[A-Za-z][A-Za-z0-9_-]{0,47}"
 SCHEMA = {
     "name": TOOL,
-    "description": "Check report citations in one reader snapshot. Give each claim a unique opaque ID "
-                   "and all required zero-based indexes. Link every item to at least one claim. "
-                   "Read structuredContent.status even on success. current confirms reference validity "
-                   "only, never claim meaning. For needs_review, inspect review and issues.",
+    "description": "Check citations. Give unique claim IDs and required item indexes (zero-based). "
+                   "Cover every item. Check status even on success. current validates refs only. "
+                   "For needs_review see review and issues.",
     "inputSchema": {"type": "object", "additionalProperties": False,
                     "required": ["items", "claims"], "properties": {
         **audit.SCHEMA["inputSchema"]["properties"],

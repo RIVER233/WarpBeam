@@ -19,10 +19,8 @@ FIELDS = {
 }
 SCHEMA = {
     "name": TOOL,
-    "description": "Recheck up to 64 wb1 references together. Give either ref alone for the "
-                   "whole passage, or ref with all three of start, end (exclusive Unicode "
-                   "code points) and SHA-256 of the exact UTF-8 text. Partial spans are not "
-                   "accepted. Returns positions and validity only. Does not judge meaning or approve.",
+    "description": "Validate passages by ref. For spans include start, exclusive end (Unicode "
+                   "code points) and SHA-256 of exact UTF-8 text. Returns validity only.",
     "inputSchema": {"type": "object", "properties": {
         "items": {"type": "array", "minItems": 1, "maxItems": LIMIT,
                   "items": {"type": "object", "properties": FIELDS, "required": ["ref"],

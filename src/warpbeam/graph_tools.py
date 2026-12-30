@@ -8,12 +8,9 @@ from .contracts.evidence import Reference
 TOOL = "evidence_paths"
 SCHEMA = {
     "name": TOOL,
-    "description": "Follow stored links from start (exact concept name or concept_id). "
-                   "In graph/1, no_path means no complete two-hop path. Check direct neighbors and leads too. "
-                   "For a static knowledge graph in chat set canvas=true. Draw one diagram from "
-                   "nodes and directed links in structuredContent, sharing node ids. No HTML. "
-                   "With canvas=true and only a passage ref, find incident links to get started. "
-                   "Expand via concept_id. Check evidence[link.id] with resolve. Leads are unverified.",
+    "description": "Follow links from a concept name or ID. no_path can still have neighbors. "
+                   "Leads are unverified. For a diagram set canvas=true, start from a concept or ref, "
+                   "draw directed links and resolve evidence[link.id].",
     "inputSchema": {"type": "object", "additionalProperties": False,
                     "anyOf": [{"required": ["start"]},
                               {"required": ["ref", "canvas"], "properties": {"canvas": {"const": True}},
@@ -121,10 +118,8 @@ _FIELDS = {
 }
 PREVIEW_SCHEMA = {
     "name": PREVIEW,
-    "description": "Preview a draft graph from search passages without saving or approving anything. "
-                   "Supply one literal unique quote per relation with doc_id and revision. "
-                   "Only anchors are checked, never semantic truth. Draw as dotted links in chat. "
-                   "For rejected rows inspect the original text. Recheck before reuse.",
+    "description": "Preview unsaved dotted links with one unique literal quote each. "
+                   "Only anchors are checked. Recheck meaning against originals.",
     "inputSchema": {"type": "object", "required": ["relations"], "additionalProperties": False,
                     "properties": {"relations": {"type": "array", "minItems": 1, "maxItems": 10,
                         "items": {"type": "object", "properties": _FIELDS, "required": list(_FIELDS),

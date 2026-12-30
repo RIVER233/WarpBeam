@@ -19,7 +19,6 @@ def configure(commands):
     new.add_argument("--domain", required=True)
     new.add_argument("--doc", action="append")
     new.add_argument("--ttl", type=int, default=3600)
-    new.add_argument("--graph", action="store_true")
     modes = new.add_mutually_exclusive_group()
     modes.add_argument("--manage-imports", action="store_true", help="only scan, stage and publish in one domain")
     modes.add_argument("--manage-library",action="store_true",help="allow full-library snapshots and managed folder imports")
@@ -38,6 +37,7 @@ def configure(commands):
     setup.add_argument("--codex-config")
     setup.add_argument("--delegate-readers",action="store_true")
     for command in (new, setup):
+        command.add_argument("--graph", action="store_true", help="include graph and extended evidence tools")
         command.add_argument("--suggest", action="store_true", help="submit quoted findings for review")
     modes.add_argument("--review-findings", action="store_true", help="review findings for the full domain")
     setup.add_argument("--rotate",action="store_true",help="explicitly replace this setup's grant")
@@ -55,8 +55,7 @@ def inspect_reader(home, key):
         if grant["role"] != "reader":
             raise SourceError("denied")
         name, expires = db.execute("SELECT agent,expires FROM grants WHERE id=?", (key,)).fetchone()
-        graph = bool(db.execute("SELECT 1 FROM sqlite_master WHERE name='graph_access'").fetchone()
-                     and db.execute("SELECT 1 FROM graph_access WHERE grant_id=?", (key,)).fetchone())
+        graph = graph_view.enabled(db, grant)
         notebook = memory.policy(db, key)
     command = clients.command(home, key)
     if notebook:
@@ -64,11 +63,11 @@ def inspect_reader(home, key):
     if graph:
         command.append("--graph")
     test = clients.probe(home, key, command_override=command)
-    required = {"search","resolve","read"}
+    required = {"describe","search","resolve","read","list_documents","audit_report"}
     if notebook:
         required.update(memory.NAMES if notebook[1] else memory.NAMES[:2])
     if graph:
-        required.update(("evidence_paths","list_documents"))
+        required.add("evidence_paths")
     if maintenance.intake_policy(home,key).is_file():
         required.update(maintenance.IMPORT_TOOLS)
     elif maintenance.policy(home,key).is_file():
@@ -85,6 +84,12 @@ def inspect_reader(home, key):
 
 def _check(home, key):
     result = inspect_reader(home, key)
+    if maintenance.active(home, key):
+        from . import vault
+        domain, folder, _ = maintenance.authorize(home, clients.load(home, key), key)
+        if not vault.inbox_bound(home, domain, folder):
+            with SourceStore(home, readonly=True).connect() as db:
+                vault.require_empty_domain(db, domain)
     # Setup keeps the server name across rotations. A standalone connect has no binding.
     path = home / "agent-local.sqlite"
     if path.is_symlink():
@@ -113,7 +118,7 @@ def disconnect(home, key):
     return result
 
 
-def dispatch(home, args):
+def dispatch(home, args, *, via_setup=False):
     if args.action in ("pair", "pairs", "pause", "resume", "unpair", "rescope", "pair-config"):
         from . import pairing
         return pairing.command(home, args)
@@ -130,21 +135,22 @@ def dispatch(home, args):
         return result
     if args.action == "guide":
         return dict(schema="agent-guide/1", prefix=["warpbeam","--home","ABSOLUTE_LIBRARY"],
-                    setup="agent setup NAME --domain papers --role reader|reviewer|imports|library [--restore BACKUP] [--codex-config PATH]",
+                    setup="agent setup NAME --domain papers --role reader|reviewer|imports|library [--graph] [--restore BACKUP] [--codex-config PATH]",
                     new=["doctor","import manage --domain DOMAIN","quota set --jobs 0 --pages 0"],
                     migrate=["vault verify BACKUP","vault restore BACKUP","quota status"],
-                    connection=["access list","agent connect NAME --domain DOMAIN --doc DOC --graph",
+                    connection=["access list","agent connect NAME --domain DOMAIN --doc DOC",
                                 "agent dsh-patch PROFILE",
                                 "agent check PROFILE","agent disconnect PROFILE"],
                     ingest=["vault sync FOLDER --domain DOMAIN","vault sync FOLDER --domain DOMAIN --stage",
                             "import inspect ID","import approve ID --plan PLAN","import publish ID"],
                     findings=["agent setup writer --suggest", "agent setup curator --role reviewer"],
-                    management="agent connect NAME --domain DOMAIN --graph --manage-library --folder INBOX --backups BACKUPS",
+                    management="agent connect NAME --domain DOMAIN --manage-library --folder INBOX --backups BACKUPS",
                     maintenance=["quota status","vault backup NEW_DIRECTORY","vault verify NEW_DIRECTORY"],
                     notes=["Choose new or migrate. Restore requires an absent destination.",
-                           "One inbox per domain. Preview with library_scan. Approve moves before staging a selection.",
+                           "One inbox per domain. Preview with library_scan. Only for approved moves, pass selection and confirm_moves=true or use vault sync --stage --confirm-moves.",
                            "Use the returned stdio command and args. Verify tools/list and an actual read in the client.",
                            "Use setup for a whole domain including future documents. Use connect --doc for selected IDs.",
+                           "Both include list_documents and audit_report. Add --graph for graph and extended evidence tools.",
                            "Use a profile per client. Check before reuse. Confirm scope before rotating an inactive setup.",
                            "Inspect before approval. Never infer permission to upload, spend or withdraw.",
                            "Owner CLI access is privileged independently of the MCP grant."])
@@ -204,7 +210,11 @@ def dispatch(home, args):
             findings.enable(home, key)
         if args.graph:
             graph_view.enable(home,key)
-        return inspect_reader(home,key)
+        result = inspect_reader(home,key)
+        if not via_setup and (args.manage_library or args.manage_imports):
+            from . import vault
+            vault.bind_inbox(home, args.domain, maintenance.import_root(home,args.folder), explicit=True)
+        return result
     except Exception:
         disconnect(home,key)
         raise

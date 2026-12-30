@@ -58,7 +58,8 @@ class ClientProfiles(unittest.TestCase):
                               capture_output=True, timeout=10)
         self.assertEqual((proc.returncode, proc.stderr), (0, b""))
         _, listing, result = map(json.loads, proc.stdout.splitlines())
-        self.assertEqual(len(listing["result"]["tools"]), 5)
+        self.assertCountEqual([tool["name"] for tool in listing["result"]["tools"]],
+                              ["describe", "search", "resolve", "read", "list_documents", "audit_report"])
         self.assertEqual(result["result"]["structuredContent"]["results"], [])
 
     def test_codex_register_update_unregister_and_guards(self):
@@ -143,7 +144,7 @@ class ClientProfiles(unittest.TestCase):
     def test_probe_and_error_guidance(self):
         reader = clients.issue(self.home, "r", "lab", "reader", [], 60, ["EF-204"])
         manager = clients.issue(self.home, "m", "lab", "manager", [], 60, None)
-        for key, expected_tools in ((reader, 5), (manager, 8)):
+        for key, expected_tools in ((reader, 6), (manager, 7)):
             cmd = clients.command(self.home, key)
             if "PYTHONPATH" in os.environ:
                 cmd[1] = "-P"

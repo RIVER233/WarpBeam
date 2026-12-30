@@ -83,6 +83,15 @@ def _prepare(home, row, report, *, runs=None):
         raise SourceError("reattach_required")
     path = Path(row["path"])
     meta = json.loads(row["metadata"])
+    if report.get("inbox"):
+        from . import vault
+        # A pending plan may predate the binding or have been reattached.
+        resolved = path.resolve()
+        if not intake.matches_file(resolved, meta["file"]):
+            raise SourceError("conflict")
+        root = resolved.parents[len(Path(meta["file"]).parts)-1]
+        if not vault.inbox_bound(home, report["domain"], root):
+            raise SourceError("explicit_directory_required")
     if data is None or data != intake.read_file(path) or intake.sha(data) != report["sha256"]:
         raise SourceError("attachment_changed")
     inspected = {"runs": runs}

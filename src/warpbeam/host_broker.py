@@ -220,7 +220,7 @@ class Broker:
             self.instance = None
 
     def _serve(self, conn):
-        from .mcp import Session, error
+        from .mcp import Session, encode_reply, error
         from .pairing import Reader
         from .service import Service, decode, MAX_FRAME
         reader = None
@@ -258,7 +258,7 @@ class Broker:
                         reply = error(-32700, "Parse error")
                     else:
                         reply = reader.dispatch(session, msg)
-                    data = b"-" if reply is None else json.dumps(reply).encode()
+                    data = b"-" if reply is None else encode_reply(reply)
                     if self.closed.is_set():
                         return
                     if reply is not None:

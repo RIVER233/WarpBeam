@@ -141,11 +141,14 @@ def verify(tmp, output, pdf_wheel):
     agent = [cli, "--home", tmp / "agent-library", "agent"]
     setup = [*agent, "setup", "trial", "--role", "reader"]
     reader = json.loads(run(setup))
-    check({"search", "resolve", "evidence_paths"} <= set(reader["tools"])
-          and "library_publish" not in reader["tools"], "reader MCP tools")
+    basic = {"describe", "search", "resolve", "read", "list_documents", "audit_report"}
+    check(set(reader["tools"]) == basic and not reader["graph"], "reader MCP tools")
     again = json.loads(run(setup))
     check(again["reused"] and again["profile"] == reader["profile"], "profile reuse")
-    run([*agent, "disconnect", reader["profile"]])
+    extended = json.loads(run([*setup, "--graph", "--rotate"]))
+    check(basic | {"evidence_paths"} <= set(extended["tools"]) and extended["graph"]
+          and not {"explore", "library_publish"}.intersection(extended["tools"]), "graph reader MCP tools")
+    run([*agent, "disconnect", extended["profile"]])
     author = json.loads(run([*agent, "setup", "author", "--suggest"]))
     reviewer = json.loads(run([*agent, "setup", "curator", "--role", "reviewer"]))
     check("propose_finding" in author["tools"] and "library_review" not in author["tools"]

@@ -530,12 +530,9 @@ INVESTIGATE_TOOL = "investigate_evidence"
 _MCP_HOPS, _MCP_LIMIT = 2, 5
 INVESTIGATE_SCHEMA = {
     "name": INVESTIGATE_TOOL,
-    "description": "Find cross-document candidates from a live passage ref. "
-                   f"MCP defaults to hops={_MCP_HOPS}, limit={_MCP_LIMIT}. Set hops=1, limit=3 to match SDK investigate. "
-                   "Use hops=0 for BM25 alone. Check each result's hops and path. Resolve both refs per step. "
-                   "Path order follows traversal. Check citation direction in the text. "
-                   "A bridge needs review. insufficient_evidence can still include reading leads. "
-                   "This tool's snapshot cannot pin resolve_evidence. No graph reads or approvals.",
+    "description": "Find unverified leads from a live ref (hops=0 for BM25 only). "
+                   "Resolve both refs per step and check citation direction. "
+                   "This snapshot cannot pin resolve_evidence.",
     "inputSchema": {
         "type": "object",
         "additionalProperties": False,

@@ -26,7 +26,7 @@ class AgentSetup(unittest.TestCase):
                     call(*args)
             self.assertTrue(access.listings(home)[0]["revoked"])
             self.assertFalse(list((home/"profiles").iterdir()))
-            tools = ["search","resolve","read","evidence_paths","list_documents"]
+            tools = ["describe","search","resolve","read","evidence_paths","list_documents","audit_report"]
             with patch.object(clients,"probe",return_value=dict(ok=True,tools=tools,server_version="v")):
                 reply = call(*args)
                 key = reply["profile"]
@@ -94,7 +94,8 @@ class AgentSetup(unittest.TestCase):
                              ["unchanged", "unchanged"])
 
     def test_select_staged_rows_from_preview(self):
-        from warpbeam import intake, intake_queue, maintenance
+        from warpbeam import intake, intake_queue, maintenance, mcp
+        from warpbeam.service import Service
 
         with tempfile.TemporaryDirectory() as tmp:
             home, folder = Path(tmp)/"lib", Path(tmp)/"inbox"
@@ -108,7 +109,7 @@ class AgentSetup(unittest.TestCase):
                 return maintenance.call(home, token, key, "library_sync", args)
 
             for i in range(101):
-                (folder/f"{i:03}.md").write_text(f"Study number {i}.")
+                (folder/("演练"*22 + f"{i:03}.md")).write_text(f"Study number {i}.")
             rows = [r for offset in (0, 50, 100) for r in
                     maintenance.call(home, token, key, "library_scan", dict(offset=offset))["items"]]
             self.assertEqual(len(rows), 101)
@@ -129,6 +130,16 @@ class AgentSetup(unittest.TestCase):
                 self.assertEqual(parse.call_count, 101)
             self.assertEqual(len(intake_queue.listing(home)), 101)
             self.assertEqual(sync(stage=True, selection=rows[-1:]), result)
+            with Service(home) as service:
+                session = mcp.Session(service, token, manager=key)
+                session.phase = "ready"
+                reply = session.dispatch(dict(jsonrpc="2.0", id=1, method="tools/call",
+                    params=dict(name="library_sync", arguments=dict(stage=True, selection=rows[:50]))))
+                wire = mcp.encode_reply(reply) + b"\n"
+                self.assertLess(len(wire), 65536)
+                result = json.loads(wire)["result"]
+                self.assertEqual(json.loads(result["content"][0]["text"]), result["structuredContent"])
+                self.assertEqual(len(result["structuredContent"]["items"]), 50)
             access.revoke(home, key)
             with self.assertRaises(SourceError):
                 sync(stage=True, selection=rows[-1:])

@@ -13,18 +13,36 @@ from .service import LEXICAL_HELP, MAX_FRAME, OPERATIONS, decode, tools
 VERSION = "2025-11-25"
 
 
+def _compact(value):
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
+def encode_reply(reply):
+    # Emit UTF-8 even on Windows pipes. An escaped surrogate in a request ID
+    # must not prevent us from returning the JSON-RPC error or result.
+    return _compact(reply).encode("utf-8", "backslashreplace")
+
+
+def tool_reply(request_id, body, failed=False):
+    result = {"isError": failed, "structuredContent": body,
+              "content": [{"type": "text", "text": _compact(body)}]}
+    return {"jsonrpc": "2.0", "id": request_id, "result": result}
+
+
 def error(code, message, request_id=None):
     return {"jsonrpc": "2.0", "id": request_id, "error": {"code": code, "message": message}}
 
 
 class Session:
-    def __init__(self, service, token=None, *, discovery=False, scorer=None, graph=False, manager=None, retrieval=None):
+    def __init__(self, service, token=None, *, discovery=False, scorer=None, graph=False, manager=None,
+                 retrieval=None, reader_profile=False):
         if retrieval and (retrieval.home != service.store.home or retrieval.token != token):
             raise SourceError("denied")
         self.retrieval = retrieval
         self.manager = manager
         self.scorer = scorer
         self.graph = graph
+        self.reader_profile = reader_profile
         self.discovery = discovery
         self.token = token
         self.service = service
@@ -64,7 +82,7 @@ class Session:
             info, _, code = self.service.agent_call(self.token, "describe", {})
             if code:
                 return error(-32001, "Access unavailable", request_id)
-            result = {"tools": tools(info["operations"] + info["unsupported"])}
+            result = {"tools": tools(info["operations"])}
             if self.retrieval and info.get("read_only"):
                 try:
                     result["tools"].extend(self.retrieval.catalog())
@@ -94,11 +112,12 @@ class Session:
                         result["tools"].extend(delegation.tools(self.service.store.home,self.manager).values())
                 except (SourceError,sqlite3.Error,OSError,ValueError):
                     return error(-32001, "Access unavailable", request_id)
+            if self.reader_profile or self.graph:
+                result["tools"].append(paper_tools.LIST_SCHEMA)
             if self.graph:
                 result["tools"].extend((
                     candidates.SCHEMA,
                     passage_index.INVESTIGATE_SCHEMA,
-                    paper_tools.LIST_SCHEMA,
                     paper_tools.RESOURCE_SCHEMA,
                     paper_tools.PAGE_SCHEMA,
                 ))
@@ -116,6 +135,8 @@ class Session:
                     return error(-32001, "Access unavailable", request_id)
             if self.graph or self.discovery:
                 result["tools"].extend((pursuit.SCHEMA, audit.SCHEMA, report.SCHEMA, editions.SCHEMA))
+            elif self.reader_profile:
+                result["tools"].append(report.SCHEMA)
             if self.discovery:
                 result["tools"].extend((audit.RESOLVE_SCHEMA, *assets.SCHEMAS))
                 try:
@@ -134,13 +155,15 @@ class Session:
                     body, code = {"error": "storage_error"}, 3
             elif self.manager and isinstance(name,str) and name.startswith("library_"):
                 try:
-                    body = maintenance.call(self.service.store.home,self.token,self.manager,name,args)
+                    def fits(body):
+                        return len(encode_reply(tool_reply(request_id, body))) + 1 <= MAX_FRAME
+                    body = maintenance.call(self.service.store.home,self.token,self.manager,name,args, fits=fits)
                     code = 0
                 except SourceError as exc:
                     body,code = {"error":str(exc)},2
                 except (OSError,sqlite3.Error,ValueError,RuntimeError):
                     body,code = {"error":"storage_error"},3
-            elif self.graph and name in (
+            elif (self.reader_profile and name == paper_tools.LIST_TOOL) or self.graph and name in (
                 *findings.TOOLS, graph_tools.TOOL, graph_tools.PREVIEW, candidates.TOOL, passage_index.INVESTIGATE_TOOL,
                 paper_tools.LIST_TOOL, paper_tools.RESOURCE_TOOL, paper_tools.PAGE_TOOL, paper_tools.PROPOSE_TOOL,
             ):
@@ -168,7 +191,8 @@ class Session:
                     body, code = {"error": str(exc)}, 2
                 except (OSError, sqlite3.Error, ValueError):
                     body, code = {"error": "storage_error"}, 3
-            elif ((self.discovery and name in (suggestions.CHECK, suggestions.SUBMIT, audit.RESOLVE, assets.PACK, assets.AUDIT, *memory.NAMES))
+            elif ((self.reader_profile and name == report.TOOL)
+                  or (self.discovery and name in (suggestions.CHECK, suggestions.SUBMIT, audit.RESOLVE, assets.PACK, assets.AUDIT, *memory.NAMES))
                   or ((self.graph or self.discovery) and name in
                       (pursuit.TOOL, audit.TOOL, report.TOOL, editions.TOOL))):
                 try:
@@ -198,15 +222,16 @@ class Session:
                 body, _, code = self.service.agent_call(self.token, name, args)
             else:
                 return invalid
-            result = {"isError": bool(code), "structuredContent": body,
-                      "content": [{"type": "text", "text": json.dumps(body)}]}
+            return tool_reply(request_id, body, bool(code))
         else:
             return error(-32601, "Method not found", request_id)
         return {"jsonrpc": "2.0", "id": request_id, "result": result}
 
 
-def serve(service, token, *, paired=None, discovery=False, scorer=None, graph=False, manager=None, retrieval=None):
-    session = Session(service, token, discovery=discovery, scorer=scorer, graph=graph, manager=manager, retrieval=retrieval)
+def serve(service, token, *, paired=None, discovery=False, scorer=None, graph=False, manager=None,
+          retrieval=None, reader_profile=False):
+    session = Session(service, token, discovery=discovery, scorer=scorer, graph=graph,
+                      manager=manager, retrieval=retrieval, reader_profile=reader_profile)
     stream = sys.stdin.buffer
     try:
         while line := stream.readline(MAX_FRAME + 1):
@@ -225,7 +250,8 @@ def serve(service, token, *, paired=None, discovery=False, scorer=None, graph=Fa
                     else:
                         reply = paired.dispatch(session, message)
             if reply is not None:
-                print(json.dumps(reply), flush=True)
+                sys.stdout.buffer.write(encode_reply(reply) + b"\n")
+                sys.stdout.buffer.flush()
     finally:
         if hasattr(service, "close"):
             service.close()

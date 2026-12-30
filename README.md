@@ -34,11 +34,11 @@ Find `withdraw_south` in the result. The South Plaza survey and the comparison n
 
 ## Connect an agent
 
-Run `warpbeam agent guide` for the owner commands. [Choose a reader profile](docs/setup.md#agent-deployment) and start its returned stdio command in the client. For an existing library, select documents with `agent connect ... --doc ... --graph`. A default `agent setup` reader can see the entire domain, including future documents.
+Run `warpbeam agent guide` for the owner commands. [Choose a reader profile](docs/setup.md#agent-deployment) and start its returned stdio command in the client. For an existing library, select documents with `agent connect ... --doc ...`. A default `agent setup` reader can see the entire domain, including future documents.
 
 1. Inspect `tools/list`. Use `search` to find candidates, `resolve` to check a passage and `read` for context. Save the returned `wb1:` reference.
 2. Keep the claim IDs and their required references with the draft. When `audit_report` is available, check its [structured status and review list](docs/guides/reports.md). Reopen the evidence for affected claims. Never silently substitute a newer revision.
-3. Use a separate trusted [imports profile](docs/guides/library.md#organize-by-project) for one logical inbox per domain. Preview changes before staging. Approve each publication plan explicitly.
+3. Use a separate trusted [imports profile](docs/guides/library.md#organize-by-project) for one logical inbox per domain. Preview first and confirm moves separately. Approve each publication plan explicitly.
 
 ## Scope
 

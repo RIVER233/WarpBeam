@@ -43,7 +43,7 @@ Run `warpbeam --home "$HOME/warpbeam-data" agent check PROFILE` with the returne
 For an existing library restricted to two documents, **replace** setup with the connect command below. Substitute real document IDs and use the resulting profile ID for the check. Use the same library directory throughout. See [notebook permissions](guides/agent-memory.md) for cross-session storage.
 
 ```sh
-warpbeam --home "$HOME/warpbeam-data" agent connect analyst --domain papers --doc DOC_A --doc DOC_B --graph
+warpbeam --home "$HOME/warpbeam-data" agent connect analyst --domain papers --doc DOC_A --doc DOC_B
 warpbeam --home "$HOME/warpbeam-data" agent check PROFILE
 ```
 
@@ -53,9 +53,9 @@ warpbeam --home "$HOME/warpbeam-data" agent check PROFILE
 warpbeam --home "$HOME/warpbeam-data" agent setup codex --role reader --codex-config "$HOME/.codex/config.toml"
 ```
 
-**For DSH**, give it a separate profile. Run `agent setup dsh --role reader` with the same home, then `agent dsh-patch PROFILE` using its returned ID. Apply the patch in DSH and test a real query. For just one document use `agent connect dsh --domain papers --doc DOC_ID --graph` **instead of** domain-wide setup.
+**For DSH**, give it a separate profile. Run `agent setup dsh --role reader` with the same home, then `agent dsh-patch PROFILE` using its returned ID. Apply the patch in DSH and test a real query. For just one document use `agent connect dsh --domain papers --doc DOC_ID` **instead of** domain-wide setup.
 
-`list_documents` returns 20 cards by default and at most 50. Its `count` is the number returned. Basic readers can use `describe`, `search`, `resolve` and `read`. The compatibility probe `explore` does not traverse a graph.
+New reader profiles offer `describe`, `search`, `resolve`, `read`, `list_documents` and `audit_report`. Add `--graph` to setup or connect for extended evidence and graph tools. Existing graph profiles keep their tools on reuse. `list_documents` returns 20 cards by default, at most 50. Its `count` covers this reply only.
 
 ## Choose what each client can do
 
@@ -81,7 +81,7 @@ For a first import, use `warpbeam --home "$HOME/warpbeam-data" agent setup intak
 1. Check `tools/list`. Locate a passage with `search` and verify it with `resolve`. If evidence is missing, [choose a follow-up tool](guides/projection.md#choosing-a-tool) and check the original text at both ends of each link.
 2. To submit quoted findings, create a separate profile with `agent setup analyst --suggest`. Its `propose_finding` calls queue a draft.
 3. Only a trusted reviewer should get `agent setup curator --role reviewer`. This role has no import, backup or restoration tools. Inspect `library_findings`, check both sources and confirm the ID and decision before calling `library_review`. Old profiles gain no approval rights.
-4. Ask the reader to redraw the graph. After revisions, use `audit_evidence` for citations, `audit_report` for affected claims and `compare_edition` for a pinned edition.
+4. Use a `--graph` reader to redraw the graph. After revisions, use `audit_evidence` for citations, `audit_report` for affected claims and `compare_edition` for a pinned edition.
 
 See the [MCP workflow](guides/library.md) for concrete arguments and migration from the retired browser commands.
 

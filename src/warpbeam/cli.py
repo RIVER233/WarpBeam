@@ -298,7 +298,7 @@ def run(args):
         return None, 0
     if args.command == "mcp":
         from .mcp import serve
-        from .clients import load
+        from .clients import load_grant
         if args.pair is not None:
             if any((args.profile is not None, args.retrieval, args.bge_dir, args.sync_budget,
                     args.discovery, args.graph)):
@@ -310,7 +310,12 @@ def run(args):
             finally:
                 reader.close()
             return None, 0
-        token = load(home, args.profile) if args.profile is not None else os.environ.get("WARPBEAM_TOKEN")
+        reader_profile = False
+        if args.profile is not None:
+            token, grant = load_grant(home, args.profile)
+            reader_profile = grant["role"] == "reader"
+        else:
+            token = os.environ.get("WARPBEAM_TOKEN")
         from .maintenance import active
         manager = args.profile if args.profile and active(home,args.profile) else None
         from .retrieval_tools import Retrieval
@@ -329,7 +334,8 @@ def run(args):
             retrieval = Retrieval(home, token, provider, sync_budget=args.sync_budget,
                                   unavailable=bool(args.bge_dir and provider is None))
         try:
-            serve(Service(home, args.trace, pool=True), token, discovery=args.discovery, graph=args.graph, manager=manager, retrieval=retrieval)
+            serve(Service(home, args.trace, pool=True), token, discovery=args.discovery, graph=args.graph,
+                  manager=manager, retrieval=retrieval, reader_profile=reader_profile)
         finally:
             if retrieval:
                 retrieval.close()

@@ -20,9 +20,7 @@ from .store import SourceStore
 TOOL = "discover_candidates"
 SCHEMA = {
     "name": TOOL,
-    "description": "Discover unverified cross-document candidate bridges (explicit citations, "
-                   "definitions, rare identifiers) within the authorized snapshot. "
-                   "Candidates are unreviewed leads and never auto-enter the approved graph.",
+    "description": "Find unverified links across documents via citations, definitions or rare identifiers.",
     "inputSchema": {
         "type": "object",
         "additionalProperties": False,

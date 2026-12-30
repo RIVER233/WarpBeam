@@ -62,14 +62,19 @@ class Vault(unittest.TestCase):
 
         moved, new = scan()
         self.assertEqual(moved["state"], "moved")
+        for selection in (None, [moved, new]):
+            with self.assertRaisesRegex(SourceError, "move_confirmation_required"):
+                vault.sync(self.home, "demo", self.folder, True, selection=selection)
+            self.assertEqual(len(intake_queue.listing(self.home)), 1)
+            self.assertEqual(scan(), [moved, new])
         note.write_text("New source!")
         with self.assertRaisesRegex(SourceError, "conflict"):
-            vault.sync(self.home, "demo", self.folder, True, selection=[moved, new])
+            vault.sync(self.home, "demo", self.folder, True, selection=[moved, new], confirm_moves=True)
         self.assertEqual(len(intake_queue.listing(self.home)), 1)
         self.assertEqual(scan()[0], moved)
         vault.sync(self.home, "demo", self.folder, True, selection=scan()[1:])
         self.assertEqual(scan()[0], moved)
-        vault.sync(self.home, "demo", self.folder, True, selection=[moved])
+        vault.sync(self.home, "demo", self.folder, True, selection=[moved], confirm_moves=True)
         self.assertEqual(scan()[0]["state"], "unchanged")
 
     def test_concurrent_claim_aborts_both_moves(self):
@@ -94,7 +99,7 @@ class Vault(unittest.TestCase):
             return read(path)
 
         with patch.object(intake, "read_file", interleave), self.assertRaisesRegex(SourceError, "conflict"):
-            vault.sync(self.home, "demo", self.folder, True, selection=selection)
+            vault.sync(self.home, "demo", self.folder, True, selection=selection, confirm_moves=True)
         store = SourceStore(self.home, readonly=True)
         self.assertEqual(store.status("demo", "third")["revision"], 1)
         with store.connect() as db:
@@ -122,7 +127,7 @@ class Vault(unittest.TestCase):
     def test_move_invalidates_both_pending_paths(self):
         def stage():
             rows = vault.sync(self.home, "demo", self.folder, False)["items"]
-            return vault.sync(self.home, "demo", self.folder, True, selection=rows)["items"]
+            return vault.sync(self.home, "demo", self.folder, True, selection=rows, confirm_moves=True)["items"]
 
         store = SourceStore(self.home)
         ref = store.search("offline")["results"][0]["ref"]
@@ -208,8 +213,12 @@ class Vault(unittest.TestCase):
     def test_incremental(self):
         (self.folder / "sub").mkdir()
         moved=self.file.rename(self.folder/"sub/b.txt")
+        # Legacy data cannot be adopted by whichever profile scans first.
+        with self.assertRaisesRegex(SourceError, "explicit_directory_required"):
+            vault.sync(self.home, "demo", self.folder, False, owner=False)
+        self.assertFalse((self.home / "agent-local.sqlite").exists())
         def scan():
-            return vault.sync(self.home,"demo",self.folder,True)
+            return vault.sync(self.home,"demo",self.folder,True,confirm_moves=True)
         self.assertEqual(scan()["items"][0]["state"],"moved")
         self.assertEqual(scan()["items"][0]["state"],"unchanged")
         moved.write_text("This revision should require approval.")

@@ -43,7 +43,7 @@ warpbeam --home "$HOME/warpbeam-data" agent setup trial --role reader
 已有资料库只授权两篇文档时，用下面的 connect **替换**上面的 setup。将文档编号和 PROFILE 分别替换成实际值。检查时沿用相同的库目录。若要跨会话保存判断，见[笔记本权限与参数](guides/agent-memory.md)。
 
 ```sh
-warpbeam --home "$HOME/warpbeam-data" agent connect analyst --domain papers --doc DOC_A --doc DOC_B --graph
+warpbeam --home "$HOME/warpbeam-data" agent connect analyst --domain papers --doc DOC_A --doc DOC_B
 warpbeam --home "$HOME/warpbeam-data" agent check PROFILE
 ```
 
@@ -53,9 +53,9 @@ warpbeam --home "$HOME/warpbeam-data" agent check PROFILE
 warpbeam --home "$HOME/warpbeam-data" agent setup codex --role reader --codex-config "$HOME/.codex/config.toml"
 ```
 
-**接入 DSH** 时，沿用同一个 `--home`，单独执行 `agent setup dsh --role reader`。用返回的 ID 执行 `agent dsh-patch PROFILE`，在 DSH 应用补丁后实际查一次。若只允许看一篇论文，请改用 `agent connect dsh --domain papers --doc DOC_ID --graph`，避免授予整个资料域的权限。
+**接入 DSH** 时，沿用同一个 `--home`，单独执行 `agent setup dsh --role reader`。用返回的 ID 执行 `agent dsh-patch PROFILE`，在 DSH 应用补丁后实际查一次。若只允许看一篇论文，请改用 `agent connect dsh --domain papers --doc DOC_ID`，避免授予整个资料域的权限。
 
-`list_documents` 默认只返回 20 张卡片，最多 50 张。`count` 是本次返回量。基础读者只需 `describe`、`search`、`resolve` 和 `read`。兼容探针 `explore` 不提供图遍历。
+新建普通读者提供 `describe`、`search`、`resolve`、`read`、`list_documents` 和 `audit_report`。需要图谱或扩展证据工具时，给 `setup` 或 `connect` 加 `--graph`。复用旧图谱配置时保留原工具。`list_documents` 默认返回 20 项，最多 50 项，`count` 只统计本次返回。
 
 ## 按客户端分配权限
 
@@ -81,7 +81,7 @@ warpbeam --home "$HOME/warpbeam-data" agent setup codex --role reader --codex-co
 1. 先看 `tools/list`。让只读 Agent 用 `search` 定位、`resolve` 回读。证据不足时[按缺口选工具](guides/projection.zh-CN.md#按证据缺口选工具)补查，逐步核对关系两端的原文。
 2. 给需要提交发现的 Agent 单独执行 `agent setup analyst --suggest`。它可通过 `propose_finding` 提交带原句的候选关系。
 3. 仅为可信复核方执行 `agent setup curator --role reviewer`。该角色不能导入、备份或恢复资料。先用 `library_findings` 查待审项，核实两端原文，明确确认编号与决定后再调用 `library_review`。旧授权不会自动获得审批权。
-4. 让读者重新画图。资料改版后，用 `audit_evidence` 检查引文，`audit_report` 找出受影响的结论，`compare_edition` 对比已固定的版次。
+4. 让带 `--graph` 的读者重新画图。资料改版后，用 `audit_evidence` 检查引文，`audit_report` 找出受影响的结论，`compare_edition` 对比已固定的版次。
 
 [完整工作流](guides/library.zh-CN.md)包含工具参数和旧版迁移说明。
 

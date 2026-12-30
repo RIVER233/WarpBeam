@@ -23,9 +23,8 @@ from .store import SourceStore
 LIST_TOOL = "list_documents"
 LIST_SCHEMA = {
     "name": LIST_TOOL,
-    "description": "List visible document cards (IDs, revisions, titles, sections and assets). "
-                   "Returns 20 by default, at most 50. Count covers this response only. "
-                   "Query by ID and check the exact match. Titles may retain the original filename.",
+    "description": "List visible cards (default 20). Count covers this reply only. "
+                   "Match exact IDs as titles may keep old filenames.",
     "inputSchema": {
         "type": "object",
         "additionalProperties": False,
@@ -40,9 +39,8 @@ LIST_SCHEMA = {
 PAGE_TOOL = "read_page"
 PAGE_SCHEMA = {
     "name": PAGE_TOOL,
-    "description": "Read indexed passages on one physical PDF page (1-based, including covers). "
-                   "Printed labels may differ. Scans and bibliographies may be unindexed. Check the original if needed. "
-                   "Use each passage's ref to cite it. To continue, pass next_offset and a returned ref.",
+    "description": "Read physical PDF page (1-based, covers count). Check originals for gaps. "
+                   "Cite each ref. Continue with next_offset and a returned ref.",
     "inputSchema": {
         "type": "object",
         "additionalProperties": False,
@@ -51,9 +49,9 @@ PAGE_SCHEMA = {
             "doc_id": {"type": "string", "minLength": 1, "maxLength": 128},
             "page": {"type": "integer", "minimum": 1, "maximum": 2**53 - 1},
             "ref": {"type": "string", "maxLength": 420,
-                    "description": "Pin any live passage from this document. Omit for the current revision."},
+                    "description": "Pin revision with a live passage ref."},
             "offset": {"type": "integer", "minimum": 0, "maximum": retrieval.MAX_CHUNKS, "default": 0,
-                       "description": "Minimum passage ordinal, zero-based from the document start."},
+                       "description": "Passage ordinal from document start."},
             "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 20},
         },
     },
@@ -63,9 +61,8 @@ PAGE_SCHEMA = {
 RESOURCE_TOOL = "get_resource"
 RESOURCE_SCHEMA = {
     "name": RESOURCE_TOOL,
-    "description": "Step 3 (Paper Schema on-demand asset fetch): retrieve one specific table, formula, "
-                   "figure, or passage by `ref` or (`doc_id`, `ordinal`) within the authorized scope. "
-                   "Set `include_image=true` only when visual inspection of that specific figure is needed.",
+    "description": "Get a table, formula, figure or passage by ref or (doc_id, ordinal). "
+                   "Request images only for visual inspection.",
     "inputSchema": {
         "type": "object",
         "additionalProperties": False,

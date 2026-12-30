@@ -99,7 +99,9 @@ The tools-only implementation targets the 2025-11-25
 and [tools contract](https://modelcontextprotocol.io/specification/2025-11-25/server/tools).
 Send initialize, then notifications/initialized. Use tools/list, tools/call
 and ping. Each incoming UTF-8 JSON-RPC line is limited to 65,536 bytes
-including the newline. Responses can be larger.
+including the newline. Inbox scans can return a shorter page with `next_offset`.
+An oversized `library_sync` staging reply returns `batch_too_large` before writing.
+Other responses can be larger.
 Close stdin to finish. No progress streaming, batch requests or cancellation.
 Example request after initialization follows.
 

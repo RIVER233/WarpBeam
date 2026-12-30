@@ -16,13 +16,13 @@
 | --- | --- |
 | 增量入库 | 用 `--role imports` 调用 `library_scan`，再用 `library_sync` 传入核对过的 `selection` 和 `stage:true`。仅对明确获批的 ready 项逐条调用 `library_publish`，传入 `id`、`plan` 和 `confirm:true`。缺失不自动撤回 |
 | 找证据 | `list_documents` 返回文档编号、版本、摘要和资源索引。用 `search`、`expand_search`、`investigate_evidence` 找原段，`get_resource` 取表格、公式与图像，`resolve` 核对原文 |
-| 画图 | 用 `preview_relations` 预览候选边，用 `evidence_paths` 加 `canvas:true` 查库中关系。宿主在对话里画图和展开节点。区分已审记录与推断 |
+| 画图 | 用 `--graph` 连接的 `preview_relations` 预览候选边，用 `evidence_paths` 加 `canvas:true` 查库中关系。宿主在对话里画图和展开节点。区分已审记录与推断 |
 | 改版复核 | `audit_evidence` 批量核验引文。`audit_report` 接收 `{"items":[{"ref":"REF"}],"claims":[{"id":"C1","requires":[0]}]}`，标出受影响结论。`compare_edition` 需要[已固定的基准版](editions.zh-CN.md) |
 | 维护 | `library_health` 查完整性，`library_backup` 备份整库，`library_verify` 校验。`library_restore` 确认后恢复到新目录，需重新接入。提高解析额度需本机所有者操作 |
 
 ## 按项目整理
 
-加载 [warpbeam-organize](../../skills/warpbeam-organize/SKILL.md)，使用已授权的 `imports` 连接。同一域内的客户端共用相对路径。两个根目录下的 `results.md` 可能更新同一文档。独立收件箱请分域。
+用已授权的 `imports` 连接加载 [warpbeam-organize](../../skills/warpbeam-organize/SKILL.md)。每域绑定一个收件箱，换目录会返回 `inbox_root_conflict`，换发授权也不会解除绑定。独立收件箱请分域。旧库或恢复库已有记录时，所有者用 `--folder` 明确指定核对过的原目录。
 
 1. 「把已绑定的收件箱按材料和方法两个项目整理，共用资料只收一次，先盘点有无漏项。」一句话可以发起只读盘点、归类和预览。有独立目录读取权限时，Agent 能核对磁盘清单。例如 4 个文件中，PDF 和笔记可进入扫描结果，CSV 和点号目录下的笔记仅列清单。只有 MCP 权限时，无法确认磁盘总数。
 2. 「按刚核对的项目暂存，汇总给我确认。」相同操作和影响可以合并说明，例外单列。每行保留项目、文件、完整 `id` 和 `plan`。用户可以一次明确批准表中若干对，排除其他行，只纠正少数归属。Agent 仅对获批的 ready 项逐条入库，计划变化需重新确认。
@@ -30,7 +30,7 @@
 
 ### 大目录和混合资料
 
-扫描和同步都会读取**整个绑定目录**。用 `library_scan` 只读预览，每次将 `offset` 增加 50，直到覆盖 `total` 和 `missing_count`。分别列出无法读取的文件（含超过 32 MiB 的文件）、歧义项、未覆盖的格式和缺失原件。
+扫描和同步都会读取**整个绑定目录**。用 `library_scan` 只读预览，有 `next_offset` 时用它继续，否则将 `offset` 增加 50，直到覆盖 `total` 和 `missing_count`。分别列出无法读取的文件（含超过 32 MiB 的文件）、歧义项、未覆盖的格式和缺失原件。
 
 先跨页核对副本。多个路径对应同一文档时，只选原件也可能返回 `ambiguous_file`。优先用 `selection` 传回 1–50 条完整扫描行（`file`、`doc`、`state`、`sha256`、`bytes`），合计不超过 128 MiB。
 
@@ -39,9 +39,9 @@ batch = [first_row, second_row]
 result = call("library_sync", stage=True, selection=batch)
 ```
 
-`items` 和 `total` 只统计所选项。新增和修改进入队列，移动立即更新路径。当前路径和缺失清单以 `library_scan` 为准，`list_documents` 的标题可能仍是原文件名。冲突或中断后重新扫描，按编号和摘要核对回执再更新项目表，保留用户修正。
+`items` 和 `total` 只统计所选项。新增和修改进入队列。移动需核对后用 `stage:true`、原 `selection` 和 `confirm_moves:true` 明确确认。缺少确认会返回 `move_confirmation_required`，整批不写。遇到 `batch_too_large` 时拆小选择范围，保留完整编号和计划。当前路径和缺失清单以 `library_scan` 为准，`list_documents` 的标题可能仍是原文件名。冲突或中断后重新扫描，按编号和摘要核对回执再更新项目表，保留用户修正。
 
-不传 `selection` 时，`stage:true` 仍会暂存整个目录并记录移动，待处理上限为 100 份、128 MiB。`offset` 仅改变回包，每次都会重跑，不能与选择暂存并用。选择失败时不要自动扩大到整目录写入。
+省略 `selection` 会暂存整个目录（最多 50 行、128 MiB），遇到移动则拒绝。每次 `offset` 翻页都会重跑。选择失败时禁止扩大范围。所有者在命令行确认整目录的移动时用 `vault sync FOLDER --domain DOMAIN --stage --confirm-moves`。
 
 ## 复核候选关系
 

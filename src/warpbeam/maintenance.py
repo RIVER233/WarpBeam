@@ -27,16 +27,14 @@ TOOLS = {t["name"]:t for t in [
     tool("library_health","Check stored source and cache digests, SQLite integrity and the latest local snapshot.",read=True),
     tool("library_status","Library totals, local MinerU usage and limits, cache and snapshot IDs.",read=True),
     tool("library_scan","Read-only preview of the entire bound folder (.pdf, .md, .markdown, .txt, excluding dot paths). "
-         "Use one inbox per domain. Page items and missing with the same offset, 50 each. Missing never implies withdrawal.",
+         "One inbox per domain. Page items and missing together, up to 50 each. Follow next_offset if present, "
+         "otherwise advance by 50. Missing never implies withdrawal.",
          dict(offset=NUMBER),read=True),
-    tool("library_sync","Preview first with library_scan. stage=true queues changes and records moves immediately. "
-         "By default this affects the entire bound folder. Offset only pages the reply. "
-         "For a batch pass selection with 1-50 exact new/changed/moved scan rows, stage=true, no offset, "
-         "at most 128 MiB. Still reads the whole folder. Only selected rows are staged and returned. "
-         "If multiple paths match one document its stored path stays unchanged. Hold ambiguous or unreadable files. "
-         "Review hashes, status, reasons, warnings and impact. PDF quality gives covered/count and up to 10 OCR pages. "
-         "Only ready items can be approved. Missing files stay in the library.",
-         dict(stage={"type":"boolean"},offset=NUMBER,selection=SELECTION)),
+    tool("library_sync","Preview with library_scan. Stage 1-50 reviewed rows (128 MiB max) with stage=true and selection. "
+         "New/changed items wait for approval. Moves require selection and explicit confirm_moves=true to apply. "
+         "Without selection, staging covers the entire inbox (max 50 rows). Offset only pages replies. "
+         "On batch_too_large split the selection. Review impact, warnings and PDF coverage. Publish only approved ready items.",
+         dict(stage={"type":"boolean"},offset=NUMBER,selection=SELECTION,confirm_moves=CONFIRM)),
     tool("library_publish","Publish only the approved ID and plan. On conflict, rescan and review again.",
          dict(id=TEXT,plan=TEXT,confirm=CONFIRM),("id","plan","confirm")),
     tool("library_backup","Create a full local snapshot in the authorized backup directory. Includes all domains."),
@@ -110,6 +108,8 @@ def authorize(home,token,key):
 
 
 def _publish(home,domain,folder,args):
+    if not vault.inbox_bound(home, domain, folder):
+        raise SourceError("explicit_directory_required")
     with intake_queue.queue(home) as db:
         row=intake_queue._item(db,args["id"])
         report=json.loads(row["report"])
@@ -135,7 +135,7 @@ def _publish(home,domain,folder,args):
     return publication.publish(home,args["id"])
 
 
-def call(home,token,key,name,args):
+def call(home,token,key,name,args, *, fits=None):
     domain,folder,backups=authorize(home,token,key)
     if backups is None and name not in IMPORT_TOOLS:
         raise SourceError("denied")
@@ -165,10 +165,40 @@ def call(home,token,key,name,args):
         stage=name=="library_sync" and args.get("stage",False)
         if "selection" in args and (not stage or "offset" in args):
             raise SourceError("invalid_arguments")
-        result=vault.sync(home,domain,folder,stage,selection=args.get("selection"))
+        if "confirm_moves" in args and (args["confirm_moves"] is not True or "selection" not in args):
+            raise SourceError("invalid_arguments")
         start=args.get("offset",0)
-        return dict(items=result["items"][start:start+50],total=len(result["items"]),
-                    missing=result["missing"][start:start+50],missing_count=len(result["missing"]))
+
+        def page(items, missing):
+            return dict(items=items[start:start+50], total=len(items),
+                        missing=missing[start:start+50], missing_count=len(missing))
+
+        def check_batch(rows, missing):
+            if len(rows) > 50:
+                raise SourceError("batch_too_large")
+            if not fits:
+                return
+            # IDs and plan digests have fixed hex widths. Check both JSON copies
+            # before any path is committed or any pending row is inserted.
+            reply = page(rows, missing)
+            reply["items"] = [dict(r, id="0"*32, plan="0"*64) if "status" in r else r
+                              for r in rows]
+            if not fits(reply):
+                raise SourceError("batch_too_large")
+
+        result=vault.sync(home,domain,folder,stage,selection=args.get("selection"),
+                          confirm_moves=args.get("confirm_moves",False),owner=False,
+                          check_batch=check_batch)
+        reply = page(**result)
+        if not stage and fits:
+            width = max(len(reply["items"]), len(reply["missing"]))
+            while not fits(reply):
+                if width <= 1:
+                    raise SourceError("batch_too_large")
+                width //= 2
+                reply.update(items=reply["items"][:width], missing=reply["missing"][:width],
+                             next_offset=start+width)
+        return reply
     if name=="library_publish":
         return _publish(home,domain,folder,args)
     if name=="library_limit":

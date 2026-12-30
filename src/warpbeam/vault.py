@@ -196,19 +196,70 @@ def _selection(rows):
     return selected
 
 
-def sync(home, domain, folder, stage, *, selection=None):
+def _inbox_matches(db, domain, folder):
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='inbox_roots'").fetchone():
+        row = db.execute("SELECT folder FROM inbox_roots WHERE domain=?", (domain,)).fetchone()
+        if row:
+            if row[0] != str(folder):
+                raise SourceError("inbox_root_conflict")
+            return True
+    return False
+
+
+def inbox_bound(home, domain, folder):
+    # Local directory names must not travel with backups or published evidence.
+    local = home / "agent-local.sqlite"
+    if local.is_symlink():
+        raise SourceError("invalid_home")
+    if not local.exists():
+        return False
+    with closing(sqlite3.connect(local.absolute().as_uri() + "?mode=ro", uri=True)) as db:
+        db.execute("PRAGMA trusted_schema=OFF")
+        return _inbox_matches(db, domain, folder)
+
+
+def require_empty_domain(db, domain):
+    # Older and restored libraries have relative names but no proven root.
+    if db.execute("SELECT 1 FROM heads WHERE source_id=?", (domain,)).fetchone():
+        raise SourceError("explicit_directory_required")
+
+
+def bind_inbox(home, domain, folder, *, explicit, db=None):
+    # Setup already holds the same writer lock. Other entry points serialize
+    # their first claim and recheck it before touching locations or the queue.
+    if db is None:
+        local = home / "agent-local.sqlite"
+        if local.is_symlink():
+            raise SourceError("invalid_home")
+        with closing(sqlite3.connect(local, timeout=20)) as conn, conn:
+            conn.execute("PRAGMA trusted_schema=OFF")
+            conn.execute("BEGIN IMMEDIATE")
+            return bind_inbox(home, domain, folder, explicit=explicit, db=conn)
+    if _inbox_matches(db, domain, folder):
+        return
+    if not explicit:
+        with SourceStore(home, readonly=True).connect() as src:
+            require_empty_domain(src, domain)
+    db.execute("CREATE TABLE IF NOT EXISTS inbox_roots(domain TEXT PRIMARY KEY, folder TEXT NOT NULL)")
+    db.execute("INSERT INTO inbox_roots VALUES(?,?)", (domain, str(folder)))
+
+
+def sync(home, domain, folder, stage, *, selection=None, confirm_moves=False, owner=True, check_batch=None):
     from .library_import import Inbox, check_domain
     identity(domain)
     selected = _selection(selection) if selection is not None else None
-    if selected and not stage:
+    if (selected or confirm_moves) and not stage:
         raise SourceError("invalid_arguments")
     if not folder.is_dir() or not (home/DB).is_file():
         raise SourceError("missing")
     check_domain(home,domain)
+    inbox = Inbox(home,domain,folder.resolve(),None)
+    bound = inbox_bound(home, domain, inbox.folder)
     with SourceStore(home,readonly=True).connect() as db:
         if stage and not intake.baseline(db,domain,"probe")["epoch"]:
             raise SourceError("inactive_plan")
-    inbox = Inbox(home,domain,folder.resolve(),None)
+        if not owner and not bound:
+            require_empty_domain(db, domain)
     rows, pending = [], []
     by_hash, by_name, active, seen = {}, {}, {}, set()
     uncertain = set()
@@ -267,6 +318,7 @@ def sync(home, domain, folder, stage, *, selection=None):
                 meta=dict((record or {}).get("metadata",{}),record_key=doc,file=name)
                 candidate=intake.candidate(db,domain,(record or {}).get("kind","note"),path,meta,data,inbox=True)
                 pending.append((item,candidate))
+    missing = sorted(set(active)-seen)
     if stage:
         counts=Counter(row["doc"] for row in rows if "doc" in row)
         if selected:
@@ -284,6 +336,19 @@ def sync(home, domain, folder, stage, *, selection=None):
             raise SourceError("ambiguous_file")
         moves = {row["doc"]: row["file"] for row in rows
                  if row["state"] == "moved" and counts[row["doc"]] == 1}
+        if moves and (confirm_moves is not True or (not owner and not selected)):
+            raise SourceError("move_confirmation_required")
+        for item, candidate in pending:
+            item.update({key: candidate.report[key] for key in ("status", "impact", "reasons", "warnings")})
+            quality = candidate.report.get("quality")
+            if quality:
+                item["quality"] = {k: quality[k] for k in ("status", "count", "covered")}
+                if quality["ocr"]:
+                    item["quality"]["ocr"] = quality["ocr"][:10]
+        if check_batch:
+            check_batch(rows, missing)
+        if not bound and (moves or pending):
+            bind_inbox(home, domain, inbox.folder, explicit=owner)
         if moves:
             with SourceStore(home).connect() as db:
                 db.execute("BEGIN IMMEDIATE")
@@ -305,15 +370,7 @@ def sync(home, domain, folder, stage, *, selection=None):
                     else:
                         result=intake_queue._insert(db,batch,candidate)
                         item.update(id=result["id"],plan=result["plan"])
-                    item.update({key: candidate.report[key]
-                                 for key in ("status", "impact", "reasons", "warnings")})
-                    quality = candidate.report.get("quality")
-                    if quality:
-                        # Keep per-page details in the reviewed record, not in a 50-file reply.
-                        item["quality"] = {k: quality[k] for k in ("status", "count", "covered")}
-                        if quality["ocr"]:
-                            item["quality"]["ocr"] = quality["ocr"][:10]
-    return dict(items=rows,missing=sorted(set(active)-seen))
+    return dict(items=rows,missing=missing)
 
 
 def configure(commands):
@@ -325,9 +382,11 @@ def configure(commands):
         if name=="sync":
             cmd.add_argument("--domain",required=True)
             cmd.add_argument("--stage",action="store_true")
+            cmd.add_argument("--confirm-moves", action="store_true",
+                             help="with --stage, apply reviewed path changes in this folder")
 
 
 def dispatch(home,args):
     if args.action=="sync":
-        return sync(home,args.domain,args.folder,args.stage)
+        return sync(home,args.domain,args.folder,args.stage,confirm_moves=args.confirm_moves)
     return transfer(home,args.action,args.folder)

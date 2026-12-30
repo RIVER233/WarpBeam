@@ -2,8 +2,8 @@
 
 ## [0.3.0]
 
-- Use a scoped MCP reader to find evidence, resolve a revision and check the claims in a supplied report manifest. A current reference confirms the passage only.
-- Preview an inbox and stage selected rows. Confirm moves before staging. Each publication needs its own approved plan. A conflicting move cancels the move batch. Use separate domains for independent inboxes.
+- New reader profiles expose six MCP tools for search, citation checks and report review. Use `--graph` for extended evidence and graph tools. The compatibility probe `explore` no longer appears in discovery.
+- Bind one inbox per domain. Use `library_scan` to preview. Moving paths requires a reviewed selection and `confirm_moves:true`. Each publication still needs an approved plan. Compact UTF-8 replies preserve both MCP result formats.
 - Keep the registered server name when checking a rotated setup profile. Optional desktop pairing and the per-user broker require separate consent and host verification.
 - Check indexed PDF passages by physical page. Inspect missing text layers and coverage before approval. Rollback restores the previous indexing state, including after an upgrade from 0.2.0.
 - Restore verified Vault copies with WAL enabled. Native snapshots reflect capture time. The optional management package 0.8.0 requires core 0.3.0 and accepts pinned `recovery/1` manifests from 0.2.0, 0.3.0rc1 and 0.3.0rc2. Reconcile later withdrawals before reopening a library.

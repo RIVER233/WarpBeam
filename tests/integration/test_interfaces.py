@@ -251,5 +251,5 @@ class Interfaces(unittest.TestCase):
         tools, unknown = self.rpc({"method": "tools/list", "id": 1},
                                   {"method": "tools/call", "params": {"name": "ingest"}, "id": 2})
         self.assertEqual({t["name"] for t in tools["result"]["tools"]},
-                         {"search", "read", "resolve", "describe", "explore"})
+                         {"search", "read", "resolve", "describe"})
         self.assertEqual(unknown["error"]["code"], -32602)

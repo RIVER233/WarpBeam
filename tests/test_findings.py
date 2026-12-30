@@ -31,7 +31,7 @@ class Findings(unittest.TestCase):
                 folder = self.home.parent / arg
                 folder.mkdir(exist_ok=True)
                 args.extend(["--" + arg, str(folder)])
-        tools = ["search", "resolve", "read", "evidence_paths", "list_documents",
+        tools = ["describe", "search", "resolve", "read", "evidence_paths", "list_documents", "audit_report",
                  *maintenance.TOOLS, *findings.TOOLS, "propose_finding"]
         with patch.object(clients, "probe", return_value=dict(ok=True, tools=tools, server_version="test")):
             key = run(parser().parse_args(args))[0]["profile"]

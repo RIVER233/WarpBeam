@@ -35,7 +35,7 @@ async def probe(cli, home):
                 check(init.server_info.version == expected, "unexpected MCP server version")
                 listing = await session.list_tools()
                 names = {tool.name for tool in listing.tools}
-                check(names == {"describe", "search", "read", "resolve", "explore"}, "discovery")
+                check(names == {"describe", "search", "read", "resolve"}, "discovery")
                 for tool in listing.tools:
                     check(tool.input_schema == fixture["inputs"][tool.name], "schema drift")
 

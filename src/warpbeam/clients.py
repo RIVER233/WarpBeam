@@ -63,16 +63,22 @@ def save_profile(home,grant):
 
 
 def load(home, key):
+    return load_grant(home, key)[0]
+
+
+def load_grant(home, key):
     path = secret(home, key)
     if path.parent.is_symlink() or path.is_symlink() or not path.is_file():
         raise SourceError("invalid_profile")
     token = path.read_bytes()
     if not token.isascii():
         raise SourceError("invalid_profile")
+    token = token.decode()
     with SourceStore(home, readonly=True).connect() as db:
-        if access.authorize(db, token.decode())["id"] != key:
+        grant = access.authorize(db, token)
+        if grant["id"] != key:
             raise SourceError("invalid_profile")
-    return token.decode()
+    return token, grant
 
 
 def command(home, key, *, paired=False):

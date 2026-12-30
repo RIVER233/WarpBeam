@@ -115,12 +115,16 @@ def _bind(home,args,db):
     backups = _directory(home,args.backups,"backups",row is None) if manager else None
     if manager:
         maintenance.roots(home,folder,backups)
-    # Keep pre-upgrade bindings valid when no new capability is requested.
     fields = [args.role,folder,backups,args.delegate_readers,args.ttl]
     if args.suggest:
         fields.append("suggest")
-    spec = json.dumps(fields)
     created = row is None or args.rotate
+    # Existing setup profiles included graph access. Preserve their exact launch on reuse.
+    graph = args.graph or args.suggest or args.role=="reviewer"
+    spec = json.dumps([*fields, "graph" if graph else "basic"])
+    if not created and row[2]==json.dumps(fields):
+        graph = True
+        spec = row[2]
     if not created:
         key,binding,old = row
         if old!=spec:
@@ -142,22 +146,25 @@ def _bind(home,args,db):
         elif maintenance.active(home,key):
             raise SourceError("setup_scope_changed")
         result = agent_setup.inspect_reader(home,key)
-        if result["agent"]!=args.name or result["domain"]!=args.domain or result["documents"] is not None:
+        if (result["agent"]!=args.name or result["domain"]!=args.domain
+                or result["documents"] is not None or result["graph"]!=graph):
             raise SourceError("setup_scope_changed")
     else:
         request = Namespace(action="connect",name=args.name,domain=args.domain,ttl=args.ttl,
-                            graph=True,doc=None,manage_library=manager,manage_imports=args.role=="imports",
+                            graph=graph,doc=None,manage_library=manager,manage_imports=args.role=="imports",
                             folder=folder,backups=backups,delegate_readers=args.delegate_readers,
                             suggest=args.suggest,review_findings=args.role=="reviewer")
-        result = agent_setup.dispatch(home,request)
+        result = agent_setup.dispatch(home,request,via_setup=True)
         key = result["profile"]
         binding = row[1] if row else key
     try:
+        if folder:
+            vault.bind_inbox(home, args.domain, Path(folder), explicit=bool(args.folder), db=db)
         if args.codex_config:
             path = Path(args.codex_config)
             if path.name!="config.toml" or any(path.resolve().is_relative_to(Path(d)) for d in (home,folder,backups) if d):
                 raise SourceError("invalid_client_config")
-            result["registration"]=clients.register(home,key,"Codex",path,graph=True,binding=binding)
+            result["registration"]=clients.register(home,key,"Codex",path,graph=graph,binding=binding)
         db.execute("INSERT OR REPLACE INTO bindings VALUES(?,?,?,?,?)",
                    (args.name,args.domain,key,binding,spec))
         db.commit()

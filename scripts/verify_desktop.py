@@ -42,7 +42,7 @@ def verify(root, tmp):
     reg = panel.register()
     assert reg and reg["status"] == "created" and codex_cfg.exists()
     probed = panel.probe()
-    assert probed["ok"] and probed["source"] == "registered_config" and probed["tool_count"] == 5
+    assert probed["ok"] and probed["source"] == "registered_config" and probed["tool_count"] == 6
     config = tomllib.loads(codex_cfg.read_text(encoding="utf-8"))
     entry, = config["mcp_servers"].values()
     requests = [
@@ -56,7 +56,8 @@ def verify(root, tmp):
     proc = subprocess.run([entry["command"], *entry["args"]], cwd=home, input=frames.encode(),
                           capture_output=True, check=True, timeout=10)
     init, tools, result = map(json.loads, proc.stdout.splitlines())
-    assert not proc.stderr and len(tools["result"]["tools"]) == 5
+    assert not proc.stderr and {tool["name"] for tool in tools["result"]["tools"]} == {
+        "describe", "search", "resolve", "read", "list_documents", "audit_report"}
     assert result["result"]["structuredContent"]["results"][0]["doc_id"] == "EF-204"
     # Register, probe, and unregister disposable Antigravity JSON
     panel.fields["target"].set("Antigravity")

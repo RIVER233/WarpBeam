@@ -34,11 +34,11 @@ warpbeam --pretty demo --report
 
 ## 接入 Agent
 
-用 `warpbeam agent guide` 查看所有者命令。[选择读者授权](docs/setup.zh-CN.md#agent-部署)，让客户端按返回的 stdio 命令启动。已有资料库按篇分享用 `agent connect ... --doc ... --graph`。默认 `agent setup` 读者可查看整个资料域，包括以后加入的文档。
+用 `warpbeam agent guide` 查看所有者命令。[选择读者授权](docs/setup.zh-CN.md#agent-部署)，让客户端按返回的 stdio 命令启动。已有资料库按篇分享用 `agent connect ... --doc ...`。默认 `agent setup` 读者可查看整个资料域，包括以后加入的文档。
 
 1. 先查 `tools/list`。用 `search` 找候选段落，`resolve` 回读原文，`read` 补上下文，保存返回的 `wb1:` 引用。
 2. 随报告保存判断编号和所需引文。连接提供 `audit_report` 时，检查[结构化状态和复核清单](docs/guides/reports.md)。重新核对受影响的证据，禁止静默替换为新版。
-3. 入库单独使用可信的 [imports 连接](docs/guides/library.zh-CN.md#按项目整理)。每个资料域使用一个逻辑收件箱。先预览再暂存，逐项明确批准发布计划。
+3. 入库单独使用可信的 [imports 连接](docs/guides/library.zh-CN.md#按项目整理)。每个资料域使用一个逻辑收件箱。先预览，移动需单独确认，发布需逐项批准计划。
 
 ## 适用范围
 

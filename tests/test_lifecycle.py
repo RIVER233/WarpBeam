@@ -18,7 +18,7 @@ class Lifecycle(unittest.TestCase):
         self.root = Path(temp.name)
         self.home = self.root/"lib"
         probe = patch.object(clients, "probe", return_value=dict(
-            ok=True, tools=["read","resolve","search","evidence_paths","list_documents",*maintenance.TOOLS],
+            ok=True, tools=["describe","read","resolve","search","evidence_paths","list_documents","audit_report",*maintenance.TOOLS],
             server_version="test"))
         probe.start()
         self.addCleanup(probe.stop)
@@ -31,6 +31,10 @@ class Lifecycle(unittest.TestCase):
         config.write_text('unrelated = "keep"\n')
         args = ("setup","codex","--codex-config",str(config))
         first = self.agent(*args)
+        self.assertFalse(first["graph"])
+        self.assertNotIn("--graph",first["stdio"]["args"])
+        with self.assertRaisesRegex(SourceError,"setup_scope_changed"):
+            self.agent(*args,"--graph")
         second = self.agent(*args)
         self.assertTrue(second["reused"])
         self.assertEqual(first["profile"],second["profile"])
@@ -43,7 +47,11 @@ class Lifecycle(unittest.TestCase):
             db.execute("UPDATE grants SET expires=0")
         with self.assertRaisesRegex(SourceError,"profile_inactive"):
             self.agent(*args)
-        rotated = self.agent(*args,"--rotate")
+        rotated = self.agent(*args,"--rotate","--graph")
+        self.assertTrue(rotated["graph"])
+        self.assertIn("--graph",rotated["stdio"]["args"])
+        with self.assertRaisesRegex(SourceError,"setup_scope_changed"):
+            self.agent(*args)
         self.assertNotEqual(rotated["profile"],first["profile"])
         self.assertEqual(rotated["server"],first["server"])
         self.assertEqual(self.agent("check",rotated["profile"])["server"],rotated["server"])
@@ -54,7 +62,7 @@ class Lifecycle(unittest.TestCase):
 
     def test_review_capability_cannot_be_added_by_reusing_binding(self):
         with patch.object(clients, "probe", return_value=dict(
-                ok=True, tools=["read","resolve","search","evidence_paths","list_documents",
+                ok=True, tools=["describe","read","resolve","search","evidence_paths","list_documents","audit_report",
                                 "library_findings","library_review",*maintenance.TOOLS], server_version="test")):
             args = ("setup", "curator")
             first = self.agent(*args)
@@ -84,6 +92,15 @@ class Lifecycle(unittest.TestCase):
             call("publish",**dict(params,plan="wrong"))
         with SourceStore(self.home).connect() as db:
             self.assertEqual(db.execute("SELECT count(*) FROM import_receipts").fetchone()[0],1)
+        self.agent("disconnect", key)
+        other = self.root / "other"
+        other.mkdir()
+        (other/"control.txt").write_text("Unrelated document with the same relative path.")
+        with self.assertRaisesRegex(SourceError, "inbox_root_conflict"):
+            self.agent("setup", "second", "--role", "imports", "--folder", str(other))
+        with self.assertRaisesRegex(SourceError, "inbox_root_conflict"):
+            vault.sync(self.home, "papers", other, True)
+        self.assertEqual(SourceStore(self.home).status("papers",row["doc"])["revision"],1)
         self.assertTrue(self.agent("health")["ok"])
         with (self.home/vault.QUEUE).open("r+b") as f:
             f.write(b"damaged header")
