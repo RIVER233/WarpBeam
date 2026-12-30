@@ -95,6 +95,11 @@ class Vault(unittest.TestCase):
 
         with patch.object(intake, "read_file", interleave), self.assertRaisesRegex(SourceError, "conflict"):
             vault.sync(self.home, "demo", self.folder, True, selection=selection)
+        store = SourceStore(self.home, readonly=True)
+        self.assertEqual(store.status("demo", "third")["revision"], 1)
+        with store.connect() as db:
+            for row in selection:
+                self.assertFalse(intake.location(db, "demo", row["doc"]))
         first, second = vault.sync(self.home, "demo", self.folder, False)["items"]
         self.assertEqual((first["state"], second["state"]), ("moved", "ambiguous"))
 
