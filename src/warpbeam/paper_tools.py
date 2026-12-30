@@ -23,9 +23,9 @@ from .store import SourceStore
 LIST_TOOL = "list_documents"
 LIST_SCHEMA = {
     "name": LIST_TOOL,
-    "description": "Step 1 (Paper Schema progressive disclosure): list compact overview cards "
-                   "(title, revision, section outline, tables/figures/formulas index) for documents "
-                   "visible within the authorized scope without dumping full text or image bytes.",
+    "description": "List visible document cards (IDs, revisions, titles, sections and assets). "
+                   "Returns 20 by default, at most 50. Count covers this response only. "
+                   "Query by ID and check the exact match. Titles may retain the original filename.",
     "inputSchema": {
         "type": "object",
         "additionalProperties": False,

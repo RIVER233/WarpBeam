@@ -1,4 +1,7 @@
 """Local owner commands for harnesses with command execution. No bearer in stdout."""
+from contextlib import closing
+import sqlite3
+
 from . import access, clients, graph_view, maintenance, memory
 from .contracts import SourceError
 from .store import SourceStore
@@ -80,6 +83,25 @@ def inspect_reader(home, key):
                 server=clients.server_name(key), stdio=dict(command=command[0], args=command[1:]))
 
 
+def _check(home, key):
+    result = inspect_reader(home, key)
+    # Setup keeps the server name across rotations. A standalone connect has no binding.
+    path = home / "agent-local.sqlite"
+    if path.is_symlink():
+        raise SourceError("invalid_home")
+    if not path.is_file():
+        return result
+    with closing(sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True)) as db:
+        db.execute("PRAGMA trusted_schema=OFF")
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='bindings'").fetchone():
+            return result
+        row = db.execute("SELECT binding FROM bindings WHERE agent=? AND domain=? AND profile=?",
+                         (result["agent"], result["domain"], key)).fetchone()
+    if row:
+        result["server"] = clients.server_name(row[0])
+    return result
+
+
 def disconnect(home, key):
     path = clients.secret(home, key)
     if path.parent.is_symlink() or path.is_symlink():
@@ -120,10 +142,10 @@ def dispatch(home, args):
                     management="agent connect NAME --domain DOMAIN --graph --manage-library --folder INBOX --backups BACKUPS",
                     maintenance=["quota status","vault backup NEW_DIRECTORY","vault verify NEW_DIRECTORY"],
                     notes=["Choose new or migrate. Restore requires an absent destination.",
-                           "For preview use library_scan. Changes via library_sync need host write approval.",
-                           "After DSH startup verify an actual MCP response. Process exit alone is insufficient.",
-                           "Use the returned stdio command and args in the harness. Reuse a live profile via check.",
-                           "Use one profile per harness. Omitting --doc includes the whole domain.",
+                           "One inbox per domain. Preview with library_scan. Approve moves before staging a selection.",
+                           "Use the returned stdio command and args. Verify tools/list and an actual read in the client.",
+                           "Use setup for a whole domain including future documents. Use connect --doc for selected IDs.",
+                           "Use a profile per client. Check before reuse. Confirm scope before rotating an inactive setup.",
                            "Inspect before approval. Never infer permission to upload, spend or withdraw.",
                            "Owner CLI access is privileged independently of the MCP grant."])
     if not (home/"sources.sqlite").is_file():
@@ -142,7 +164,7 @@ def dispatch(home, args):
         return [dict(insert=[dict(id="warpbeam-stdio",name="@deepseek-ai/dsh-mcp-client",
                                   config=dict(transport="stdio",serverName="warpbeam",failOnStartupError=True,**spec))])]
     if args.action == "check":
-        return inspect_reader(home, args.id)
+        return _check(home, args.id)
     if args.action == "disconnect":
         return disconnect(home, args.id)
     with SourceStore(home, readonly=True).connect() as db:

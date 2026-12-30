@@ -46,6 +46,7 @@ class Lifecycle(unittest.TestCase):
         rotated = self.agent(*args,"--rotate")
         self.assertNotEqual(rotated["profile"],first["profile"])
         self.assertEqual(rotated["server"],first["server"])
+        self.assertEqual(self.agent("check",rotated["profile"])["server"],rotated["server"])
         data = tomllib.loads(config.read_text())
         self.assertEqual(data["unrelated"],"keep")
         self.assertEqual(data["mcp_servers"],{first["server"]:rotated["stdio"]})

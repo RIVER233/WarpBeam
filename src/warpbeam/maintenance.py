@@ -27,7 +27,7 @@ TOOLS = {t["name"]:t for t in [
     tool("library_health","Check stored source and cache digests, SQLite integrity and the latest local snapshot.",read=True),
     tool("library_status","Library totals, local MinerU usage and limits, cache and snapshot IDs.",read=True),
     tool("library_scan","Read-only preview of the entire bound folder (.pdf, .md, .markdown, .txt, excluding dot paths). "
-         "Page items and missing separately with the same offset, 50 each. Missing never implies withdrawal.",
+         "Use one inbox per domain. Page items and missing with the same offset, 50 each. Missing never implies withdrawal.",
          dict(offset=NUMBER),read=True),
     tool("library_sync","Preview first with library_scan. stage=true queues changes and records moves immediately. "
          "By default this affects the entire bound folder. Offset only pages the reply. "
