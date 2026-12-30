@@ -244,10 +244,11 @@ def check_location(db, domain, doc, name, *, previous=None, inbox=False):
 def candidate(db, domain, kind, path, meta, data, *, passages=None, inspection=None, inbox=False):
     key = identity(meta["record_key"])
     old = head(db, domain, key)
+    previous = binding(db, domain, key)
     # The owner CLI supplies a basename. Pin the confirmed relative path only
     # when the selected file actually includes all its directory components.
     if old and meta.get("file") == path.name:
-        moved = location(db, domain, key)
+        moved = location(db, domain, key) or (previous or {}).get("metadata", {}).get("file")
         if moved and path.absolute().as_posix().endswith("/" + moved):
             meta = dict(meta, file=moved)
     media = {
@@ -282,7 +283,6 @@ def candidate(db, domain, kind, path, meta, data, *, passages=None, inspection=N
         status, reasons, advice = "blocked", [str(exc)], "provide_readable_text_or_correct_format"
     if old and old["operation"] == "upsert" and report["sha256"] == old["sha256"]:
         report["warnings"].append("same_bytes")
-    previous = binding(db, domain, key)
     if previous and previous["kind"] != kind:
         status, reasons, advice = "blocked", ["kind_changed"], "split_record"
     if previous and kind == "paper":

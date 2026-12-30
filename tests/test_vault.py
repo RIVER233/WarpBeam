@@ -112,7 +112,24 @@ class Vault(unittest.TestCase):
         self.assertEqual(store.resolve(ref)["status"], "ok")
         self.assertFalse(store.search("draft")["results"])
 
-    def test_owner_claims_staged_inbox_path_without_move(self):
+    def test_nested_binding_survives_review_and_cli_update(self):
+        (self.folder / "project").mkdir()
+        path = self.folder / "project/note.txt"
+        path.write_text("Shared note.")
+        _, pending = vault.sync(self.home, "demo", self.folder, True)["items"]
+        pending = intake_queue.revise(self.home, pending["id"], pending["plan"],
+                                      title="Shared note.", reason="confirmed title")
+        self.assertTrue(pending["report"]["inbox"])
+        intake_queue.decide(self.home, pending["id"], "approve", pending["plan"])
+        doc = publication.publish(self.home, pending["id"])["doc_id"]
+        path.write_text("Second draft.")
+        update, = intake_queue.stage(self.home, "demo", [path], kind="note", key=doc)["items"]
+        intake_queue.decide(self.home, update["id"], "approve", update["plan"])
+        publication.publish(self.home, update["id"])
+        _, live = vault.sync(self.home, "demo", self.folder, False)["items"]
+        self.assertEqual((live["doc"], live["state"]), (doc, "unchanged"))
+
+    def test_owner_claims_new_path(self):
         path = self.folder / "note.txt"
         path.write_text("Shared note.")
         _, pending = vault.sync(self.home, "demo", self.folder, True)["items"]
