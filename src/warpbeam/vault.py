@@ -267,7 +267,7 @@ def sync(home, domain, folder, stage, *, selection=None):
                 if total>128*1024*1024 or len(pending)>=100:
                     raise SourceError("batch_too_large")
                 meta=dict((record or {}).get("metadata",{}),record_key=doc,file=name)
-                candidate=intake.candidate(db,domain,(record or {}).get("kind","note"),path,meta,data)
+                candidate=intake.candidate(db,domain,(record or {}).get("kind","note"),path,meta,data,inbox=True)
                 pending.append((item,candidate))
     if stage:
         counts=Counter(row["doc"] for row in rows if "doc" in row)
@@ -295,7 +295,7 @@ def sync(home, domain, folder, stage, *, selection=None):
                         continue
                     if intake.head(db,scope,doc) != active[doc]:
                         raise SourceError("conflict")
-                    intake.check_location(db, scope, doc, name, previous=paths.get(doc))
+                    intake.check_location(db, scope, doc, name, previous=paths.get(doc), inbox=True)
                     db.execute("INSERT OR REPLACE INTO source_locations VALUES(?,?,?)",(scope,doc,name))
         if pending:
             batch=secrets.token_hex(16)

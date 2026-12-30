@@ -218,21 +218,30 @@ def location(db, domain, doc):
     return row[0] if row else ""
 
 
-def check_location(db, domain, doc, name, *, previous=None):
+def check_location(db, domain, doc, name, *, previous=None, inbox=False):
     """Check both ends of an inbox move under the source writer lock."""
     current = location(db, domain, doc)
-    if current is None:
-        return
     if current and current != (previous or name):
         raise SourceError("conflict")
-    if db.execute("""SELECT 1 FROM source_locations l JOIN heads h
+    if current is not None and db.execute("""SELECT 1 FROM source_locations l JOIN heads h
                      ON h.source_id=l.domain AND h.doc_id=l.doc
                      WHERE l.domain=? AND l.path=? AND l.doc<>? AND h.payload IS NOT NULL""",
                   (domain, name, doc)).fetchone():
         raise SourceError("conflict")
+    # Scans fall back to the original binding when there is no move. A CLI
+    # import can claim a pending inbox path without changing this doc's head.
+    if inbox or doc == "file-" + sha(name.encode())[:24]:
+        unmoved = "" if current is None else """AND NOT EXISTS (
+            SELECT 1 FROM source_locations l WHERE l.domain=b.domain AND l.doc=b.doc)"""
+        if db.execute(f"""SELECT 1 FROM import_bindings b JOIN heads h
+                          ON h.source_id=b.domain AND h.doc_id=b.doc
+                          WHERE b.domain=? AND b.doc<>? AND h.payload IS NOT NULL
+                          AND json_extract(b.record,'$.metadata.file')=? {unmoved}""",
+                      (domain, doc, name)).fetchone():
+            raise SourceError("conflict")
 
 
-def candidate(db, domain, kind, path, meta, data, *, passages=None, inspection=None):
+def candidate(db, domain, kind, path, meta, data, *, passages=None, inspection=None, inbox=False):
     key = identity(meta["record_key"])
     old = head(db, domain, key)
     # The owner CLI supplies a basename. Pin the confirmed relative path only
@@ -251,6 +260,8 @@ def candidate(db, domain, kind, path, meta, data, *, passages=None, inspection=N
                   media_type=media, **baseline(db, domain, key),
                   operation="create" if not old else "restore" if old["operation"] == "withdraw" else "update",
                   metadata_sha256=sha(canonical(meta).encode()), warnings=[])
+    if inbox:
+        report["inbox"] = True
     try:
         if not media:
             raise SourceError("unsupported_media")

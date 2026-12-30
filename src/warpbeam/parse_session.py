@@ -40,7 +40,7 @@ def snapshot(db, domain, key, rev):
     if "parsed_documents" in tables:
         provider, md = db.execute("SELECT provider,markdown FROM parsed_documents WHERE domain=? AND doc_id=? AND revision=?",
                                   (domain,key,rev)).fetchone() or ("","")
-    return dict(parts=parts, media=media, md=md, provider=provider, meta=meta(db,domain,key))
+    return dict(parts=parts, media=media, md=md, provider=provider, meta=meta(db,domain,key), indexed=True)
 
 
 def _parse(parsed, payload, count, *, runs=None):
@@ -257,7 +257,12 @@ class ParseSession:
             previous = snapshot(db,domain,key,rev) if info else None
             passage_index.invalidate(db,domain,key,parts)
             retrieval.clear_index(db,(domain,key))
-            reindex = not rollback or prior.get("indexed", True)
+            reindex = not rollback or prior.get("indexed")
+            if reindex is None:
+                # Older snapshots omitted the flag. A managed empty PDF has
+                # a confirmed empty projection. A source-only PDF has none.
+                binding = intake.binding(db, domain, key) or {}
+                reindex = bool(parts or info or binding.get("projection") == intake.projection_digest(()))
             if reindex:
                 retrieval.write_index(db,event,parts)
             if info:

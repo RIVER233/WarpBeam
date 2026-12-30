@@ -88,7 +88,8 @@ def _prepare(home, row, report, *, runs=None):
     inspected = {"runs": runs}
     with SourceStore(home, readonly=True).connect() as db:
         db.execute("BEGIN")
-        fresh = intake.candidate(db, report["domain"], report["kind"], path, meta, data, inspection=inspected)
+        fresh = intake.candidate(db, report["domain"], report["kind"], path, meta, data,
+                                 inspection=inspected, inbox=report.get("inbox", False))
         passages = inspected.get("passages")
     # Batch-wide similarity hints are advisory, never an authorization decision.
     if any(fresh.report.get(k) != v for k, v in report.items() if k != "warnings"):
@@ -123,7 +124,8 @@ def _commit(home, row, *, attach=None, runs=None):
             raise SourceError("conflict")
         if binding and not duplicate:
             # An inbox move changes neither the document revision nor its bytes.
-            intake.check_location(db, domain, doc, json.loads(row["metadata"])["file"])
+            intake.check_location(db, domain, doc, json.loads(row["metadata"])["file"],
+                                  inbox=report.get("inbox", False))
         revision = report["base"] + (0 if duplicate else 1)
         if not duplicate:
             op = "withdraw" if report["operation"] == "withdraw" else "upsert"

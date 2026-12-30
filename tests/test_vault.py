@@ -112,6 +112,19 @@ class Vault(unittest.TestCase):
         self.assertEqual(store.resolve(ref)["status"], "ok")
         self.assertFalse(store.search("draft")["results"])
 
+    def test_owner_claims_staged_inbox_path_without_move(self):
+        path = self.folder / "note.txt"
+        path.write_text("Shared note.")
+        _, pending = vault.sync(self.home, "demo", self.folder, True)["items"]
+        owner, = intake_queue.stage(self.home, "demo", [path], kind="note", key="original")["items"]
+        for row in (owner, pending):
+            intake_queue.decide(self.home, row["id"], "approve", row["plan"])
+        publication.publish(self.home, owner["id"])
+        with self.assertRaisesRegex(SourceError, "conflict"):
+            publication.publish(self.home, pending["id"])
+        _, live = vault.sync(self.home, "demo", self.folder, False)["items"]
+        self.assertEqual((live["state"], live["doc"]), ("unchanged", "original"))
+
     @unittest.skipUnless(importlib.util.find_spec("pypdf"), "requires PDF profile")
     def test_pdf_selection_preserves_unindexed_last_page(self):
         from integration.test_pdf import fixture

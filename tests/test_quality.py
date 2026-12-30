@@ -469,6 +469,9 @@ class Workflow(unittest.TestCase):
                 call, args = self.offline_cli(event.doc_id)
                 draft = call("local", *args)
                 call("local", *args, "--apply-digest", draft["digest"])
+                if neighbour:  # 0.2.0 snapshots did not store the prior index state.
+                    with store.connect() as db:
+                        db.execute("UPDATE parse_history SET previous=json_remove(previous,'$.indexed')")
                 call("rollback", "--parse-id", call("inspect")["parse_id"])
                 self.assertFalse(call("inspect")["indexed"])
                 self.assertEqual(store.ingest(event, self.folder), "indexed")
