@@ -8,6 +8,12 @@ __pycache__/
 *.sqlite*
 .env
 
+# Local workspace instructions
+[Aa][Gg][Ee][Nn][Tt].[Mm][Dd]
+[Aa][Gg][Ee][Nn][Tt][Ss].[Mm][Dd]
+.codex/
+.agents/
+
 /study/
 /research-case/
 
