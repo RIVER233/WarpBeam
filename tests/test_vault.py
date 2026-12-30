@@ -140,7 +140,9 @@ class Vault(unittest.TestCase):
             pending = vault.sync(self.home, "demo", self.folder, True)["items"][-1]
             if state == "changed":
                 path.write_text("Owner revision.")
-            owner, = intake_queue.stage(self.home, "demo", [path], kind="note", key=path.stem)["items"]
+            alternate = path.with_name(path.name.upper())
+            source = alternate if alternate.is_file() else path
+            owner, = intake_queue.stage(self.home, "demo", [source], kind="note", key=path.stem)["items"]
             for row in (owner, pending):
                 intake_queue.decide(self.home, row["id"], "approve", row["plan"])
             publication.publish(self.home, owner["id"])

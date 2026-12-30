@@ -142,7 +142,7 @@ def revise(home, key, plan, *, file=None, title=None, doi=None, split=None, reas
         meta = json.loads(row["metadata"])
         # A metadata-only edit or reattachment must keep the reviewed subdirectory.
         if file and not intake.matches_file(path, meta["file"]):
-            meta["file"] = path.name
+            meta["file"] = intake.disk_name(path)
         for field, value in (("title", title), ("doi", doi)):
             if value is not None:
                 meta[field] = value
@@ -153,7 +153,7 @@ def revise(home, key, plan, *, file=None, title=None, doi=None, split=None, reas
         with SourceStore(home, readonly=True).connect() as sources:
             sources.execute("BEGIN")
             updated = intake.candidate(sources, old["domain"], old["kind"], path, meta,
-                                       intake.read_file(path), inbox=old.get("inbox", False))
+                                       intake.read_file(path), inbox=split is None and old.get("inbox", False))
         if split and updated.report["base"]:
             raise SourceError("conflict")
         _event(db, key, "superseded", reason)

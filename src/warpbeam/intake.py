@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import re
 import unicodedata
@@ -41,14 +42,28 @@ def read_file(path, maximum=MAX_BYTES):
     return data
 
 
+def disk_name(path):
+    # Keep the original path for read_file's checks, but use the spelling
+    # that inbox enumeration will see for a Windows case alias.
+    if os.name == "nt":
+        try:
+            name = path.resolve(strict=True).name
+            if Path(name) == Path(path.name):
+                return name
+        except (OSError, RuntimeError):
+            pass
+    return path.name
+
+
 def records(files, catalog, key):
     if not 1 <= len(files) <= 100 or (key and (catalog or len(files) != 1)):
         raise SourceError("invalid_batch")
     selected = {}
     for path in files:
-        if not path.name or path.name in selected or "\\" in path.name:
+        name = path.name if catalog else disk_name(path)
+        if not path.name or name in selected or "\\" in path.name:
             raise SourceError("ambiguous_file")
-        selected[path.name] = path.absolute()
+        selected[name] = path.absolute()
     if catalog:
         try:
             text = read_file(catalog, 1024 * 1024).decode("utf-8-sig")
@@ -68,7 +83,11 @@ def records(files, catalog, key):
                 for name in selected]
     if len({row["record_key"] for row in rows}) != len(rows):
         raise SourceError("duplicate_key")
-    return [(selected[row["file"]], row) for row in rows]
+    result = []
+    for row in rows:
+        path = selected[row["file"]]
+        result.append((path, dict(row, file=disk_name(path)) if catalog else row))
+    return result
 
 
 @dataclass
@@ -259,7 +278,7 @@ def candidate(db, domain, kind, path, meta, data, *, passages=None, inspection=N
     previous = binding(db, domain, key)
     # The owner CLI supplies a basename. Pin the confirmed relative path only
     # when the selected file actually includes all its directory components.
-    if old and meta.get("file") == path.name:
+    if old and Path(meta.get("file", "")) == Path(path.name):
         moved = location(db, domain, key) or (previous or {}).get("metadata", {}).get("file")
         if moved and matches_file(path, moved):
             meta = dict(meta, file=moved)

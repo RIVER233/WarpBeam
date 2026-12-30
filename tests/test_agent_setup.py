@@ -42,7 +42,7 @@ class AgentSetup(unittest.TestCase):
                     call("check",key)
 
     def test_imports_preview_stage_and_review(self):
-        from warpbeam import maintenance, mcp
+        from warpbeam import intake_queue, maintenance, mcp
         from warpbeam.service import Service
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -86,6 +86,12 @@ class AgentSetup(unittest.TestCase):
             # A copy cannot take over the path of a still-present original.
             self.assertEqual(rpc("library_sync", stage=True)["items"][:2], current[:2])
             self.assertEqual(rpc("library_scan")["items"], current)
+            # Only an explicit owner split may assign the copy its own identity.
+            split = intake_queue.revise(home, b["id"], b["plan"], split="second", reason="separate copy")
+            intake_queue.decide(home, split["id"], "approve", split["plan"])
+            self.assertEqual(publication.publish(home, split["id"])["doc_id"], "second")
+            self.assertEqual([r["state"] for r in rpc("library_scan")["items"][:2]],
+                             ["unchanged", "unchanged"])
 
     def test_select_staged_rows_from_preview(self):
         from warpbeam import intake, intake_queue, maintenance
