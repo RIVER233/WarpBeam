@@ -18,7 +18,7 @@
 
 ## 试跑离线示例
 
-[从入库到换版复核](docs/quickstart.zh-CN.md) · [Agent 权限与工具](docs/capabilities.zh-CN.md) · [RFC 五轮复测](docs/benchmarks/rfc-refresh.zh-CN.md) · [中文论文与 HNSW](docs/benchmarks/csl.zh-CN.md)
+[从入库到换版复核](docs/quickstart.zh-CN.md) · [Agent 权限与工具](docs/capabilities.zh-CN.md) · [真实版次与变更影响基准](docs/benchmarks/lifecycle.zh-CN.md) · [RFC 五轮复测](docs/benchmarks/rfc-refresh.zh-CN.md) · [中文论文与 HNSW](docs/benchmarks/csl.zh-CN.md)
 
 从 [GitHub Releases](https://github.com/RIVER233/WarpBeam/releases) 下载 **0.4.0** 核心 wheel，按同版 `SHA256SUMS` 核对摘要。在带 SQLite FTS5 的全新 Python 3.11–3.13 环境中运行。文本核心没有第三方运行时依赖，示例使用临时资料库。
 

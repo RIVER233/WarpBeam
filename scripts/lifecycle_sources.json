@@ -1,0 +1,114 @@
+{
+  "v1.24.0.json": {
+    "url": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.24.0/api/openapi-spec/swagger.json",
+    "sha256": "0d43576f2097092c8a3f203368a8edc0d605540c9757125dae116031f182e53a"
+  },
+  "v1.27.0.json": {
+    "url": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.27.0/api/openapi-spec/swagger.json",
+    "sha256": "09a502c5b98190a3e47604d6df835f23e7a334dfbbc3fb80729f7bb2cabf8fc4"
+  },
+  "v1.30.0.json": {
+    "url": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.30.0/api/openapi-spec/swagger.json",
+    "sha256": "94ca7544416a4f27d8cb3f8a332630d41325c5edeb2408a5aefe37ba3fd6af6d"
+  },
+  "v1.33.0.json": {
+    "url": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.33.0/api/openapi-spec/swagger.json",
+    "sha256": "2af5abf98554af1599e516f31f7f1698085e6faa12b816401f569c097b9f7ef6"
+  },
+  "v3.10.0-argparse.rst": {
+    "url": "https://raw.githubusercontent.com/python/cpython/v3.10.0/Doc/library/argparse.rst",
+    "sha256": "27a89a5d54e27de503e7ce9412c8f7fccb0694ae92cdb63c02cf2df277b6f6c1"
+  },
+  "v3.10.0-concurrent.futures.rst": {
+    "url": "https://raw.githubusercontent.com/python/cpython/v3.10.0/Doc/library/concurrent.futures.rst",
+    "sha256": "e92f5030e190ef4351aaec6fe03a61f6a975e113a38ed8ad997f38df952bf9c7"
+  },
+  "v3.10.0-datetime.rst": {
+    "url": "https://raw.githubusercontent.com/python/cpython/v3.10.0/Doc/library/datetime.rst",
+    "sha256": "f2965c2c5eecbb7cf6e71722fcc17fe0c8810fea6a83805461b40332818032d1"
+  },
+  "v3.10.0-functools.rst": {
+    "url": "https://raw.githubusercontent.com/python/cpython/v3.10.0/Doc/library/functools.rst",
+    "sha256": "14ce15bc0b656c401bb5232ba1ff7a8201d20fc2c519ac38dfcad777a7e46341"
+  },
+  "v3.10.0-gzip.rst": {
+    "url": "https://raw.githubusercontent.com/python/cpython/v3.10.0/Doc/library/gzip.rst",
+    "sha256": "69a71189f8ed9e94f7b612325ffcfd41ca025bdd91355b62992a8beef341f9d9"
+  },
+  "v3.10.0-os.rst": {
+    "url": "https://raw.githubusercontent.com/python/cpython/v3.10.0/Doc/library/os.rst",
+    "sha256": "70a2c949962a13c080607f44522f550e310cf9536182941a2f92ac6e8141c2d1"
+  },
+  "v3.10.0-pathlib.rst": {
+    "url": "https://raw.githubusercontent.com/python/cpython/v3.10.0/Doc/library/pathlib.rst",
+    "sha256": "0f1ebced565c87765e2b49f758f9e6ae249a569b78f5c3a3415cb897d7d63efa"
+  },
+  "v3.10.0-random.rst": {
+    "url": "https://raw.githubusercontent.com/python/cpython/v3.10.0/Doc/library/random.rst",
+    "sha256": "c6fcbd48ba5ece262d93a108c2ace8f46f217596780877dd2b07b1168a235665"
+  },
+  "v3.10.0-re.rst": {
+    "url": "https://raw.githubusercontent.com/python/cpython/v3.10.0/Doc/library/re.rst",
+    "sha256": "18b3124be8a6394d578f9b63771443fcc44053bb49a965f6703393ed618df2f0"
+  },
+  "v3.10.0-shutil.rst": {
+    "url": "https://raw.githubusercontent.com/python/cpython/v3.10.0/Doc/library/shutil.rst",
+    "sha256": "8a297152f60fbc2d816be6eaacd09bfc3e5225703c3727aea2602fda0fc0a26f"
+  },
+  "v3.10.0-statistics.rst": {
+    "url": "https://raw.githubusercontent.com/python/cpython/v3.10.0/Doc/library/statistics.rst",
+    "sha256": "63d70a5cae3c47a3dcfbacfe76bfa0fc9e778b29a4ecb26fd9bc085793503f08"
+  },
+  "v3.10.0-tempfile.rst": {
+    "url": "https://raw.githubusercontent.com/python/cpython/v3.10.0/Doc/library/tempfile.rst",
+    "sha256": "89ecb24e8a4025b79f8263017b3fe13dcb69a1e4155bd41fbe422588634b7668"
+  },
+  "v3.14.0-argparse.rst": {
+    "url": "https://raw.githubusercontent.com/python/cpython/v3.14.0/Doc/library/argparse.rst",
+    "sha256": "46c9dc41aa479d4f068b644149ca4cb12c4076ef25ddd2e547e50becb611c40a"
+  },
+  "v3.14.0-concurrent.futures.rst": {
+    "url": "https://raw.githubusercontent.com/python/cpython/v3.14.0/Doc/library/concurrent.futures.rst",
+    "sha256": "ec446948198e8376eb0d806296e2c055397f9fb3eac8c5ee4bf4a2566dfd5da4"
+  },
+  "v3.14.0-datetime.rst": {
+    "url": "https://raw.githubusercontent.com/python/cpython/v3.14.0/Doc/library/datetime.rst",
+    "sha256": "82c3f4f15529b4d9a44bc63dcca7d5e369a40832f98c7d3df9c62c7ebb8207be"
+  },
+  "v3.14.0-functools.rst": {
+    "url": "https://raw.githubusercontent.com/python/cpython/v3.14.0/Doc/library/functools.rst",
+    "sha256": "4dc7d9e24c1b1279c8995dbb905ce18d1b816efbb4c3574e2366a222b91adb47"
+  },
+  "v3.14.0-gzip.rst": {
+    "url": "https://raw.githubusercontent.com/python/cpython/v3.14.0/Doc/library/gzip.rst",
+    "sha256": "925ded6f8215e1dbea90bfda9a7093724a657ef01d6b3407abc645bfa8e90a55"
+  },
+  "v3.14.0-os.rst": {
+    "url": "https://raw.githubusercontent.com/python/cpython/v3.14.0/Doc/library/os.rst",
+    "sha256": "7bab91c6d5dcc0f88e476567d190388e94ddb3940768e0713c70f0280130e964"
+  },
+  "v3.14.0-pathlib.rst": {
+    "url": "https://raw.githubusercontent.com/python/cpython/v3.14.0/Doc/library/pathlib.rst",
+    "sha256": "9b243c8ba9bf1d6af953550d228c4df4daec0af5584659d026111a4167a2534b"
+  },
+  "v3.14.0-random.rst": {
+    "url": "https://raw.githubusercontent.com/python/cpython/v3.14.0/Doc/library/random.rst",
+    "sha256": "8f5b4a1484557c1538ae9e6370593848bbf4e9623d16b713af661e74ddc53516"
+  },
+  "v3.14.0-re.rst": {
+    "url": "https://raw.githubusercontent.com/python/cpython/v3.14.0/Doc/library/re.rst",
+    "sha256": "c7e0b2edf1b660d4690445f3ba41ddb4601df4dbaddcb999bc8df1e12bd507e0"
+  },
+  "v3.14.0-shutil.rst": {
+    "url": "https://raw.githubusercontent.com/python/cpython/v3.14.0/Doc/library/shutil.rst",
+    "sha256": "1e6afb6fc657c5ec58c36f7dffd38bba8111a0a619689739c99ad946b5ae07db"
+  },
+  "v3.14.0-statistics.rst": {
+    "url": "https://raw.githubusercontent.com/python/cpython/v3.14.0/Doc/library/statistics.rst",
+    "sha256": "97a7ce318597d6cb9a7f8bfc1f123cd70077249bef13e21e58e1334a72902bbb"
+  },
+  "v3.14.0-tempfile.rst": {
+    "url": "https://raw.githubusercontent.com/python/cpython/v3.14.0/Doc/library/tempfile.rst",
+    "sha256": "487aeabf01be281fd1e2534b326c33cca4d9fab4db1c04d32e58439c9f6346bc"
+  }
+}

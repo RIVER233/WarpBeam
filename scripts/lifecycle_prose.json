@@ -1,0 +1,50 @@
+{
+  "argparse": [
+    ["class:: ArgumentParser(prog=None", "exit_on_error=True)", "suggest_on_error=False", true, "ArgumentParser 的参数清单止于 exit_on_error。新版增加建议和配色选项。"],
+    ["method:: ArgumentParser.parse_args(", "args=None, namespace=None", "args=None, namespace=None", false, "parse_args 的 args 和 namespace 默认值仍为 None。"]
+  ],
+  "concurrent.futures": [
+    ["class:: ThreadPoolExecutor(", "min(32, os.cpu_count() + 4)", "os.process_cpu_count() or 1", true, "线程池默认大小按 os.cpu_count 计算。新版按进程可用 CPU 计算，仍保留旧版变更说明。"],
+    ["method:: shutdown(wait=True", "cancel_futures=False", "cancel_futures=False", false, "shutdown 默认等待且不取消待运行任务。"]
+  ],
+  "datetime": [
+    ["classmethod:: date.fromisoformat(", "in the format", "any valid ISO 8601 format", true, "date.fromisoformat 只接受年-月-日形式。新版扩大输入范围。"],
+    ["classmethod:: date.today()", "current local date", "current local date", false, "today 返回本地日期。"]
+  ],
+  "functools": [
+    ["function:: reduce(", "initializer])", "initial])", true, "reduce 的文档签名以 initializer 为可选参数。新版改为 initial 并支持关键字。"],
+    ["function:: partial(", "*args, **keywords)", "*args, **keywords)", false, "partial 的签名仍允许额外的位置参数和关键字参数。"]
+  ],
+  "gzip": [
+    ["function:: compress(", "mtime=None", "mtime=0", true, "compress 默认 mtime 为 None。新版改为 0。"],
+    ["function:: decompress(data)", "uncompressed data", "uncompressed data", false, "decompress 返回解压数据。"]
+  ],
+  "os": [
+    ["function:: cpu_count()", "CPUs in the system", "PYTHON_CPU_COUNT", true, "按系统 CPU 数估算，无需考虑 Python 专用的覆盖设置。新版需检查覆盖设置。"],
+    ["function:: getcwd()", "current working directory", "current working directory", false, "getcwd 提供当前工作目录。"]
+  ],
+  "pathlib": [
+    ["method:: Path.exists(", "Path.exists()", "follow_symlinks=True", true, "exists 不提供链接跟随选项。新版加入跟随开关。"],
+    ["classmethod:: Path.cwd()", "current directory", "current directory", false, "cwd 返回当前目录对应的路径对象。"]
+  ],
+  "random": [
+    ["function:: sample(population", "or set.", "Automatic conversion of sets", true, "sample 可直接接收集合。旧版已预告弃用，新版要求序列。"],
+    ["function:: choice(seq)", "IndexError", "IndexError", false, "choice 面对空序列仍抛出 IndexError。"]
+  ],
+  "re": [
+    ["Flags should be used first", "expression string", "construction can only be used", true, "全局内联标志只被建议放在开头。新版明确仅允许出现在开头。"],
+    ["function:: fullmatch(", "string, flags=0", "string, flags=0", false, "fullmatch 的 flags 默认值仍为零。"]
+  ],
+  "shutil": [
+    ["function:: rmtree(", "onerror=None)", "onexc=None", true, "rmtree 的参数清单止于 onerror。新版出现 onexc 和 dir_fd。"],
+    ["function:: copyfile(", "follow_symlinks=True", "follow_symlinks=True", false, "copyfile 默认跟随符号链接。"]
+  ],
+  "statistics": [
+    ["function:: quantiles(", "at least two data points", "at least one data point", true, "quantiles 至少需要两个数据点。新版接受单个数据点。"],
+    ["function:: median(data)", "middle value", "middle value", false, "median 仍计算中位数。"]
+  ],
+  "tempfile": [
+    ["TemporaryDirectory(suffix=None", "ignore_cleanup_errors=False)", "delete=True", true, "TemporaryDirectory 没有可选 delete 参数。新版增加该开关。"],
+    ["function:: mkstemp(", "text=False", "text=False", false, "mkstemp 的 text 默认值仍为 False。"]
+  ]
+}
