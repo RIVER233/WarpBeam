@@ -8,7 +8,7 @@ A report quotes 23 ms. A correction changes it to 32 ms. The author wants to kno
 
 ## 1. Pin and compare · 固定交付依据
 
-Start with a trusted vault backup and a sealed `knowledge/1` or `knowledge/2` file from `pack_asset`. The asset explicitly lists the evidence used. Keep both private. Add the same `--note ID` on both calls to check an existing owner note registered with `graph_view.register`. The note and asset must belong to one domain. The owner chooses the pairing.
+Start with a trusted vault backup and a sealed `knowledge/1`, `knowledge/2` or `knowledge/3` file from `pack_asset`. The asset explicitly lists the evidence used. Keep both private. Add the same `--note ID` on both calls to check an existing owner note registered with `graph_view.register`. The note and asset must belong to one domain. The owner chooses the pairing.
 
 ```sh
 warpbeam --home LIB vault backup DELIVERY

@@ -13,9 +13,9 @@ def demo(root):
     grant = wb.grant("first", "lab", memory_write=True, **scope)
     reader = wb.reader(grant["token"])
     hits = reader.search_passages(["Limit", "Observed"], mode="bm25", limit=1)["results"]
-    spans = reader.resolve_evidence([dict(ref=row["bm25"][0]["ref"], quote=q)
-                                    for row, q in zip(hits, ("5 ms", "4 ms"), strict=True)])
-    saved = reader.pack_asset(dict(id="latency", items=[r["citation"] for r in spans["results"]], claims=[
+    items = [dict(anchor=reader.locate_evidence(row["bm25"][0]["ref"], quote=q)["anchor"])
+             for row, q in zip(hits, ("5 ms", "4 ms"), strict=True)]
+    saved = reader.pack_asset(dict(id="latency", items=items, claims=[
         dict(id="limit", text="The limit is 5", unit="ms", by="lab", requires=[0]),
         dict(id="fit", text="Within latency limit", condition="trial A", by="lab", requires=[1],
              depends_on=["limit"]),

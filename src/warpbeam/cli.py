@@ -99,7 +99,7 @@ def parser():
     demo_mode.add_argument("--editions", action="store_true", help="trace a procedure across two editions")
     demo_mode.add_argument("--report", action="store_true", help="trace claims after a study is withdrawn")
     commands.add_parser("pack-asset", help="seal scoped JSON from stdin using WARPBEAM_TOKEN")
-    commands.add_parser("audit-asset", help="recheck knowledge/1 or knowledge/2 from stdin using WARPBEAM_TOKEN")
+    commands.add_parser("audit-asset", help="recheck knowledge/1, knowledge/2 or knowledge/3 from stdin using WARPBEAM_TOKEN")
     commands.add_parser("audit-report", help="check claim dependencies from JSON stdin using WARPBEAM_TOKEN")
     commands.add_parser("audit-evidence", help="verify cited passages from JSON stdin using WARPBEAM_TOKEN")
     demo_mode.add_argument("--falsification", action="store_true",

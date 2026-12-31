@@ -219,17 +219,17 @@ class Session:
                       (pursuit.TOOL, audit.TOOL, report.TOOL, editions.TOOL))):
                 try:
                     if name in memory.NAMES:
-                        body = memory.run(self.service.store.home, self.token, name, args)
+                        body = memory.run(self.service.store.home, self.token, name, args, session=self.service)
                     elif name in (assets.PACK, assets.AUDIT):
-                        body = assets.run(self.service.store.home, self.token, name, args)
+                        body = assets.run(self.service.store.home, self.token, name, args, session=self.service)
                     elif name == audit.RESOLVE:
                         body = audit.resolve(self.service.store.home, self.token, args, session=self.service)
                     elif name == editions.TOOL:
                         body = editions.compare(self.service.store.home, self.token, args)
                     elif name == report.TOOL:
-                        body = report.check(self.service.store.home, self.token, args)
+                        body = report.check(self.service.store.home, self.token, args, session=self.service)
                     elif name == audit.TOOL:
-                        body = audit.check(self.service.store.home, self.token, args)
+                        body = audit.check(self.service.store.home, self.token, args, session=self.service)
                     elif name == pursuit.TOOL:
                         body = pursuit.search(self.service.store.home, self.token, args, scorer=self.scorer)
                     else:

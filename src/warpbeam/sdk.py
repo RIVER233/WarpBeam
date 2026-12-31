@@ -67,10 +67,15 @@ def _normalize_claims(claims: Sequence[Mapping[str, Any]]) -> list[dict[str, Any
     if not isinstance(claims, (list, tuple)):
         raise ValidationError("invalid_arguments", status=422)
     for claim in claims:
-        if (not isinstance(claim, Mapping) or set(claim) != {"id", "requires"}
+        if (not isinstance(claim, Mapping) or set(claim) not in ({"id", "requires"}, {"id", "requires", "depends_on"})
                 or not isinstance(claim["requires"], (list, tuple))):
             raise ValidationError("invalid_arguments", status=422)
-        out.append({"id": claim["id"], "requires": list(claim["requires"])})
+        row = {"id": claim["id"], "requires": list(claim["requires"])}
+        if "depends_on" in claim:
+            if not isinstance(claim["depends_on"], (list, tuple)):
+                raise ValidationError("invalid_arguments", status=422)
+            row["depends_on"] = list(claim["depends_on"])
+        out.append(row)
     return out
 
 
@@ -201,7 +206,7 @@ class ScopedReader:
 
     def audit_evidence(self, items: Sequence[str | Mapping[str, Any]]) -> dict[str, Any]:
         try:
-            return audit.check(self._home, self._token, {"items": _normalize_items(items)})
+            return audit.check(self._home, self._token, {"items": _normalize_items(items)}, session=self._service)
         except SourceError as exc:
             _raise_source_error(exc)
             raise  # unreachable
@@ -209,7 +214,7 @@ class ScopedReader:
     def _memory(self, action, **args):
         from . import memory
         try:
-            return memory.run(self._home, self._token, action, args)
+            return memory.run(self._home, self._token, action, args, session=self._service)
         except SourceError as exc:
             _raise_source_error(exc)
 
@@ -236,7 +241,7 @@ class ScopedReader:
     def audit_asset(self, asset: dict[str, Any]) -> dict[str, Any]:
         """Recheck sources and propagate review through the supplied dependencies."""
         try:
-            return assets.run(self._home, self._token, assets.AUDIT, asset)
+            return assets.run(self._home, self._token, assets.AUDIT, asset, session=self._service)
         except SourceError as exc:
             _raise_source_error(exc)
             raise
@@ -251,6 +256,7 @@ class ScopedReader:
                 self._home,
                 self._token,
                 {"items": _normalize_items(items), "claims": _normalize_claims(claims)},
+                session=self._service,
             )
         except SourceError as exc:
             _raise_source_error(exc)

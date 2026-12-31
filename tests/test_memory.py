@@ -82,6 +82,20 @@ class Memory(unittest.TestCase):
         self.assertEqual(changed["current_items"], [dict(index=1, item=self.record["items"][1])])
         self.assertEqual([x["id"] for x in changed["audit"]["review"]], ["rule", "fit"])
 
+    def test_anchor_round_trip_and_report_in_mcp(self):
+        call = self.session(self.grant["token"])
+        items = [dict(anchor=self.reader.locate_evidence(item["ref"], quote=quote)["anchor"])
+                 for item, quote in zip(self.record["items"], ("5 ms", "4 ms"))]
+        asset = call("pack_asset", id="study", items=items, claims=self.record["claims"])
+        self.assertEqual(asset["schema"], "knowledge/3")
+        self.assertEqual(call("save_memory", asset=asset)["status"], "saved")
+        self.assertEqual(call("read_memory", id="study")["asset"], asset)
+        self.wb.withdraw("lab", "rule", 2)
+        claims = [dict(id="limit", requires=[0]), dict(id="fit", requires=[1], depends_on=["limit"])]
+        report = call("audit_report", items=items, claims=claims)
+        self.assertEqual(report["review"], [dict(id=k, indexes=[0]) for k in ("limit", "fit")])
+        self.assertEqual(call("read_memory", id="study")["audit"]["current"], [1])
+
     def test_duplicate_does_not_certify_stale_citations(self):
         call = self.session(self.grant["token"])
         self.assertEqual(call("save_memory", asset=self.record)["status"], "saved")

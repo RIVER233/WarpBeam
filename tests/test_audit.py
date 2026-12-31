@@ -48,6 +48,9 @@ class Audit(unittest.TestCase):
         fields = ("start", "end", "sha256")
         for tool in (audit, report):
             schema = tool.SCHEMA["inputSchema"]["properties"]["items"]["items"]
+            schema, anchor = schema["oneOf"]
+            self.assertEqual(anchor["required"], ["anchor"])
+            self.assertFalse(anchor["additionalProperties"])
             self.assertEqual(schema["required"], ["ref"])
             self.assertFalse(schema["additionalProperties"])
             for mask in range(8):

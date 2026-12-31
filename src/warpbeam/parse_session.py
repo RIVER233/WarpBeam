@@ -296,9 +296,7 @@ class ParseSession:
                     PRIMARY KEY(domain,doc_id,revision,media_key))""")
                 db.executemany("INSERT INTO parsed_media VALUES(?,?,?,?,?,?)",
                                ((domain,key,rev,name,mime,blob) for name,(mime,blob) in media.items()))
-            # Leave removed documents visible to sync so it also drops their old signals.
-            if reindex and db.execute("SELECT 1 FROM sqlite_master WHERE name='candidate_docs'").fetchone():
-                db.execute("DELETE FROM candidate_docs WHERE domain=? AND doc_id=?", (domain,key))
-            candidates.sync_locked(db,domain)
+            # A reparse can change every quote without changing the source revision.
+            candidates.sync_locked(db, domain, refresh=(key,))
         return dict(doc_id=key, provider=provider, passages=len(parts), images=len(media),
                     pages=len({part.page for part in parts}), assets=sum(part.asset_type!="text" for part in parts))

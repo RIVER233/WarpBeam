@@ -118,8 +118,8 @@ class Library:
                     events = editions._log(db, project)
                     pin = events[0]["data"]
                     pins.append(dict(project=project, title=title, doc=editions._base(pin).doc_id,
-                                     stale=retrieval._resolve(db, pin["report"]["items"][0]["ref"],
-                                                              self.domain, "owner")["status"]!="ok",
+                                     stale=editions.citation_status(db, pin["report"]["items"][0],
+                                                                   self.domain, "owner") != "ok",
                                      seq=len(events), reviews=[e["data"]["decision"] for e in events
                                                               if e["action"] == "review"]))
             proposals = paper_tools.list_inbox_proposals(db, self.domain)

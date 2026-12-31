@@ -1,5 +1,6 @@
 """Scoped, code-point based reading and citations over approved text/1 blocks."""
 from bisect import bisect_right
+from dataclasses import dataclass
 from hashlib import sha256
 import json
 import re
@@ -27,6 +28,7 @@ def _schema(name, description, fields, required):
                                  additionalProperties=False))
 
 
+ANCHOR_SCHEMA = dict(type="object", properties=_ANCHOR, required=list(_ANCHOR), additionalProperties=False)
 SCHEMAS = (
     _schema(READ, "Read normalized text. Start at the hit or specify start=0. Continue with "
             "next_start and both pins. Offsets are Unicode code points. Check gaps.",
@@ -37,8 +39,7 @@ SCHEMAS = (
             dict(ref=_REF, scope={"enum":["passage","document"]}, start=_POS, end=_POS,
                  quote={"type":"string","minLength":1,"maxLength":4096}, sha256=_HASH, **_PINS), ["ref"]),
     _schema(RESOLVE, "Verify a text anchor against the current authorized representation.",
-            dict(anchor=dict(type="object", properties=_ANCHOR, required=list(_ANCHOR),
-                             additionalProperties=False)), ["anchor"]),
+            dict(anchor=ANCHOR_SCHEMA), ["anchor"]),
 )
 
 
@@ -231,6 +232,67 @@ def current(db, domain, doc_id, revision, digest=None, grant_id=None):
     return doc
 
 
+@dataclass(frozen=True)
+class SourcePin:
+    domain: str
+    doc_id: str
+    revision: int
+    sha256: str
+
+
+def source_pin(item):
+    """Return source identity without manufacturing a passage ref for an anchor."""
+    if "anchor" not in item:
+        return Reference.parse(item["ref"])
+    a = item["anchor"]
+    _validate({"anchor": a}, RESOLVE)
+    _require(0 < a["end"] - a["start"] <= 4096)
+    return SourcePin(a["domain"], a["doc_id"], a["revision"], a["source_sha256"])
+
+
+def _verified_span(doc, pin):
+    _require(pin["representation_id"] == doc.rid, "representation_changed")
+    text, page = doc.span(pin["start"], pin["end"])
+    _require(_hash(text) == pin["quote_sha256"], "unresolved")
+    return text, page
+
+
+def anchor_states(db, items, *, grant_id=None):
+    """After whole-manifest authorization, check each source once in this transaction."""
+    groups = {}
+    for i, item in enumerate(items):
+        if "anchor" in item:
+            groups.setdefault(source_pin(item), []).append(i)
+    states = {}
+    if groups and grant_id and hasattr(db, "wb_text"):
+        # Only pooled read-only handles retain a document across transactions.
+        retrieval._sync_connection_cache(db)
+        cached = db.wb_text
+        if cached and cached[0] == grant_id:
+            # Check the resident document before another source can evict it.
+            event = cached[1]
+            resident = SourcePin(event.source_id, event.doc_id, event.revision, event.sha256)
+            if resident in groups:
+                groups = {resident: groups[resident], **groups}
+        del cached
+    for key, indexes in groups.items():
+        try:
+            doc = current(db, key.domain, key.doc_id, key.revision, key.sha256, grant_id)
+        except SourceError as exc:
+            if str(exc) not in ("stale", "unresolved", "unmapped", "index_mismatch"):
+                raise
+            states.update((i, str(exc)) for i in indexes)
+            continue
+        for i in indexes:
+            try:
+                _verified_span(doc, items[i]["anchor"])
+                states[i] = "ok"
+            except SourceError as exc:
+                states[i] = str(exc)
+        del doc
+    return states
+
+
 def call(service, token, operation, args, *, fits=None):
     _validate(args, operation)
     pin = args.get("anchor", args)
@@ -250,8 +312,7 @@ def call(service, token, operation, args, *, fits=None):
             doc = current(view, *key, grant_id=grant["id"])
             _require(pin.get("representation_id", doc.rid) == doc.rid, "representation_changed")
             if operation == RESOLVE:
-                text, page = doc.span(pin["start"], pin["end"])
-                _require(_hash(text) == pin["quote_sha256"], "unresolved")
+                text, page = _verified_span(doc, pin)
                 return dict(schema="anchor-resolution/1", status="ok", anchor=dict(pin),
                             snapshot_id=snapshot, text=text, page=page)
             ordinal, passage = doc.hit(view, ref)

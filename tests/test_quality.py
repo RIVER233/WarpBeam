@@ -255,6 +255,40 @@ class Workflow(unittest.TestCase):
         with self.assertRaisesRegex(SourceError,"conflict"):
             self.call("rollback_parse",**a,id=draft["id"])
 
+    def test_reparse_invalidates_anchors_and_candidate_cache(self):
+        from warpbeam import WarpBeam, candidates, llm_extract
+        args = self.publish()
+        wb = WarpBeam(self.lib.home)
+        grant = wb.grant("reader", "test", memory="notes", memory_write=True)
+        with wb.reader(grant["token"]) as reader:
+            ref = reader.search("7319")["results"][0]["ref"]
+            item = dict(anchor=reader.locate_evidence(ref, quote="7319")["anchor"])
+            claims = [dict(id="value", requires=[0])]
+            asset = reader.pack_asset(dict(id="note", items=[item], claims=[
+                dict(claims[0], text="Original", by="reader")]))
+            reader.save_memory(asset)
+            draft = self.imported(args, blocks=[dict(type="text", page=1, text="ABC is a calibration test at 73 ms.")])
+            config = llm_extract.LLMConfig(base_url="http://127.0.0.1:0/v1", api_key="test", model="mock")
+
+            def reparse(*unused):
+                self.call("apply_parse", **args, ticket=draft["ticket"])
+                return '{"concepts":[]}'
+
+            with self.assertRaisesRegex(SourceError, "conflict"):
+                candidates.sync_llm_concepts(wb.home, "test", config, transport=reparse)
+            issues = [dict(index=0, status="representation_changed")]
+            self.assertEqual(reader.audit_report([item], claims)["issues"], issues)
+            changed = reader.read_memory("note")
+            self.assertEqual(changed["audit"]["issues"], issues)
+            self.assertNotIn("asset", changed)
+            with self.lib.store.connect() as db:
+                self.assertFalse(db.execute("SELECT 1 FROM candidate_llm_docs").fetchone())
+                self.assertTrue(db.execute("SELECT 1 FROM candidate_signals WHERE quote LIKE '%73 ms%'").fetchone())
+            self.call("rollback_parse", **args, id=draft["id"])
+            with self.lib.store.connect() as db:
+                self.assertFalse(db.execute("SELECT 1 FROM candidate_signals WHERE quote LIKE '%73 ms%'").fetchone())
+            self.assertEqual(reader.read_memory("note")["asset"], asset)
+
     def test_approved_text_does_not_repeat_windows(self):
         a = self.publish()
         body = "a"*920 + "uniqueXX" + "b"*572

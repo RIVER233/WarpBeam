@@ -2,7 +2,7 @@
 import hashlib
 from pathlib import Path
 
-from . import assets, graph, source_history, vault
+from . import assets, graph, ranges, source_history, vault
 from .contracts import SourceError, identity
 from .contracts.evidence import Reference
 from .service import MAX_FRAME
@@ -12,7 +12,7 @@ from .store import SourceStore
 def _audit(home, asset, note):
     if any("object" in item for item in asset["items"]):
         raise SourceError("external_object_requires_host")
-    domain = Reference.parse(asset["items"][0]["ref"]).domain
+    domain = ranges.source_pin(asset["items"][0]).domain
     reader = dict(role="reader", domain=domain, documents=None)
     with SourceStore(home, readonly=True).connect() as db:
         db.execute("BEGIN")

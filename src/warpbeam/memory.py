@@ -119,7 +119,7 @@ def _search(db, scope, args):
         ORDER BY id""", (scope, after))
     hits = []
     for uid, revision, digest, raw in rows:
-        record = _load(raw, uid, revision, digest)
+        record, _ = _load(raw, uid, revision, digest)
         if query in uid.casefold() or any(query in claim.get(k, "").casefold()
                 for claim in record["claims"] for k in ("id", "text", "condition", "unit")):
             if len(hits) == 20:
@@ -129,17 +129,17 @@ def _search(db, scope, args):
 
 
 def _load(raw, uid, revision, digest):
-    record = assets.loads(raw)
+    record, dependencies = assets._decode(raw)
     if (record["id"], record["revision"], record["sha256"]) != (uid, revision, digest):
         raise SourceError("asset_mismatch")
-    return record
+    return record, dependencies
 
 
 def verify_history(db):
     previous = None
     for scope, uid, revision, digest, raw, closed in db.execute(
             "SELECT scope,id,revision,digest,record,withdrawn_by FROM memory_records ORDER BY scope,id,revision"):
-        record = _load(raw, uid, revision, digest)
+        record, _ = _load(raw, uid, revision, digest)
         if previous and previous[:2] == (scope, uid):
             if previous[4] or revision != previous[2] + 1 or record["previous"] != previous[3]:
                 raise SourceError("parent_mismatch")
@@ -173,8 +173,8 @@ def _withdraw(db, scope, link, actor):
 
 
 def _save(db, grant, scope, asset):
-    raw = assets.dumps(asset)
-    record = json.loads(raw)
+    raw = assets._bytes(asset)
+    record, dependencies = assets._decode(raw)
     uid = record["id"]
     link = {k: record[k] for k in assets._LINK}
     head = _head(db, scope, uid)
@@ -184,7 +184,7 @@ def _save(db, grant, scope, asset):
         return dict(status="duplicate", link=link)
     if (record["revision"] - 1, record["previous"]) != (head[:2] if head else (0, None)):
         raise SourceError("conflict")
-    audit = assets.audit_locked(db, grant, record)
+    audit = assets._audit_validated(db, grant, record, dependencies)
     if audit["issues"]:
         return dict(status="needs_review", audit=audit)
     db.execute("INSERT INTO memory_records VALUES(?,?,?,?,?,?,NULL)",
@@ -200,8 +200,8 @@ def _read(db, grant, scope, uid, head, revision):
                      (scope, uid, version)).fetchone()
     if not row:
         raise SourceError("missing")
-    record = _load(row[1], uid, version, row[0])
-    audit = assets.audit_locked(db, grant, record)
+    record, dependencies = _load(row[1], uid, version, row[0])
+    audit = assets._audit_validated(db, grant, record, dependencies)
     result = dict(link=dict(id=uid, revision=version, sha256=row[0]), latest=version == head[0], audit=audit)
     if audit["issues"]:
         result["current_items"] = [dict(index=i, item=record["items"][i]) for i in audit["current"]]
@@ -210,12 +210,14 @@ def _read(db, grant, scope, uid, head, revision):
     return result
 
 
-def run(home, token, action, args):
+def run(home, token, action, args, *, session=None):
     if action not in NAMES or not isinstance(args, dict):
         raise SourceError("invalid_arguments")
     write = action in (SAVE, WITHDRAW)
     path = (home / "sources.sqlite").resolve().as_uri()
-    with closing(sqlite3.connect(path + ("?mode=rw" if write else "?mode=ro"), uri=True)) as db, db:
+    connection = (session._read_connection() if not write and session is not None else
+                  closing(sqlite3.connect(path + ("?mode=rw" if write else "?mode=ro"), uri=True)))
+    with connection as db, db:
         db.execute("PRAGMA temp_store=MEMORY")
         db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
         grant = access.authorize(db, token, allow_files=True)

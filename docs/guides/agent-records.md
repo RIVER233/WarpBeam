@@ -22,14 +22,16 @@ Vault snapshots preserve the registered identity, digest and revision. They omit
 
 ## Keep and revisit a decision
 
-1. Use search_passages, read and resolve_evidence to check a literal quote. A document's first_ref only opens its first passage.
-2. Keep the returned citation or a Paper Schema asset_item. A linked image digest covers that image. Other images listed as candidates are leads only.
+1. Use `search_passages` to find a passage. Use `locate_evidence` to verify the quote against approved text.
+2. Save `{"anchor": result["anchor"]}` for text or a Paper Schema `asset_item` for resources. A linked image digest covers that image. Other images listed as candidates are leads only.
 3. Use pack_asset to seal a record for private storage. This checks structure and permission. Use audit_asset before reuse. It reports stale inputs and propagates review through dependencies. Claims, dissent and selectors are supplied by the caller.
 4. A new host must reauthorize sources independently. Keep access controls on the exported record itself. Revocation cannot recall a copy. To request review, explicitly attach a hosted record to a [quoted finding](library.md#attach-a-portable-record).
 
 Run the [memory example](../../examples/agent_memory.py) with `PYTHONPATH=src python3 -B examples/agent_memory.py`. Other examples cover [in-place citations](../../examples/local_evidence.py), [external hits](../../examples/external_hits.py), [portable records](../../examples/portable_asset.py) and [derived artifacts](../../examples/derived_evidence.py).
 
 ## 权限与兼容性
+
+- 开发版只要有一项正文锚点就封装为 `knowledge/3`，可与原位对象、资源和旧段引用分项混用。旧记录维持原摘要，`wb1` 依赖原切片。需迁移时先核验旧引文，用 `assets.revise` 生成草稿，确认新锚点后另存下一版。旧读者需升级才能读新版记录。
 
 - 托管与原位资料分域。原位授权逐文档发放，只读，普通读者令牌不能访问。原件移动与备份仍由外部工具负责。恢复库不会沿旧路径打开本机文件。出现 unbound 时由所有者核对原件，在原版次重新绑定相同内容与分段，再签发新授权。
 - 便携记录由宿主保护。先核对原句或具体表格，再保存判断与异议。新会话复核后才能判断哪些依据还可用。选区和派生步骤随记录传递，其语义、提取过程和主张仍需独立核实。
@@ -38,7 +40,7 @@ Run the [memory example](../../examples/agent_memory.py) with `PYTHONPATH=src py
 
 ## Review one claim in a portable record
 
-For a knowledge/2 record, call `reader.audit_asset(asset)` or the discovery MCP tool `audit_asset` with the sealed record. The reader must be authorized for the whole record. A single audit checks its sources once and returns the zero-based input indexes per claim in `basis`, including indirect inputs via `depends_on` and `derived.inputs`. An objection only enters a claim's basis through an explicit dependency. Keep `opposes` for independent dissent.
+For a knowledge/2 or knowledge/3 record, call `reader.audit_asset(asset)` or the discovery MCP tool `audit_asset` with the sealed record. The reader must be authorized for the whole record. A single audit checks its sources once and returns the zero-based input indexes per claim in `basis`, including indirect inputs via `depends_on` and `derived.inputs`. An objection only enters a claim's basis through an explicit dependency. Keep `opposes` for independent dissent.
 
 ~~~python
 audit = reader.audit_asset(asset)

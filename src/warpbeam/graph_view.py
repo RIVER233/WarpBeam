@@ -93,7 +93,7 @@ def counts(links):
 def lookup(home, token, *, ref=None):
     """Accepted links only. Reverse lookup treats out-of-scope refs as absent."""
     if ref is not None:
-        Reference.parse(ref)
+        ref = graph._input_key(ref)
     with _view(home, token) as view:
         items = [e for e in view.links(ref=ref) if e["decision"] == "accepted"]
         return dict(schema="graph/1", links=items, **counts(items))
@@ -129,7 +129,7 @@ def register(home, note, keys, *, expected=None):
 
 def impact(home, ref):
     """Owner only. Include unaffected dependencies of each affected note, never text."""
-    Reference.parse(ref)
+    ref = graph._input_key(ref)
     with SourceStore(home, readonly=True).connect() as db:
         db.execute("BEGIN")
         result = dict(schema="graph/1", links={}, notes={})

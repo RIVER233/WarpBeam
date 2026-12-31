@@ -1,10 +1,9 @@
 """Small, host-owned knowledge records. Verification confers no trust or access."""
-from graphlib import CycleError, TopologicalSorter
 import hashlib
 import json
 import re
 
-from . import access, audit, inplace, report
+from . import access, audit, inplace, ranges, report
 from .contracts import SourceError, identity
 from .contracts.evidence import Reference
 from .store import SourceStore
@@ -50,21 +49,23 @@ _RESOURCE = _record({
 }, "page", "provider", "media_sha256")
 _CITATION = dict(audit._ITEMS["items"], properties={**audit.FIELDS, "resource": _RESOURCE, "derived": _DERIVED})
 _OBJECT["properties"]["derived"] = _DERIVED
-_CONTENT = {"id": _ID, "items": _array({"oneOf": [_CITATION, _OBJECT]}), "claims": _array(_CLAIM)}
-_SEALED = {**_CONTENT, **_LINK, "schema": {"enum": ["knowledge/1", "knowledge/2"]},
+_ANCHOR = _record({**audit.ANCHOR_ITEM["properties"], "derived": _DERIVED}, "derived")
+_CONTENT = {"id": _ID, "items": _array({"oneOf": [_CITATION, _OBJECT, _ANCHOR]}), "claims": _array(_CLAIM)}
+_SEALED = {**_CONTENT, **_LINK, "schema": {"enum": ["knowledge/1", "knowledge/2", "knowledge/3"]},
            "previous": {"oneOf": [_HASH, {"type": "null"}]}}
 SEALED_SCHEMA = _record(_SEALED)
-HOSTED_SCHEMA = _record(dict(_SEALED, items=_array(_CITATION)))
+HOSTED_SCHEMA = _record(dict(_SEALED, items=_array({"oneOf": [_CITATION, _ANCHOR]})))
 SCHEMAS = (
-    dict(name=PACK, description="Build a portable knowledge record. For knowledge/2 use get_resource.asset_item or add "
+    dict(name=PACK, description="Use {anchor: anchor/1} from locate_evidence for knowledge/3. "
+         "Keep get_resource.asset_item for resources. Add "
          "derived {inputs: [source indexes], activity: method} to an output item. Give zero-based indexes "
          "and/or claim dependencies. Use opposes "
          "for objections and parent {id, revision, sha256} to revise. No source file reads, saving or approval. "
          "Save privately and call audit_asset separately.",
          inputSchema=_record({**_CONTENT, "parent": _record(_LINK)}, "parent"),
          annotations=audit.SCHEMA["annotations"]),
-    dict(name=AUDIT, description="Check a knowledge/1 or knowledge/2 record against this reader's sources. Returns issues, "
-         "current indexes and transitive review IDs. For knowledge/2, basis maps claim IDs to all input indexes. "
+    dict(name=AUDIT, description="Check knowledge/1, /2 or /3 against this reader's sources. Returns issues, "
+         "current indexes and transitive review IDs. For knowledge/2 and /3, basis maps claim IDs to all input indexes. "
          "May stream full local objects up to object_mib. "
          "Derivations, selectors and claims are unverified. No network or writes.",
          inputSchema=SEALED_SCHEMA,
@@ -85,6 +86,10 @@ def _validate_item(item):
     _require(isinstance(item, dict))
     item = dict(item)
     item.pop("derived", None)
+    if "anchor" in item:
+        _require(audit.valid_citation(item))
+        _require(max(item["anchor"][k] for k in ("revision", "end")) <= MAX_INT)
+        return
     if "ref" in item:
         if "resource" in item:
             pin = item.pop("resource")
@@ -98,7 +103,7 @@ def _validate_item(item):
             if "media_sha256" in pin:
                 _require(_string(pin["media_sha256"], "[a-f0-9]{64}"))
         _require(audit._valid(item) and item.get("end", 0) <= MAX_INT)
-        Reference.parse(item["ref"])
+        ranges.source_pin(item)
         return
     _require(item.keys() in ({"object"}, {"object", "selector"}))
     pin = item["object"]
@@ -110,13 +115,6 @@ def _validate_item(item):
                  and sel["type"] == "FragmentSelector" and _string(sel["value"]))
 
 
-def _order(graph):
-    try:
-        return tuple(TopologicalSorter(graph).static_order())
-    except CycleError:
-        raise SourceError("dependency_cycle") from None
-
-
 def _indexes(indexes, size):
     _require(isinstance(indexes, list) and len(indexes) <= size
              and all(type(i) is int and 0 <= i < size for i in indexes)
@@ -125,6 +123,8 @@ def _indexes(indexes, size):
 
 def _schema(items):
     _require(isinstance(items, list) and all(isinstance(item, dict) for item in items))
+    if any("anchor" in item for item in items):
+        return "knowledge/3"
     if any("derived" in item or "resource" in item for item in items):
         return "knowledge/2"
     return "knowledge/1"
@@ -134,7 +134,7 @@ def _dependencies(asset):
     items, claims = asset["items"], asset["claims"]
     for rows in (items, claims):
         _require(isinstance(rows, list) and 1 <= len(rows) <= audit.LIMIT)
-    inputs, used = {}, set()
+    inputs = {}
     for i, item in enumerate(items):
         _validate_item(item)
         inputs[i] = []
@@ -146,27 +146,21 @@ def _dependencies(asset):
                 _require(_string(step["recipe_sha256"], "[a-f0-9]{64}"))
             _indexes(step["inputs"], len(items))
             inputs[i] = step["inputs"]
-            used.update(inputs[i])
-    graph = {}
+    ancestors = {}
+    for i in report.dependency_order(inputs):
+        ancestors[i] = {i}
+        for parent in inputs[i]:
+            ancestors[i].update(ancestors[parent])
     for row in claims:
         _require(isinstance(row, dict) and row.keys() <= _CLAIM["properties"].keys()
                  and all(_string(row.get(k)) for k in ("text", "by"))
-                 and all(_string(row[k]) for k in ("condition", "unit") if k in row)
-                 and _string(row.get("id"), report.ID) and row["id"] not in graph)
-        indexes, deps = row.get("requires"), row.get("depends_on", [])
-        _indexes(indexes, len(items))
-        _require(isinstance(deps, list) and len(deps) <= len(claims)
-                 and all(_string(d, report.ID) for d in deps) and len(set(deps)) == len(deps)
-                 and (deps or "depends_on" not in row) and (indexes or deps))
-        used.update(indexes)
-        graph[row["id"]] = deps
-    _require(len(used) == len(items))
+                 and all(_string(row[k]) for k in ("condition", "unit") if k in row))
+    basis = report.claim_basis(claims, len(items), ancestors=ancestors, error="invalid_asset")
     for row in claims:
-        _require(all(d in graph for d in graph[row["id"]]))
         if "opposes" in row:
             target = row["opposes"]
-            _require(_string(target, report.ID) and target in graph and target != row["id"])
-    return _order(inputs), _order(graph)
+            _require(_string(target, report.ID) and target in basis and target != row["id"])
+    return ancestors, basis
 
 
 def _bytes(value):
@@ -198,6 +192,10 @@ def dumps(asset):
 
 def loads(raw):
     """Read one UTF-8 record, rejecting duplicate fields before integrity checks."""
+    return _decode(raw)[0]
+
+
+def _decode(raw):
     from .service import decode, MAX_FRAME
 
     _require(isinstance(raw, bytes) and len(raw) <= MAX_FRAME)
@@ -205,8 +203,7 @@ def loads(raw):
         asset = decode(raw)
     except (ValueError, RecursionError):
         raise SourceError("invalid_asset") from None
-    _validate(asset)
-    return asset
+    return asset, _validate(asset)
 
 
 def link(asset):
@@ -257,7 +254,7 @@ def _scope(grant, items):
             domain, doc = pin["domain"], pin["doc_id"]
             pins.append(pin)
         else:
-            ref = Reference.parse(item["ref"])
+            ref = ranges.source_pin(item)
             domain, doc = ref.domain, ref.doc_id
             docs.add(doc)
         _require(domain == grant["domain"], "denied")
@@ -266,34 +263,20 @@ def _scope(grant, items):
 
 
 def _review(asset, order, states):
-    item_order, claim_order = order
+    ancestors, basis = order
     items = asset["items"]
+    claims = [row["id"] for row in asset["claims"]]
     broken = {i for i, state in enumerate(states) if state != "current"}
-    ancestors = {}
-    for i in item_order:
-        ancestors[i] = {i}
-        for parent in items[i].get("derived", {}).get("inputs", []):
-            ancestors[i].update(ancestors[parent])
-    claims = {row["id"]: row for row in asset["claims"]}
-    basis = {}
-    for key in claim_order:
-        row = claims[key]
-        indexes = set()
-        for index in row["requires"]:
-            indexes.update(ancestors[index])
-        for dep in row.get("depends_on", []):
-            indexes.update(basis[dep])
-        basis[key] = indexes
     causes = {i: inputs & broken for i, inputs in ancestors.items()}
-    affected = {key: inputs & broken for key, inputs in basis.items()}
+    affected = {key: broken.intersection(inputs) for key, inputs in basis.items()}
     result = dict(schema="asset-audit/1", sha256=asset["sha256"], status="needs_review" if broken else "current",
                   current=[i for i in range(len(items)) if not causes[i]],
                   issues=[dict(index=i, status=states[i]) for i in sorted(broken)],
                   review=[dict(id=k, indexes=sorted(affected[k])) for k in claims if affected[k]],
                   unchecked_selectors=[i for i, item in enumerate(items) if "selector" in item])
-    if asset["schema"] == "knowledge/2":
-        result.update(schema="asset-audit/2",
-                      basis={key: sorted(basis[key]) for key in claims},
+    if asset["schema"] in ("knowledge/2", "knowledge/3"):
+        result.update(schema=asset["schema"].replace("knowledge/", "asset-audit/"),
+                      basis=basis,
                       unchecked_derivations=[i for i, item in enumerate(items) if "derived" in item],
                       upstream_review=[dict(index=i, indexes=sorted(causes[i] - {i}))
                                        for i in range(len(items)) if causes[i] - {i}])
@@ -310,39 +293,43 @@ def _resource_pin(source, value):
         return None
 
 
-def run(home, token, action, args):
+def run(home, token, action, args, *, session=None):
     _require(action in (PACK, AUDIT))
     asset = _pack(args) if action == PACK else json.loads(_bytes(args))
-    with SourceStore(home, readonly=True).connect() as db:
+    connection = session._read_connection() if session is not None else SourceStore(home, readonly=True).connect()
+    with connection as db:
         db.execute("BEGIN")
         grant = access.authorize(db, token, allow_files=True)
         if action == PACK:
             _scope(grant, asset["items"])
             return asset
-        return audit_locked(db, grant, asset)
+        return _audit_validated(db, grant, asset, _validate(asset))
 
 
-def audit_locked(db, grant, asset):
+def _audit_validated(db, grant, asset, order):
     from .graph import _Snapshot
 
-    order = _validate(asset)
     pins, docs = _scope(grant, asset["items"])
     scoped = dict(grant, documents=docs) if grant.get("in_place") else grant
     with inplace.check_objects(db, grant, pins) as objects, access.read_view(db, scoped) as (view, _):
-        return _check(_Snapshot(view), grant["domain"], asset, order, objects)
+        return _check(_Snapshot(view), grant, asset, order, objects)
 
 
 def check_hosted(source, grant, asset):
     order = _validate(asset)
     _scope(grant, asset["items"])
-    return _check(source, grant["domain"], asset, order, ())
+    return _check(source, grant, asset, order, ())
 
 
-def _check(source, domain, asset, order, objects):
+def _check(source, grant, asset, order, objects):
+    domain = grant["domain"]
     pending = iter(objects)
     states, resources = [], {}
-    for item in asset["items"]:
-        if "ref" in item:
+    anchors = ranges.anchor_states(source.db, asset["items"], grant_id=grant.get("id"))
+    for i, item in enumerate(asset["items"]):
+        if i in anchors:
+            states.append("current" if anchors[i] == "ok" else anchors[i])
+        elif "ref" in item:
             passage = audit.verified_passage(source, item["ref"], domain)
             status = audit.item_status(passage, item)
             if status == "ok" and "resource" in item:

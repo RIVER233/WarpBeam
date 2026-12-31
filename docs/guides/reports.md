@@ -28,7 +28,27 @@ Take one consequential sentence from the draft. For “the measured 4 ms meets t
 
 一次性核查可以到此为止。若结果会被复用，再[固定交付依据](history.md)。把文献管理器导出的材料或工程仓库中的规范接入时，保留原系统的稳定标识、版次和原件。可先用[原位读取](../../examples/local_evidence.py)或[受管导入](library.zh-CN.md)。读取许可不自动授予写回、批准关系或向其他服务发送正文的权限。
 
-## Capture
+## Durable quotes and dependencies
+
+The development build accepts `anchor/1` items in `audit_report`, `audit_evidence` and `pack_asset`. Obtain each anchor from `locate_evidence` using the [reader SDK](../reference/sdk.md) or MCP with `--continuous`. Save the anchor alone in its item. An optional `citation` in the location result belongs to a specific retrieval window.
+
+```python
+with wb.reader(token) as reader:
+    items = [{"anchor": reader.locate_evidence(ref, quote=quote)["anchor"]}
+             for ref, quote in [(spec_ref, "5 ms"), (trial_ref, "4 ms")]]
+    claims = [
+        {"id": "measurement", "requires": [1]},
+        {"id": "fit", "requires": [0], "depends_on": ["measurement"]},
+        {"id": "summary", "requires": [], "depends_on": ["fit"]},
+    ]
+    receipt = reader.audit_report(items, claims)
+```
+
+An anchor or a claim dependency selects `report/2`. It adds `basis`, the complete set of evidence indexes per claim. A new specification puts `fit` and `summary` in `review` with index 0. The measurement still has current evidence. Keep the original manifest to reproduce the report digest. Changing search projections can change the snapshot ID without changing the manifest or verdict.
+
+首次核验会读取原件并校验批准的正文。同一授权、同一只读连接可复用最近一篇正文，每次仍核对权限、版次、范围和引文摘要。更换切片或向量空间后锚点继续有效。同版重解析改变正文表示时返回 `representation_changed`。换版或撤回后须复核受影响判断。对已固定的报告，指定生效替代版后，任意范围的引文会标为 `review_anchor`，需人工核对新位置。
+
+## Capture a passage reference
 
 1. Import documents into a trusted home using the [source contract](../reference/source.md).
    Keep the same domain and document ID across revisions. Ingest each update,
@@ -85,7 +105,7 @@ For the example above, when only item 0 goes stale the relevant fields are
 {"issues":[{"index":0,"status":"stale"}],"review":[{"id":"comparison","indexes":[0]}]}
 ```
 
-The `report/1` result also includes `total` (item count), `claim_count`,
+The `report/1` and `report/2` results also include `total` (item count), `claim_count`,
 `snapshot_id`, `manifest_sha256` (items) and `report_sha256` (items and
 claims). Digests use Python `json.dumps` with sorted keys, ASCII escapes,
 compact separators and unchanged list order, then UTF-8. These identify the
@@ -96,7 +116,8 @@ Re-read the new passage and record a new reference only after review.
 ## Limits and counterexamples
 
 - Send 1–64 items and 1–64 claims. Every item must be used. Each claim
-  requires a nonempty list of distinct valid indexes and a unique ID matching
+  needs distinct valid indexes in `requires` or an acyclic list of claim IDs in
+  `depends_on`. Use `requires: []` for indirect support only. Give each claim a unique ID matching
   `[A-Za-z][A-Za-z0-9_-]{0,47}`. CLI input is one UTF-8 JSON object up to
   65,536 bytes. The MCP envelope also counts toward its frame limit.
 - One request reads one authorized snapshot. Separate batches may observe

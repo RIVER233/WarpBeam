@@ -214,9 +214,14 @@ def _propose(db, link):
         db.execute("""CREATE TABLE IF NOT EXISTS graph_inputs(
             link TEXT, ref TEXT, doc TEXT, PRIMARY KEY(link,ref)) WITHOUT ROWID""")
         db.execute("CREATE INDEX IF NOT EXISTS input_ref ON graph_inputs(ref,link)")
-        refs = {link.source, *(item["ref"] for item in asset["items"])}
+        from . import ranges
+        inputs = {link.source: src.doc_id}
+        for item in asset["items"]:
+            pin = ranges.source_pin(item)
+            locator = _input_key(item["anchor"]) if "anchor" in item else item["ref"]
+            inputs[locator] = pin.doc_id
         db.executemany("INSERT OR IGNORE INTO graph_inputs VALUES(?,?,?)",
-                       ((key, ref, Reference.parse(ref).doc_id) for ref in refs))
+                       ((key, locator, doc) for locator, doc in inputs.items()))
     if link.segmented:
         db.execute("""CREATE TABLE IF NOT EXISTS graph_positions(
             link TEXT PRIMARY KEY, first_row INTEGER, last_row INTEGER) WITHOUT ROWID""")
@@ -310,6 +315,17 @@ def _has_inputs(db):
     return db.execute("SELECT 1 FROM sqlite_master WHERE name='graph_inputs'").fetchone()
 
 
+def _input_key(ref):
+    """Internal exact reverse key. Never synthesize a passage ID for a text range."""
+    if isinstance(ref, dict):
+        from . import ranges
+        pin = ranges.source_pin({"anchor": ref})
+        digest = _hash(json.dumps(ref, sort_keys=True, separators=(",", ":")))
+        return f"anchor/1:{pin.domain}:{pin.doc_id}:{pin.revision}:{digest}"
+    Reference.parse(ref)
+    return ref
+
+
 def _related(db, ref):
     if _has_inputs(db):
         return "(g.source=? OR g.target=? OR g.id IN (SELECT link FROM graph_inputs WHERE ref=?))", (ref, ref, ref)
@@ -317,7 +333,7 @@ def _related(db, ref):
 
 
 def reverse(home, ref):
-    Reference.parse(ref)
+    ref = _input_key(ref)
     with SourceStore(home, readonly=True).connect() as db:
         db.execute("BEGIN")
         if not _installed(db):

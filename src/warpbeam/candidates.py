@@ -232,7 +232,7 @@ def _chunks(db, domain, doc_id, rev):
     return db.execute(sql + " ORDER BY ordinal", (domain, doc_id, rev, *(bounds or ()))).fetchall()
 
 
-def sync_locked(db, domain: str) -> dict[str, int]:
+def sync_locked(db, domain: str, *, refresh=()) -> dict[str, int]:
     """Incrementally update candidate signals for changed/new/withdrawn docs in one transaction."""
     identity(domain)
     _install(db)
@@ -256,7 +256,7 @@ def sync_locked(db, domain: str) -> dict[str, int]:
     }
 
     removed = [d for d in cached if d not in live]
-    changed = [d for d, ver in live.items() if cached.get(d) != ver]
+    changed = [d for d, ver in live.items() if cached.get(d) != ver or d in refresh]
 
     for doc_id in removed + changed:
         db.execute("DELETE FROM candidate_signals WHERE domain=? AND doc_id=?", (domain, doc_id))
@@ -328,6 +328,7 @@ def sync_llm_concepts(home, domain: str, config, *, transport=None) -> dict[str,
             db.execute("DELETE FROM candidate_llm_docs WHERE domain=? AND doc_id=?", (domain, doc_id))
 
         pending_passages: list[tuple[str, int, str, str, str]] = []
+        projections = {}
         for doc_id in changed:
             rev, sha = live[doc_id]
             rows = db.execute(
@@ -343,6 +344,9 @@ def sync_llm_concepts(home, domain: str, config, *, transport=None) -> dict[str,
                     chosen_cid, chosen_body = cid, body
                     break
             ref = str(Reference(domain, doc_id, rev, sha, chosen_cid))
+            projections[doc_id] = db.execute(
+                "SELECT digest FROM indexed WHERE domain=? AND doc_id=? AND revision=?",
+                (domain, doc_id, rev)).fetchone()
             pending_passages.append((doc_id, rev, sha, ref, chosen_body))
 
     # Perform LLM HTTP calls outside SQLite write lock so readers/writers are never blocked
@@ -358,6 +362,10 @@ def sync_llm_concepts(home, domain: str, config, *, transport=None) -> dict[str,
             db.execute("BEGIN IMMEDIATE")
             _install_llm(db)
             for doc_id, rev, sha, ref, concepts, _rej in extracted:
+                current = db.execute("SELECT digest FROM indexed WHERE domain=? AND doc_id=? AND revision=?",
+                                     (domain, doc_id, rev)).fetchone()
+                if current is None or current != projections[doc_id]:
+                    raise SourceError("conflict")
                 db.execute("DELETE FROM candidate_llm_signals WHERE domain=? AND doc_id=?", (domain, doc_id))
                 db.execute("DELETE FROM candidate_llm_docs WHERE domain=? AND doc_id=?", (domain, doc_id))
                 batch = [

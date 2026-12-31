@@ -2,7 +2,7 @@
 import hashlib
 import sqlite3
 
-from warpbeam import WarpBeam, WarpBeamError, assets
+from warpbeam import WarpBeam, WarpBeamError, assets, ranges, report
 from warpbeam.contracts import SourceError, identity
 from warpbeam.contracts.evidence import Reference
 
@@ -14,9 +14,9 @@ def _inputs(asset, scope, extractions):
     # The complete record has already been verified by assets.link().
     refs = []
     for item in asset["items"]:
-        if "ref" not in item:
+        if "object" in item:
             raise CatalogError("unsupported_object")
-        ref = Reference.parse(item["ref"])
+        ref = ranges.source_pin(item)
         if ref.domain != scope:
             raise CatalogError("unavailable")
         refs.append(ref)
@@ -65,29 +65,11 @@ def record_use(catalog, key, target, token, run, asset, *, transform, extraction
                 raise CatalogError("stale_input")
             rev = catalog._revision(db, key, ref.domain, ref.doc_id, ref.revision, ref.sha256, "upsert")
             item = asset["items"][i]
+            digest = item["anchor"]["quote_sha256"] if "anchor" in item else item.get("sha256")
             db.execute("INSERT INTO use_edge VALUES(?,?,?,?,?,?)",
-                       (output, i, rev, fingerprint(item), item.get("sha256"), rule))
+                       (output, i, rev, fingerprint(item), digest, rule))
         sync_revisions(db, key, binding["scope"])
     return dict(status="recorded", run=run)
-
-
-def _basis(asset, audit):
-    if asset["schema"] == "knowledge/2":
-        return audit["basis"]
-    # knowledge/1 lacks basis. Its validated claim graph has no derived item edges.
-    claims = {claim["id"]: claim for claim in asset["claims"]}
-    basis = {}
-
-    def visit(name):
-        if name not in basis:
-            row = claims[name]
-            deps = set(row["requires"])
-            for parent in row.get("depends_on", []):
-                deps.update(visit(parent))
-            basis[name] = deps
-        return basis[name]
-
-    return {name: visit(name) for name in claims}
 
 
 def review_output(catalog, key, target, token, run, asset, *, transform, extractions):
@@ -113,7 +95,7 @@ def review_output(catalog, key, target, token, run, asset, *, transform, extract
             audit = reader.audit_asset(asset)
             catalog.check(key, target, "review")
             reader.describe()
-        basis = _basis(asset, audit)
+        basis = audit.get("basis") or report.claim_basis(asset["claims"], len(asset["items"]))
         rules = {name for name, indexes in basis.items() if transform_changed or changed.intersection(indexes)}
         affected = rules | {r["id"] for r in audit["review"]}
         return dict(schema="management-review/1", checked_at=now(), coverage="registered_record_only",

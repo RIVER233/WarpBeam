@@ -150,6 +150,18 @@ class Reports(Fixture):
         self.args = (self.cat, self.key, self.target, self.token, "run1", self.asset)
         self.assertEqual(record_use(*self.args, **self.rules)["status"], "recorded")
 
+    def test_anchor_record_follows_only_dependent_rules_and_revisions(self):
+        with self.wb.reader(self.token) as reader:
+            items = [dict(anchor=reader.locate_evidence(**item)["anchor"]) for item in self.asset["items"]]
+            asset = reader.pack_asset(dict(id="durable", items=items, claims=self.asset["claims"]))
+        args = (*self.args[:4], "run2", asset)
+        record_use(*args, **self.rules)
+        self.assertEqual(review_output(*args, **self.rules)["status"], "current")
+        changed = review_output(*args, transform="t1", extractions={"a": "units2", "b": "base"})
+        self.assertEqual(changed["rule_claims"], ["fig4", "summary"])
+        self.wb.ingest_text("lab", "b", 2, "Beta measured 42 ms.")
+        self.assertEqual(review_output(*args, **self.rules)["review_claims"], ["fig5"])
+
     def test_reopen_idempotence_and_no_plaintext(self):
         self.assertEqual(record_use(*self.args, **self.rules)["status"], "duplicate")
         with self.assertRaisesRegex(CatalogError, "run_conflict"):

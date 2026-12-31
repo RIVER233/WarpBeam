@@ -208,8 +208,8 @@ def baseline(db, domain, key):
         match = "instr(source,?)=1 OR instr(target,?)=1"
         args = (domain, prefix, prefix)
         if "graph_inputs" in tables:
-            match += " OR id IN (SELECT link FROM graph_inputs WHERE instr(ref,?)=1)"
-            args += (prefix,)
+            match += " OR id IN (SELECT link FROM graph_inputs WHERE instr(ref,?)=1 OR instr(ref,?)=1)"
+            args += (prefix, f"anchor/1:{domain}:{key}:{old['revision']}:")
         query = "SELECT id FROM graph_links WHERE domain=? AND (" + match + ")"
         impact["links"] = db.execute("SELECT count(*) FROM (" + query + ")", args).fetchone()[0]
         if "graph_notes" in tables:

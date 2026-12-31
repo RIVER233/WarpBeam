@@ -4,7 +4,7 @@ import hashlib
 import json
 import re
 
-from . import access, retrieval
+from . import access, ranges, retrieval
 from .contracts import SourceError
 from .contracts.evidence import Reference
 from .store import SourceStore
@@ -17,18 +17,21 @@ FIELDS = {
     "end": {"type": "integer", "minimum": 1},
     "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
 }
+_ITEMS = {"type": "array", "minItems": 1, "maxItems": LIMIT,
+          "items": {"type": "object", "properties": FIELDS, "required": ["ref"],
+                    "dependentRequired": {
+                        "start": ["end", "sha256"],
+                        "end": ["start", "sha256"],
+                        "sha256": ["start", "end"]},
+                    "additionalProperties": False}}
+ANCHOR_ITEM = {"type": "object", "required": ["anchor"], "additionalProperties": False,
+               "properties": {"anchor": ranges.ANCHOR_SCHEMA}}
 SCHEMA = {
     "name": TOOL,
-    "description": "Validate passages by ref. For spans include start, exclusive end (Unicode "
+    "description": "Validate passages by ref or text by {anchor: anchor/1}. For spans include start, exclusive end (Unicode "
                    "code points) and SHA-256 of exact UTF-8 text. Returns validity only.",
     "inputSchema": {"type": "object", "properties": {
-        "items": {"type": "array", "minItems": 1, "maxItems": LIMIT,
-                  "items": {"type": "object", "properties": FIELDS, "required": ["ref"],
-                            "dependentRequired": {
-                                "start": ["end", "sha256"],
-                                "end": ["start", "sha256"],
-                                "sha256": ["start", "end"]},
-                            "additionalProperties": False}}},
+        "items": dict(_ITEMS, items={"oneOf": [_ITEMS["items"], ANCHOR_ITEM]})},
         "required": ["items"], "additionalProperties": False},
     "annotations": {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False},
 }
@@ -42,6 +45,16 @@ def _valid(item):
     return (item.keys() == FIELDS.keys() and type(item["start"]) is int and type(item["end"]) is int
             and 0 <= item["start"] < item["end"] and isinstance(item["sha256"], str)
             and re.fullmatch("[0-9a-f]{64}", item["sha256"]))
+
+
+def valid_citation(item):
+    if isinstance(item, dict) and item.keys() == {"anchor"}:
+        try:
+            ranges.source_pin(item)
+            return True
+        except SourceError:
+            return False
+    return _valid(item)
 
 
 def item_status(result, item):
@@ -70,29 +83,34 @@ def _batch(home, token, args, *, minimum=1, valid=_valid, session=None):
             raise SourceError("denied")
         # Authorize the entire set before resolving any element.
         for item in items:
-            ref = Reference.parse(item["ref"])
+            ref = ranges.source_pin(item)
             if ref.domain != domain:
                 raise SourceError("denied")
             access.check_document(allowed, ref.doc_id)
         with access.read_view(db, grant) as (view, _):
-            yield view, domain, retrieval.snapshot(view, domain), items
+            yield view, grant, retrieval.snapshot(view, domain), items
 
 
-def check(home, token, args):
-    with _batch(home, token, args) as (db, domain, snapshot, items):
-        issues = []
+def check(home, token, args, *, session=None):
+    with _batch(home, token, args, valid=valid_citation, session=session) as (db, grant, snapshot, items):
+        issues, passages = [], {}
+        anchors = ranges.anchor_states(db, items, grant_id=grant["id"])
         for position, item in enumerate(items):
-            result = retrieval._resolve(db, item["ref"], domain, snapshot)
-            status = item_status(result, item)
+            if position in anchors:
+                status = anchors[position]
+            else:
+                ref = item["ref"]
+                if ref not in passages:
+                    passages[ref] = retrieval._resolve(db, ref, grant["domain"], snapshot)
+                status = item_status(passages[ref], item)
             if status != "ok":
                 issues.append(dict(index=position, status=status))
         manifest = json.dumps(items, sort_keys=True, separators=(",", ":")).encode()
-        return dict(schema="audit/1", snapshot_id=snapshot, manifest_sha256=hashlib.sha256(manifest).hexdigest(),
+        return dict(schema="audit/2" if anchors else "audit/1", snapshot_id=snapshot, manifest_sha256=hashlib.sha256(manifest).hexdigest(),
                     status="needs_review" if issues else "current", total=len(items), issues=issues)
 
 
 RESOLVE = "resolve_evidence"
-_ITEMS = SCHEMA["inputSchema"]["properties"]["items"]
 _QUOTE = {"type": "object", "required": ["ref", "quote"], "additionalProperties": False,
           "properties": {"ref": FIELDS["ref"], "start": FIELDS["start"],
                          "quote": {"type": "string", "minLength": 1, "maxLength": 4096}}}
@@ -142,7 +160,8 @@ def resolve(home, token, args, *, session=None):
         raise SourceError("invalid_arguments")
     with _batch(home, token, {"items": args.get("items")}, minimum=0 if pin else 1,
                 valid=_readable, session=session) as batch:
-        db, domain, snapshot, items = batch
+        db, grant, snapshot, items = batch
+        domain = grant["domain"]
         if pin and pin != snapshot:
             raise SourceError("snapshot_changed")
         source = _Snapshot(db)
