@@ -20,10 +20,10 @@
 
 [从入库到换版复核](docs/quickstart.zh-CN.md) · [Agent 权限与工具](docs/capabilities.zh-CN.md) · [RFC 五轮复测](docs/benchmarks/rfc-refresh.zh-CN.md) · [中文论文与 HNSW](docs/benchmarks/csl.zh-CN.md)
 
-从 [GitHub Releases](https://github.com/RIVER233/WarpBeam/releases) 下载 **0.3.1** 核心 wheel，按同版 `SHA256SUMS` 核对摘要。在带 SQLite FTS5 的全新 Python 3.11–3.13 环境中运行。文本核心没有第三方运行时依赖，示例使用临时资料库。
+从 [GitHub Releases](https://github.com/RIVER233/WarpBeam/releases) 下载 **0.3.2** 核心 wheel，按同版 `SHA256SUMS` 核对摘要。在带 SQLite FTS5 的全新 Python 3.11–3.13 环境中运行。文本核心没有第三方运行时依赖，示例使用临时资料库。
 
 ```sh
-python -m pip install --no-index --no-deps ./warpbeam-0.3.1-py3-none-any.whl
+python -m pip install --no-index --no-deps ./warpbeam-0.3.2-py3-none-any.whl
 warpbeam --version
 warpbeam --pretty demo --report
 ```
@@ -38,6 +38,6 @@ warpbeam --pretty demo --report
 
 ## 适用范围
 
-在单台可信工作站使用。保护所有者终端和数据库。引文有效不保证结论成立，扫描页和表格可能需要[另行解析](docs/guides/document-quality.md)。快照恢复后须核对后续撤回和裁决。可选管理包 0.8.1 精确依赖核心 0.3.1。
+在单台可信工作站使用。保护所有者终端和数据库。引文有效不保证结论成立，扫描页和表格可能需要[另行解析](docs/guides/document-quality.md)。快照恢复后须核对后续撤回和裁决。可选管理包 0.8.2 精确依赖核心 0.3.2。
 
 [升级与回退](docs/guides/upgrade-0.3.md) · [支持](SUPPORT.md) · [安全](SECURITY.md) · [架构](docs/reference/architecture.md) · [参与开发](CONTRIBUTING.md)

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2]
+
+- Reuse verified lexical indexes, exact vector matrices and incident signals within a scoped reader. Reauthorize each request and check the visible generation before returning results.
+- Refresh changed documents after managed passage sync. New vector tables use ordinary SQLite row storage. Existing tables stay readable. The [Chinese paper benchmark](docs/benchmarks/csl.zh-CN.md) and [RFC replay](docs/benchmarks/rfc-refresh.zh-CN.md) describe the cold and warm paths.
+- Include benchmark JSON and offline runners in source distributions. Keep the installed-package comparison against the checkout.
+- Management 0.8.2 requires core 0.3.2 and verifies pinned 0.3.1 recovery sets. The [offline transition](docs/guides/upgrade-0.3.md) also checks rollback from 0.3.1.
+
 ## [0.3.1]
 
 - Start with `agent guide start` or use `agent capabilities PROFILE --workflow inventory`. The unfiltered commands still provide the full guide and workflow catalog. Both bundled skills load detailed procedures by task.

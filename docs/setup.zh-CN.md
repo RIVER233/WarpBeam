@@ -4,16 +4,16 @@
 
 [返回首页](../README.zh-CN.md) · [English](setup.md)
 
-## 安装 0.3.1
+## 安装 0.3.2
 
-准备带 SQLite FTS5 的全新 Python 3.11–3.13 环境。从 [GitHub Releases](https://github.com/RIVER233/WarpBeam/releases) 或可信离线包取得 **0.3.1** 核心 wheel 和同版 `SHA256SUMS`，先核对摘要。早期本地构建可能使用相同版本号。已有资料库先按[升级与回退](guides/upgrade-0.3.md)验证副本。
+准备带 SQLite FTS5 的全新 Python 3.11–3.13 环境。从 [GitHub Releases](https://github.com/RIVER233/WarpBeam/releases) 或可信离线包取得 **0.3.2** 核心 wheel 和同版 `SHA256SUMS`，先核对摘要。早期本地构建可能使用相同版本号。已有资料库先按[升级与回退](guides/upgrade-0.3.md)验证副本。
 
 ```sh
-python -m pip install --no-index --no-deps ./warpbeam-0.3.1-py3-none-any.whl
+python -m pip install --no-index --no-deps ./warpbeam-0.3.2-py3-none-any.whl
 warpbeam --version
 ```
 
-版本不符时停止。需要 PDF 文字层时，将 `ci-pdf.lock` 指定的依赖放在同一目录，再运行 `python -m pip install --no-index --find-links . "warpbeam[pdf]==0.3.1"`。固定授权的文本读者无需安装桌面依赖或管理包。
+版本不符时停止。需要 PDF 文字层时，将 `ci-pdf.lock` 指定的依赖放在同一目录，再运行 `python -m pip install --no-index --find-links . "warpbeam[pdf]==0.3.2"`。固定授权的文本读者无需安装桌面依赖或管理包。
 
 ## Agent 部署
 
@@ -82,7 +82,7 @@ warpbeam --home "$HOME/warpbeam-data" agent setup codex --role reader --codex-co
 
 ## 可选的宿主配对与登录服务
 
-Windows 在 0.3.1 源码目录执行 `python -m pip install ".[desktop]"`，运行 `warpbeam --home LIB gui`。动态配对提供搜索、读段和引用核对。按页回读和批量检索需启用相应工具的固定授权。Agent 以当前连接的 `tools/list` 为准。见[桌面配置](guides/desktop.md)。
+Windows 在 0.3.2 源码目录执行 `python -m pip install ".[desktop]"`，运行 `warpbeam --home LIB gui`。动态配对提供搜索、读段和引用核对。按页回读和批量检索需启用相应工具的固定授权。Agent 以当前连接的 `tools/list` 为准。见[桌面配置](guides/desktop.md)。
 
 1. 点击「连接宿主」，核对实际启动 MCP 的程序，选择项目标识、知识域和文档。使用 Node 的 DSH 必须同时选择 node 和入口脚本。转授默认关闭。确需转授时再核对接收程序与脚本。
 2. 确认后选择「注册到 Codex」或「复制配置」。重载宿主。首次配对时核对「登录时启动」。确认后代理独立运行，关闭窗口不影响访问。已有配对可在面板点「开启登录自启」。未勾选时只启动本次后台服务。

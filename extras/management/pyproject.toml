@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "warpbeam-management"
-version = "0.8.1"
+version = "0.8.2"
 description = "Local instance bindings and downstream evidence review for WarpBeam"
 requires-python = ">=3.11"
-dependencies = ["warpbeam==0.3.1"]
+dependencies = ["warpbeam==0.3.2"]
 license = "Apache-2.0"
 
 [project.optional-dependencies]

@@ -20,10 +20,10 @@ An engineer measures **4 ms** of latency. The limit is **5 ms**, so the report s
 
 [Import, cite and recheck a revision](docs/quickstart.md) · [Compare agent profiles](docs/capabilities.md) · [RFC replay](docs/benchmarks/rfc-refresh.zh-CN.md) · [Chinese papers and HNSW](docs/benchmarks/csl.zh-CN.md)
 
-Download the **0.3.1** text wheel from [GitHub Releases](https://github.com/RIVER233/WarpBeam/releases) and verify it against the matching `SHA256SUMS`. Use a fresh Python 3.11–3.13 environment with SQLite FTS5. The text core has no third-party runtime dependencies. The demo uses a temporary library.
+Download the **0.3.2** text wheel from [GitHub Releases](https://github.com/RIVER233/WarpBeam/releases) and verify it against the matching `SHA256SUMS`. Use a fresh Python 3.11–3.13 environment with SQLite FTS5. The text core has no third-party runtime dependencies. The demo uses a temporary library.
 
 ```sh
-python -m pip install --no-index --no-deps ./warpbeam-0.3.1-py3-none-any.whl
+python -m pip install --no-index --no-deps ./warpbeam-0.3.2-py3-none-any.whl
 warpbeam --version
 warpbeam --pretty demo --report
 ```
@@ -38,7 +38,7 @@ Inspect `tools/list`, find passages with `search` and verify them with `resolve`
 
 ## Scope
 
-Use one trusted workstation. Protect the owner shell and database. A current citation cannot prove a claim. Scans and tables may need [additional parsing](docs/guides/document-quality.md). Reconcile later withdrawals and decisions after restoring a snapshot. Optional management 0.8.1 requires core 0.3.1.
+Use one trusted workstation. Protect the owner shell and database. A current citation cannot prove a claim. Scans and tables may need [additional parsing](docs/guides/document-quality.md). Reconcile later withdrawals and decisions after restoring a snapshot. Optional management 0.8.2 requires core 0.3.2.
 
 [Upgrade](docs/guides/upgrade-0.3.md) · [Support](SUPPORT.md) · [Security](SECURITY.md) · [Architecture](docs/reference/architecture.md) · [Contributing](CONTRIBUTING.md)
 

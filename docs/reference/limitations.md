@@ -4,7 +4,7 @@
 
 See [current MCP scope](../../SUPPORT.md) and [library management](../guides/library.md). Scope labels are heuristic. A path can suggest a question, never establish causal or scientific truth.
 
-## 0.3.1 · 适用范围
+## 0.3.2 · 适用范围
 
 The released text core targets one trusted workstation. The v0.3.0 inventory returns at most 50 documents per query without a continuation. Version 0.3.1 adds [pinned pagination](../capabilities.md#inventory-a-library). A report check covers up to 64 references and 64 claims per request. Separate batches can see different revisions. Reconcile withdrawals and review decisions after restoring a backup.
 

@@ -1,25 +1,11 @@
-include scripts/check.sh
+recursive-include scripts *.py *.sh *.json
+include ci.lock ci-pdf.lock server.json
+include docs/benchmarks/*.json
 include README.zh-CN.md CONTRIBUTING.md SECURITY.md SUPPORT.md CHANGELOG.md THIRD_PARTY_NOTICES.md
 recursive-include tests *.py *.json
-recursive-include examples *.json *.txt
+recursive-include examples *.py *.json *.txt
 recursive-include docs *.md *.html
 include docs/images/*.svg
 recursive-include examples/objects *
-include scripts/verify_desktop.py scripts/verify_dist.py scripts/verify_upgrade.py scripts/verify_mcp.py scripts/release.py
 include .gitattributes
-include scripts/check.py ci.lock ci-pdf.lock
-include server.json scripts/verify_transition.py
-
-include examples/editions.py examples/public_editions.py examples/sdk_quickstart.py examples/local_rerank.py examples/impact.py examples/check_report.py
-include scripts/systems.py scripts/reproduce.py examples/evidence.py
-include docs/benchmarks/mcp1.json docs/benchmarks/evidence.json
-include docs/benchmarks/rc12.json docs/benchmarks/rc13.json
-include examples/bge_local.py
 recursive-include skills *.md
-include examples/agent_memory.py examples/external_hits.py examples/local_evidence.py examples/portable_asset.py
-include examples/derived_evidence.py examples/history.py
-include scripts/rfc_retrieval.py scripts/rfc_tasks.json
-include docs/benchmarks/rfc-0.3.0.json
-include scripts/bench_acl_isolation.py scripts/bench_living_corpus.py scripts/bench_mcp_and_recall.py
-include docs/benchmarks/ace-mcp.json docs/benchmarks/rfc-retrieval.json docs/benchmarks/rfc-optimized.json docs/benchmarks/rc2-storage.json
-include docs/benchmarks/acl-isolation.json docs/benchmarks/living-corpus.json docs/benchmarks/mcp-wal-recall.json
