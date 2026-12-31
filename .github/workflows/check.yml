@@ -12,10 +12,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
+      - name: Verify release privacy controls
+        if: matrix.python == '3.12' && !matrix.pdf
+        run: python -IB .github/test_release.py
+      - run: python -IB scripts/release.py
       - run: |
           python -m venv .venv
           . .venv/bin/activate
@@ -44,6 +49,7 @@ jobs:
                 ./.venv/bin/python -B examples/evidence.py --check
                 if [ ${{ matrix.python }} = 3.12 ]; then
                   ./.venv/bin/python -B scripts/reproduce.py > /dev/null
+                  ./.venv/bin/python -IB extras/management/verify_install.py
                 fi
                 PYTHONPATH=src ./.venv/bin/python -B examples/sdk_quickstart.py
                 ./.venv/bin/python scripts/verify_dist.py
@@ -57,10 +63,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
+      - run: python -IB scripts/release.py
       - run: python -m pip install --require-hashes -r ci.lock
       - run: python -m pip install --no-build-isolation --no-index ".[desktop]"
       - run: python -IB .github/test_check_runner.py

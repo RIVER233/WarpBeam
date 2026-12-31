@@ -12,9 +12,12 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import release as privacy
 
 
 def verify(tmp, out=None):
+    inputs = privacy.source()
     env = dict(os.environ, PIP_NO_INDEX="1", PIP_DISABLE_PIP_VERSION_CHECK="1",
                PIP_CONFIG_FILE=os.devnull, PYTHONDONTWRITEBYTECODE="1")
     for name in ("PYTHONPATH", "PYTHONHOME", "WARPBEAM_TOKEN"):
@@ -30,13 +33,14 @@ def verify(tmp, out=None):
         for source in (project / "pyproject.toml", ROOT / "LICENSE", project / "README.md"):
             shutil.copyfile(source, tree / source.name)
         src = project / package
-        for file in src.rglob("*"):
-            if file.is_file() and file.suffix in (".py", ".json", ".typed"):
+        for file in inputs:
+            if file.is_relative_to(src) and file.suffix in (".py", ".json", ".typed"):
                 dest = tree / file.relative_to(project)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(file, dest)
         run([sys.executable, "-IBc", "import setuptools.build_meta as b; b.build_wheel('dist')"], tree)
         wheel, = (tree / "dist").glob("*.whl")
+        privacy.archive(wheel.name, wheel.read_bytes())
         with zipfile.ZipFile(wheel) as z:
             if not all(name.startswith(Path(package).name + "/") or ".dist-info/" in name
                        for name in z.namelist()):

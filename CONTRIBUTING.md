@@ -38,6 +38,19 @@ If you touch PDF extraction, also run with the pinned optional dependency (`pypd
 python scripts/verify_dist.py --pdf-wheel /path/to/pypdf-7.0.1-py3-none-any.whl
 ```
 
+## Release privacy
+
+Before pushing a release branch or tag, run `python -IB scripts/release.py` from a full
+checkout. Both offline builders and CI run this check. It covers source files, the
+index and reachable Git history, including tags. Use your public login and GitHub
+noreply address. Fix any finding in history before pushing. CI runs after the push.
+
+Check the final directory with `python -IB scripts/release.py --assets DIR`.
+After CI passes, publish through the same command with `--publish NOTES.md`.
+It requires a clean checkout and a matching remote tag pinning the SHA-256 of
+`SHA256SUMS`. It rechecks the notes, both manifests, embedded packages and
+archive metadata before passing the verified bytes to GitHub CLI.
+
 ## Pull request checklist
 
 1. Include focused unit or integration tests covering both the happy path and failure/counterexample cases.

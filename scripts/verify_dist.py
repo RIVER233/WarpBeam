@@ -16,6 +16,8 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import release as privacy
 
 
 def check(condition, message):
@@ -39,14 +41,10 @@ def anonymize_sdist(archive):
 
 
 def audit(name, data):
-    for marker in (b"/home/", b"/mnt/", b"zotero" + b"_mcp", b"pymu" + b"pdf",
+    for marker in (b"/" + b"home/", b"/" + b"mnt/", b"zotero" + b"_mcp", b"pymu" + b"pdf",
                    b"import " + b"fitz", b"import " + b"redis",
                    b"evidence" + b"_fabric", b"evidence" + b"-fabric"):
-        # Keep the scanner's own literal path tests out of the match set.
-        if name.endswith("scripts/verify_dist.py"):
-            continue
-        check(marker not in data.lower(), f"review excluded content in {name}")
-    check(not name.endswith((".env", ".sqlite", ".pyc")), f"unexpected file {name}")
+        check(marker not in data.lower(), "review excluded package content")
 
 
 def verify_server(cli, env, tmp, ref):
@@ -78,11 +76,11 @@ def verify_server(cli, env, tmp, ref):
 
 def verify(tmp, output, pdf_wheel):
     tree = tmp / "source"
-    shutil.copytree(ROOT, tree, symlinks=True, ignore=shutil.ignore_patterns(
-        ".git", ".venv", ".warpbeam", "*.egg-info", "__pycache__", "dist", "build", ".env",
-        ".env.*", "services.json", "profiles", "*.sqlite*", "*.pem", "*.key", "*.pdf",
-        "*.backups", "*.inbox", "wb-data", "*.bundle"))
-    check(not any(p.is_symlink() for p in tree.rglob("*")), "unexpected source symlink")
+    for path in privacy.source():
+        dest = tree / path.relative_to(ROOT)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, dest)
+    (tree / "scripts/check.sh").chmod(0o755)
     env = {"HOME": str(tmp), "PATH": os.defpath, "PIP_NO_INDEX": "1",
            "PIP_DISABLE_PIP_VERSION_CHECK": "1", "PIP_CONFIG_FILE": os.devnull}
 
@@ -94,13 +92,9 @@ def verify(tmp, output, pdf_wheel):
     run([sys.executable, "-IBc", "import setuptools.build_meta as b; b.build_sdist('dist')"], tree)
     archive, = (tree / "dist").glob("*.tar.gz")
     anonymize_sdist(archive)
+    for name, data in privacy.archive(archive.name, archive.read_bytes()).items():
+        audit(name, data)
     with tarfile.open(archive) as tar:
-        for item in tar:
-            check(item.isfile() or item.isdir(), "expected ordinary files and directories")
-            check(not (item.uid or item.gid or item.uname or item.gname), "unexpected archive owner")
-            check(Path(item.name).name.lower() not in {"agent.md", "agents.md"}, "local instructions")
-            if item.isfile():
-                audit(item.name, tar.extractfile(item).read())
         tar.extractall(tmp / "unpacked", filter="data")
     source, = (tmp / "unpacked").iterdir()
     # Missing test modules must fail the audit even when discovery still
@@ -118,6 +112,7 @@ def verify(tmp, output, pdf_wheel):
           "MCP metadata differs from core version")
     run([sys.executable, "-IBc", "import setuptools.build_meta as b; b.build_wheel('dist')"], source)
     wheel, = (source / "dist").glob("*.whl")
+    privacy.archive(wheel.name, wheel.read_bytes())
     with zipfile.ZipFile(wheel) as z:
         for name in z.namelist():
             audit(name, z.read(name))
@@ -239,9 +234,11 @@ def verify(tmp, output, pdf_wheel):
     hits = json.loads(run([cli, "--home", "demo", "search", "moisture uptake", "--mode", "h0"]))
     check(hits["results"][0]["doc_id"] == "FX-7", "installed hybrid search")
     verify_server(cli, env, tmp, demo["ref"])
+    if output:
+        output.mkdir(parents=True, exist_ok=True)
+        check(not any(output.iterdir()), "expected empty output directory")
     for artifact in (archive, wheel):
         if output:
-            output.mkdir(parents=True, exist_ok=True)
             with (output / artifact.name).open("xb") as dest:
                 dest.write(artifact.read_bytes())
         print(artifact.name, hashlib.sha256(artifact.read_bytes()).hexdigest())

@@ -5,7 +5,7 @@ recursive-include examples *.json *.txt
 recursive-include docs *.md *.html
 include docs/images/*.svg
 recursive-include examples/objects *
-include scripts/verify_desktop.py scripts/verify_dist.py scripts/verify_upgrade.py scripts/verify_mcp.py
+include scripts/verify_desktop.py scripts/verify_dist.py scripts/verify_upgrade.py scripts/verify_mcp.py scripts/release.py
 include .gitattributes
 include scripts/check.py ci.lock ci-pdf.lock
 include server.json scripts/verify_transition.py
