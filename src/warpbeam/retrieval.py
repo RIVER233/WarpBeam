@@ -4,7 +4,7 @@ import json
 import re
 from itertools import groupby
 
-from . import hybrid
+from . import hybrid, text_projection
 from .contracts import identity, SourceError
 from .contracts.evidence import Reference, resolution
 from .ingestion import MAX_CHUNKS, chunk_digest, terms
@@ -135,6 +135,15 @@ def _complete(db, key, revision, digest, bounds):
 
 
 def clear_index(db, key):
+    """Replace a source or its approved representation, including derived media."""
+    text_projection.clear(db, key)
+    for table in ("parsed_documents", "parsed_media", "parse_history"):
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name=?", (table,)).fetchone():
+            db.execute(f"DELETE FROM {table} WHERE domain=? AND doc_id=?", key)
+    _clear_windows(db, key)
+
+
+def _clear_windows(db, key):
     if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='document_vectors_v1'").fetchone():
         db.execute("DELETE FROM document_vectors_v1 WHERE domain=? AND doc_id=?", key)
     if not initialized(db):
@@ -163,7 +172,7 @@ def clear_index(db, key):
         db.execute("DELETE FROM passages WHERE domain=? AND doc_id=?", key)
     if _ranges(db):
         db.execute("DELETE FROM passage_ranges WHERE domain=? AND doc_id=?", key)
-    for extra_tbl in ("passage_assets", "parsed_documents", "parsed_media", "parsed_media_links", "parse_history"):
+    for extra_tbl in ("passage_assets", "parsed_media_links"):
         if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (extra_tbl,)).fetchone():
             db.execute(f"DELETE FROM {extra_tbl} WHERE domain=? AND doc_id=?", key)
     deleted = db.execute("DELETE FROM indexed WHERE domain=? AND doc_id=?", key).rowcount
@@ -177,6 +186,30 @@ def projection_digest(passages):
 
 
 def write_index(db, event, passages):
+    digest = _write_windows(db, event, passages)
+    text_projection.save(db, (event.source_id, event.doc_id, event.revision), event.sha256,
+                         passages, digest)
+
+
+def rebuild_windows(db, event):
+    """Refresh only the compatibility FTS projection under the caller's writer lock."""
+    key = event.source_id, event.doc_id, event.revision
+    head = db.execute("SELECT event FROM heads WHERE source_id=? AND doc_id=?", key[:2]).fetchone()
+    if not db.in_transaction or not head or head[0] != event.canonical():
+        raise SourceError("conflict")
+    passages = text_projection.load(db, key, assets=read_assets(db, *key))
+    if passages is None:
+        raise SourceError("unresolved")
+    # Refuse incomplete row sets: deleting only surviving rowids could leave
+    # an orphan in the domain FTS table and bias the ranking statistics.
+    if not _complete(db, key[:2], event.revision, projection_digest(passages),
+                     _range(db, key[:2], event.revision)):
+        raise SourceError("index_mismatch")
+    _clear_windows(db, key[:2])
+    _write_windows(db, event, passages)
+
+
+def _write_windows(db, event, passages):
     db.execute("""CREATE VIRTUAL TABLE IF NOT EXISTS passages USING fts5(
         tokens, domain UNINDEXED, doc_id UNINDEXED, revision UNINDEXED,
         ordinal UNINDEXED, chunk_id UNINDEXED, page UNINDEXED, body UNINDEXED)""")
@@ -241,6 +274,7 @@ def write_index(db, event, passages):
     db.execute("INSERT INTO indexed VALUES(?,?,?,?)", (*key, digest))
     db.execute("UPDATE domain_meta SET generation=generation+1, doc_count=doc_count+1 WHERE domain=?",
                (event.source_id,))
+    return digest
 
 
 def passage_counts(db, domain):

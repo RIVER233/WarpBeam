@@ -35,6 +35,16 @@ class LocalFiles(unittest.TestCase):
     def bind(self, relative="original.md", version=1, doc="A", domain="lab"):
         return inplace.bind(self.wb.home, domain, doc, version, self.root, relative)
 
+    def test_text_projection_is_ephemeral(self):
+        from warpbeam import text_projection
+        from warpbeam.store import SourceStore
+        with SourceStore(self.wb.home, readonly=True).connect() as db:
+            with inplace.view(db, dict(domain="lab", documents=["A"])) as (memory, gaps):
+                self.assertFalse(gaps)
+                parts = text_projection.load(memory, ("lab","A",1))
+                self.assertEqual("".join(row[3] for row in parts.blocks), self.body)
+            self.assertFalse(text_projection.exists(db))
+
     def test_snapshot_requires_explicit_identical_rebind(self):
         from warpbeam import lifecycle, vault
         self.assertTrue(lifecycle.health(self.wb.home)["ok"])

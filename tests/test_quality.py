@@ -229,6 +229,11 @@ class Workflow(unittest.TestCase):
 
     def test_preview_cancel_rollback_and_stale_reference(self):
         a = self.publish()
+        def representation():
+            with self.lib.store.connect() as db:
+                return db.execute("SELECT representation_id FROM representations").fetchone()[0]
+
+        initial = representation()
         self.assertIn("7319",self.call("original_page",**a,page=1)["text"])
         ref = self.lib.document(a["doc"])["passages"][0]["ref"]
         draft = self.imported(a)
@@ -242,11 +247,23 @@ class Workflow(unittest.TestCase):
         with self.assertRaisesRegex(SourceError,"unresolved"):
             self.call("get_resource",ref=ref)
         self.assertFalse(self.lib.store.search("7319")["results"])
+        self.assertNotEqual(initial, representation())
         self.call("rollback_parse",**a,id=draft["id"])
+        self.assertEqual(initial, representation())
         self.assertTrue(self.call("get_resource",ref=ref))
         self.assertTrue(self.lib.store.search("7319")["results"])
         with self.assertRaisesRegex(SourceError,"conflict"):
             self.call("rollback_parse",**a,id=draft["id"])
+
+    def test_approved_text_does_not_repeat_windows(self):
+        a = self.publish()
+        body = "a"*920 + "uniqueXX" + "b"*572
+        draft = self.imported(a, blocks=[dict(page=1, type="text", text=body)])
+        self.call("apply_parse", **a, ticket=draft["ticket"])
+        with self.lib.store.connect() as db:
+            markdown, = db.execute("SELECT markdown FROM parsed_documents").fetchone()
+            self.assertEqual(markdown, "<!-- page:1 -->\n" + body)
+            self.assertEqual(db.execute("SELECT count(*) FROM passages").fetchone(), (2,))
 
     def test_unlinked_page_images_are_candidates(self):
         a = self.publish()

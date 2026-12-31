@@ -45,6 +45,8 @@ def check(path, *, snapshot=False):
             if intake.sha(payload) != json.loads(raw)["sha256"]:
                 raise SourceError("digest_mismatch")
             count += 1
+        from . import text_projection
+        text_projection.verify(db)
         if "source_streams" in tables:
             from .source_history import verify_journal
             verify_journal(db)

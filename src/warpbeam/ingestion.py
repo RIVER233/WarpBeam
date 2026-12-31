@@ -2,9 +2,11 @@
 import hashlib
 import io
 import re
+import sys
 from dataclasses import dataclass
 
 from .contracts import SourceError
+from .text_projection import Extraction, Piece
 
 MAX_TEXT = 4_000_000
 MAX_CHUNKS = 10_000
@@ -123,20 +125,24 @@ def clean_pdf_text(raw: str) -> str:
     return "\n\n".join(out_paras)
 
 
-def _split_markdown_blocks(body: str) -> list[str]:
+def _split_markdown_blocks(source):
     """Split Markdown into coherent heading, table (header-preserving), code, and prose blocks."""
-    lines = body.split("\n")
-    blocks: list[str] = []
-    buf: list[str] = []
+    lines = source.text.split("\n")
+    offsets = [0]
+    for line in lines:
+        offsets.append(offsets[-1] + len(line) + 1)
+    blocks = []
+    begin = None
     in_fence = False
     i = 0
 
     def flush():
-        nonlocal buf
-        chunk = "\n".join(buf).strip()
-        if chunk:
-            blocks.append(chunk)
-        buf = []
+        nonlocal begin
+        if begin is not None:
+            chunk = source.cut(offsets[begin], offsets[i]-1, strip=True)
+            if chunk.text:
+                blocks.append(chunk)
+        begin = None
 
     while i < len(lines):
         line = lines[i]
@@ -145,60 +151,47 @@ def _split_markdown_blocks(body: str) -> list[str]:
             if not in_fence:
                 flush()
                 in_fence = True
-                buf.append(line)
+                begin = i
                 if stripped.startswith("$$") and len(stripped) > 2 and stripped.endswith("$$"):
                     in_fence = False
-                    flush()
             else:
-                buf.append(line)
                 in_fence = False
-                flush()
             i += 1
+            if not in_fence:
+                flush()
             continue
         if in_fence:
-            buf.append(line)
             i += 1
             continue
         # Detect Markdown pipe table and keep caption + header + separator attached if chunked
         if i + 1 < len(lines) and "|" in line and _MD_TABLE_SEP.match(lines[i + 1]):
             flush()
-            caption_prefix = ""
-            if blocks and re.match(r"(?i)^(?:Table|Tab\.?|表)\s*[0-9]+", blocks[-1]) and len(blocks[-1]) <= 180:
-                caption_prefix = blocks.pop() + "\n"
-            table_lines = [line, lines[i + 1]]
+            header = source.cut(offsets[i], offsets[i+2]-1)
+            if (blocks and len(blocks[-1].text) <= 180
+                    and re.match(r"(?i)^(?:Table|Tab\.?|表)\s*[0-9]+", blocks[-1].text)):
+                header = blocks.pop().join(header, "\n")
             i += 2
+            first = i
             while i < len(lines) and "|" in lines[i] and lines[i].strip():
-                table_lines.append(lines[i])
                 i += 1
-            header_prefix = caption_prefix + "\n".join(table_lines[:2])
-            rows = table_lines[2:]
-            full_table = caption_prefix + "\n".join(table_lines)
-            if len(full_table) <= 1000 or not rows:
-                blocks.append(full_table)
-            else:
-                cur = [header_prefix]
-                cur_len = len(header_prefix)
-                for r in rows:
-                    if cur_len + len(r) + 1 > 980 and len(cur) > 1:
-                        blocks.append("\n".join(cur))
-                        cur = [header_prefix, r]
-                        cur_len = len(header_prefix) + len(r) + 1
-                    else:
-                        cur.append(r)
-                        cur_len += len(r) + 1
-                if cur:
-                    blocks.append("\n".join(cur))
+            if len(header.text) + offsets[i] - offsets[first] > 1000:
+                for row in range(first, i):
+                    if row > first and len(header.text) + offsets[row+1] - offsets[first] > 980:
+                        blocks.append(header.join(source.cut(offsets[first]-1, offsets[row]-1)))
+                        first = row
+            blocks.append(header.join(source.cut(offsets[first]-1, offsets[i]-1)))
             continue
         if _MD_HEADING.match(stripped):
             flush()
-            blocks.append(line.strip())
+            blocks.append(source.cut(offsets[i], offsets[i+1]-1, strip=True))
             i += 1
             continue
         if not stripped:
             flush()
             i += 1
             continue
-        buf.append(line)
+        if begin is None:
+            begin = i
         i += 1
     flush()
     return blocks
@@ -267,14 +260,15 @@ def pages(media_type, payload, *, unmapped=None, geometry=None, gaps=None):
         raise SourceError("invalid_pdf") from None
 
 
-def _table_parts(text):
+def _table_parts(source):
     """Repeat the caption and explicit header. Leave complex row spans intact."""
+    text = source.text
     if len(text) <= 4000 or re.search(r"(?i)\browspan\s*=", text):
-        yield text
+        yield source
         return
     rows = list(re.finditer(r"(?is)<tr\b[^>]*>.*?</tr\s*>", text))
     if not rows or len(re.findall(r"(?i)<table\b", text)) != 1:
-        yield text
+        yield source
         return
     first = 0
     header_end = text.lower().find("</thead>")
@@ -283,30 +277,41 @@ def _table_parts(text):
         first += 1
     if first == len(rows) or any(text[a.end():b.start()].strip()
                                  for a,b in zip(rows[first:], rows[first+1:])):
-        yield text
+        yield source
         return
     prefix, suffix = text[:rows[first].start()], text[rows[-1].end():]
     # Do not amplify a very long header across thousands of pieces.
     if len(prefix)+len(suffix) >= 2000:
-        yield text
+        yield source
         return
-    body = ""
+    header = source.cut(0, rows[first].start())
+    footer = source.cut(rows[-1].end(), len(text))
+    body = Piece("", ())
     for row in rows[first:]:
-        if body and len(prefix)+len(body)+len(row[0])+len(suffix) > 4000:
-            yield prefix + body + suffix
-            body = ""
-        body += row[0]
-    yield prefix + body + suffix
+        if body.text and len(prefix)+len(body.text)+len(row[0])+len(suffix) > 4000:
+            yield header.join(body).join(footer)
+            body = Piece("", ())
+        body = body.join(source.cut(row.start(), row.end()))
+    yield header.join(body).join(footer)
 
 
-def _parts(text, kind="text"):
+def _paragraphs(source):
+    start = 0
+    for match in re.finditer(r"\n[ \t]*\n", source.text):
+        yield source.cut(start, match.start())
+        start = match.end()
+    yield source.cut(start, len(source.text))
+
+
+def _parts(source, kind="text"):
+    text = source.text
     if "<table" in text.lower():
-        yield from _table_parts(text)
+        yield from _table_parts(source)
     elif kind == "table" and any(_MD_TABLE_SEP.match(line) for line in text.splitlines()):
-        yield from _split_markdown_blocks(text)
+        yield from _split_markdown_blocks(source)
     elif kind in ("formula", "figure", "table") or "$$" in text or any(
             _MD_TABLE_SEP.match(line) for line in text.splitlines()):
-        yield text
+        yield source
     else:
         start = 0
         while start < len(text):
@@ -315,8 +320,8 @@ def _parts(text, kind="text"):
                 split = text.rfind(" ", start + 500, end)
                 if split > start:
                     end = split
-            chunk = text[start:end].strip()
-            if chunk:
+            chunk = source.cut(start, end, strip=True)
+            if chunk.text:
                 yield chunk
             if end >= len(text):
                 break
@@ -327,13 +332,15 @@ def _parts(text, kind="text"):
 
 
 def extract(media_type, payload, *, inspection=None, unmapped=None, gaps=None, runs=None):
-    passages = []
+    passages = Extraction(dict(format=media_type, parser="builtin/1"))
     size = 0
     finished = False
     geometry = {}
     remaining = 16_384
     chars_left = 500_000
     for page, raw in pages(media_type, payload, unmapped=unmapped, geometry=geometry, gaps=gaps):
+        if page == 1 and media_type == "application/pdf":
+            passages.recipe["pypdf"] = getattr(sys.modules.get("pypdf"), "__version__", None)
         size += len(raw)
         if size > MAX_TEXT:
             raise SourceError("text_too_large")
@@ -347,21 +354,23 @@ def extract(media_type, payload, *, inspection=None, unmapped=None, gaps=None, r
                 runs = None
             else:
                 runs[page] = geometry[page]
+        if passages.blocks:
+            passages.block(page, "separator", "\f")
         if inspection is not None:
             inspection.append((page, raw))
-            if finished or garbled(raw):
+            if finished or garbled(raw) or (gaps and page in gaps):
+                reason = "excluded" if finished else (gaps or {}).get(page, "garbled")
+                passages.block(page, reason, "")
                 continue
         if "\x00" in raw or "\ufffd" in raw:
             raise SourceError("invalid_glyph")
         normalized = clean_pdf_text(raw) if media_type == "application/pdf" else raw.replace("\r\n", "\n")
         body, *tail = REFERENCES.split(normalized, maxsplit=1)
-        paragraphs = (
-            _split_markdown_blocks(body)
-            if media_type == "text/markdown"
-            else re.split(r"\n[ \t]*\n", body)
-        )
+        block = passages.block(page, "body" if body else "blank", body)
+        paragraphs = _split_markdown_blocks(block) if media_type == "text/markdown" else _paragraphs(block)
         for paragraph in paragraphs:
-            for text in _parts(paragraph):
+            for piece in _parts(paragraph):
+                text = piece.text
                 if not TERM.search(text) and not text.startswith("$$"):
                     continue
                 if len(passages) >= MAX_CHUNKS:
@@ -373,14 +382,15 @@ def extract(media_type, payload, *, inspection=None, unmapped=None, gaps=None, r
                     w, h, page_runs = geometry[page]
                     bbox = _locate_runs_bbox(w, h, page_runs, text)
                     page_size = (round(w, 1), round(h, 1))
-                passages.append(Passage(page, text, digest, bbox=bbox, page_size=page_size))
+                passages.add(Passage(page, text, digest, bbox=bbox, page_size=page_size), piece)
         if tail:
+            passages.block(page, "excluded", "")
             if inspection is None:
                 break
             finished = True
     if not passages:
         if inspection and b"%%EOF" in payload and all(garbled(s) or not TERM.search(s) for _,s in inspection):
-            return []
+            return passages
         raise SourceError("no_searchable_text")
 
     # Fast-path skip for trivial plain text without headings/tables/figures/formulas
@@ -390,7 +400,7 @@ def extract(media_type, payload, *, inspection=None, unmapped=None, gaps=None, r
     )
     if needs_enrich:
         from . import parser_adapter
-        passages = parser_adapter.enrich_passages(media_type, payload, passages)
+        passages[:] = parser_adapter.enrich_passages(media_type, payload, passages)
     return passages
 
 
@@ -402,7 +412,7 @@ def extract_from_structured_blocks(
     """Build structured Passages from MinerU / Docling / Mistral structured blocks preserving bbox & images."""
     from . import parser_adapter
 
-    passages: list[Passage] = []
+    passages = Extraction(dict(format="structured", parser="blocks/1"))
     size = 0
     section = ""
     for b in blocks:
@@ -423,7 +433,11 @@ def extract_from_structured_blocks(
         if btype == "title":
             section = text.lstrip("# ").strip()[:120]
 
-        for piece in _parts(text, btype):
+        if passages.blocks:
+            passages.block(page, "separator", "\n\n" if page == passages.blocks[-1][1] else "\f")
+        block = passages.block(page, btype, text)
+        for window in _parts(block, btype):
+            piece = window.text
             if not TERM.search(piece) and not img_key and btype != "formula":
                 continue
             if len(passages) >= MAX_CHUNKS:
@@ -434,7 +448,7 @@ def extract_from_structured_blocks(
             label = alabel or info["asset_label"]
             hdrs = headers or info["headers"]
             digest = chunk_digest(page, len(passages), piece)
-            passages.append(Passage(
+            passages.add(Passage(
                 page=page,
                 text=piece,
                 chunk_id=digest,
@@ -444,18 +458,18 @@ def extract_from_structured_blocks(
                 headers=tuple(hdrs),
                 bbox=bbox,
                 image_key=img_key,
-            ))
+            ), window)
     if not passages:
         raise SourceError("no_searchable_text")
     # Fill missing bboxes via pypdf if any block lacked external bbox
     if raw_pdf and any(p.bbox is None for p in passages):
-        passages = parser_adapter.enrich_passages("application/pdf", raw_pdf, passages, runs=runs)
+        passages[:] = parser_adapter.enrich_passages("application/pdf", raw_pdf, passages, runs=runs)
     return passages
 
 
 def extract_from_markdown_pages(page_items: list[tuple[int, str]], raw_pdf: bytes | None = None) -> list[Passage]:
     """Build structured Passage list from externally parsed per-page Markdown (MinerU/Mistral/Docling/Gemini)."""
-    passages: list[Passage] = []
+    passages = Extraction(dict(format="markdown-pages", parser="pages/1"))
     size = 0
     for page, raw in page_items:
         text_norm = (raw or "").replace("\r\n", "\n")
@@ -463,21 +477,26 @@ def extract_from_markdown_pages(page_items: list[tuple[int, str]], raw_pdf: byte
         if size > MAX_TEXT:
             raise SourceError("text_too_large")
         body, *tail = REFERENCES.split(text_norm, maxsplit=1)
-        for paragraph in _split_markdown_blocks(body):
-            for text in _parts(paragraph):
+        if passages.blocks:
+            passages.block(page, "separator", "\f")
+        block = passages.block(page, "body" if body else "blank", body)
+        for paragraph in _split_markdown_blocks(block):
+            for piece in _parts(paragraph):
+                text = piece.text
                 if not TERM.search(text) and not text.startswith("$$"):
                     continue
                 if len(passages) >= MAX_CHUNKS:
                     raise SourceError("too_many_chunks")
                 digest = chunk_digest(page, len(passages), text)
-                passages.append(Passage(page, text, digest))
+                passages.add(Passage(page, text, digest), piece)
         if tail:
+            passages.block(page, "excluded", "")
             break
     if not passages:
         raise SourceError("no_searchable_text")
     from . import parser_adapter
     if raw_pdf:
-        passages = parser_adapter.enrich_passages("application/pdf", raw_pdf, passages)
+        passages[:] = parser_adapter.enrich_passages("application/pdf", raw_pdf, passages)
     else:
-        passages = parser_adapter.enrich_passages("text/markdown", b"", passages)
+        passages[:] = parser_adapter.enrich_passages("text/markdown", b"", passages)
     return passages

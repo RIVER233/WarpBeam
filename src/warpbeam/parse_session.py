@@ -4,7 +4,7 @@ import json
 import secrets
 
 from . import (candidates, document_quality as quality, ingestion, intake, parse_cache, parse_results,
-               parser_adapter, parse_usage, passage_index, retrieval, services_config as services)
+               parser_adapter, parse_usage, passage_index, retrieval, services_config as services, text_projection)
 from .contracts import Event, SourceError, identity
 
 
@@ -40,7 +40,9 @@ def snapshot(db, domain, key, rev):
     if "parsed_documents" in tables:
         provider, md = db.execute("SELECT provider,markdown FROM parsed_documents WHERE domain=? AND doc_id=? AND revision=?",
                                   (domain,key,rev)).fetchone() or ("","")
-    return dict(parts=parts, media=media, md=md, provider=provider, meta=meta(db,domain,key), indexed=True)
+    projection = text_projection.load(db, (domain, key, rev), [ingestion.Passage(**p) for p in parts])
+    return dict(parts=parts, media=media, md=md, provider=provider, meta=meta(db,domain,key), indexed=True,
+                representation=projection.snapshot() if projection is not None else None)
 
 
 def _parse(parsed, payload, count, *, runs=None):
@@ -210,6 +212,10 @@ class ParseSession:
         info["cache_hit"] = cached is not None
         if mode in ("ocr", "import"):
             info["result_sha256"] = intake.sha(parse_cache.encode(parsed))
+        parts.recipe.update({k: info[k] for k in ("provider", "version", "config_sha256", "result_sha256")})
+        parts.recipe["pages"] = count
+        covered = {p.page for p in parts}
+        parts.recipe["missing_pages"] = [pg for pg in range(1, count+1) if pg not in covered]
         self.draft = (event,raw,job,info,parts,parsed.get("media") or {})
         return dict(ticket=job, changes=changes, before=len(before), after=len(after), **info)
 
@@ -235,6 +241,8 @@ class ParseSession:
                                     (domain,key)).fetchone()
                 prior = json.loads(record[0])
                 parts = [ingestion.Passage(**item) for item in prior["parts"]]
+                if prior.get("representation") is not None:
+                    parts = text_projection.Extraction.restore(parts, prior["representation"])
                 media = {k:(mime,base64.b64decode(v)) for k,(mime,v) in prior["media"].items()}
                 provider, markdown, info = prior["provider"], prior["md"], prior["meta"]
                 if info:
@@ -252,7 +260,9 @@ class ParseSession:
                                 pages=len({part.page for part in parts}), unchanged=True,
                                 assets=sum(part.asset_type!="text" for part in parts))
                 provider = info["provider"]
-                markdown = "\n\n".join(f"<!-- page:{part.page} -->\n{part.text}" for part in parts)
+                markdown = "\n\n".join(f"<!-- page:{page} -->\n{text}"
+                                        for _, page, kind, text in parts.blocks
+                                        if text and kind != "separator")
             db.execute("DELETE FROM parser_requests WHERE domain=? AND doc_id=?", (domain,key))
             previous = snapshot(db,domain,key,rev) if info else None
             passage_index.invalidate(db,domain,key,parts)

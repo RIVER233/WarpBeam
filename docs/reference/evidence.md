@@ -13,8 +13,18 @@ new revisions. Identical bytes at a later revision still invalidate old refs.
 UTF-8 text accepts a leading BOM. PDF uses the optional pinned pypdf reader.
 Blank pages retain their original positions. A standalone References or
 参考文献 heading ends the body. The rule is deliberately simple and may omit
-appendices. Paragraphs are split into page-local passages of at most 1,000
-characters without overlap. Queries spanning boundaries may miss. Invalid UTF-8,
+appendices. Long prose uses page-local windows of up to 1,000 Unicode code
+points with up to 128 code points of overlap. Tables may repeat headers.
+A boundary can still split a match. Keep each passage's own reference and
+local offsets. Concatenating snippets cannot reconstruct a document reliably.
+
+New indexed extractions record normalized source blocks and their window
+ranges internally. A projection rebuild can replay the same windows without
+changing the approved text. Existing libraries remain readable without a
+backfill. The public `read/1` offset still counts passages and `wb1` still
+identifies a single passage.
+
+Invalid UTF-8,
 NUL, replacement characters, no searchable tokens, failed PDF parsing, more
 than 4 million extracted characters or more than 10,000 chunks reject ingest.
 A missing PDF reader returns pdf_unavailable (exit 3). Inputs must be trusted.
