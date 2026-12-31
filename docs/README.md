@@ -18,16 +18,16 @@ Choose a task · 按任务查找
 | Connect a host · 接入宿主 | [Codex, Antigravity and DSH](guides/desktop.md) · [Permissions](reference/access.md) |
 | Import and parse · 导入与解析 | [Library and Paper Schema](guides/library.md#paper-tools-and-permissions) · [解析服务与额度](guides/document-quality.md) |
 | Keep files in place · 原位接入 | [Local files and portable records](guides/agent-records.md) · [派生来源链示例](../examples/derived_evidence.py) |
-| Find evidence · 检索证据 | [BM25, vectors and fusion](guides/projection.md) · [批量检索与增量索引](guides/projection.zh-CN.md) |
+| Find evidence · 检索证据 | [BM25, vectors and fusion](guides/projection.md) · [批量检索与增量索引](guides/projection.zh-CN.md) · [Continuous text & anchors · 连续正文与锚点](reference/sdk.md#continuous-text-and-exact-quotes) |
 | Explore and review · 探索与审阅 | [对话图谱](guides/canvas.zh-CN.md) · [Agent 辅助发现](guides/assisted-discovery.zh-CN.md) · [Quoted findings](guides/library.md#submit-once-and-review-independently) |
 | Exchange knowledge · 交换知识 | [Notebook revisions](guides/agent-memory.md) · [Portable records](../examples/portable_asset.py) · [External indexes](../examples/external_hits.py) |
 | Compare retrieval · 检索实测 | [RFC tasks, latency and limitations · RFC 任务、延迟和限制](benchmarks/retrieval.md) |
-| Recheck work · 复核成果 | [Report dependencies](guides/reports.md) · [Edition changes](guides/editions.md) · [文献与标准换版](guides/editions.zh-CN.md) |
+| Recheck work · 复核成果 | [Report dependencies & anchors](guides/reports.md) · [Edition changes](guides/editions.md) · [文献与标准换版](guides/editions.zh-CN.md) |
 | Inspect history · 历史复核 | [Delivery pins and source recovery · 交付依据与来源回放](guides/history.md) · [Synthetic example](../examples/history.py) |
 
 ## Reference
 
-[Upgrade and rollback · 升级与回退](guides/upgrade-0.3.md) · 管理包 0.8.2 配套核心 0.3.2。See `extras/management/README.md` in the Git checkout for recovery, advisor, analysis, lineage and maintenance.
+[Upgrade and rollback · 升级与回退](guides/upgrade-0.3.md) · 管理包 0.9.0 配套核心 0.4.0。See `extras/management/README.md` in the Git checkout for recovery, advisor, analysis, lineage and maintenance.
 
 - **Integrate · 集成** — [Python SDK](reference/sdk.md) · [中文 SDK](reference/sdk.zh-CN.md) · [CLI, HTTP and MCP](reference/interfaces.md) · [Access](reference/access.md)
 - **Contracts · 契约** — [Source events](reference/source.md) · [Evidence](reference/evidence.md) · [Storage](reference/storage.md) · [存储接口](reference/storage.zh-CN.md) · [Compatibility](reference/compatibility.md)

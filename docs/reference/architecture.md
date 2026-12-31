@@ -9,13 +9,13 @@
 ```mermaid
 flowchart LR
     F[Source files] --> P[Stage and review]
-    P --> D[(SQLite heads and FTS5)]
-    D --> S[Scoped evidence reads]
+    P --> D[(SQLite heads, text/1 and FTS5)]
+    D --> S[Scoped evidence and range reads]
     S --> A[Agent in your client]
     A -->|Propose quoted links| R[Review]
     R --> G[Reviewed links]
     G --> S
-    A -->|Claim dependencies| C[Report audit]
+    A -->|Claim graph and anchors| C[Report and asset audit]
     D --> C
     C --> A
     F -->|Explicit local bindings| S
@@ -23,7 +23,7 @@ flowchart LR
     M -->|Read and recheck inputs| S
 ```
 
-The client owns the conversation, graph rendering and report. WarpBeam checks access, resolves revision-bound references and returns structured evidence. An [audit](../guides/reports.md) receives the direct dependencies to check. An [edition comparison](../guides/editions.md) uses a pinned report and an explicit replacement scope. Reviewed links require visible endpoints and visibility of every attached input. Matching a quote alone cannot validate an inference.
+The client owns the conversation, graph rendering and report. WarpBeam checks access, resolves revision-bound passage references (`wb1:`) and normalized text anchors (`anchor/1`), and returns structured evidence. An [audit](../guides/reports.md) expands direct and transitive claim dependencies (`depends_on` → `basis`) against the current reader scope. An [edition comparison](../guides/editions.md) uses a pinned report and an explicit replacement scope. Reviewed links require visible endpoints and visibility of every attached input. Matching a quote alone cannot validate an inference.
 
 The trusted source interface can publish directly. For user files, see [staging and review](../guides/library.md). For an executable example, [follow OAuth citations through a backup and restore](../../examples/evidence.py).
 
@@ -39,10 +39,12 @@ flowchart TB
     V --> R[Retrieval and verification]
     R --> L[SQLite FTS5]
     R --> H[Experimental hybrid ranking]
-    R --> P[Revision-bound pages]
+    R --> P[Revision-bound passages]
+    R --> T[Canonical text and anchor/1 ranges]
     L --> DB[(SQLite)]
     H --> DB
     P --> DB
+    T --> DB
     V --> W[Manager change policy]
     W --> DB
     S -.-> O[Optional diagnostics on stderr]
@@ -103,6 +105,15 @@ Withdrawal always requires approval. Follow a request through the
 [operator guide](access.md). The deployment must keep the owner shell
 and database outside the agent's control.
 
+
+## Canonical text and chunk-independent anchors
+
+New indexed extractions store two separated layers inside the same SQLite transaction:
+
+1. **Approved normalized text (`text/1`):** Ordered source blocks (`text_blocks`) and a deterministic `representation_id` (`representations`) derived from document key, source SHA-256, extraction recipe and block content.
+2. **Replaceable retrieval projections (`chunk/1`):** Passage windows (`passages`, FTS5 tables, optional vectors) linked back to normalized coordinates through verified `window_spans` and a `mapping_digest`.
+
+Opt-in range operations (`read_continuous`, `locate_evidence`, `resolve_anchor` via `ScopedReader` or `mcp --continuous`) operate on the normalized text layer using 0-based Unicode code-point offsets. A quote within one source block can span multiple retrieval windows and produce an `anchor/1` independent of chunk boundaries. `report/2` and `knowledge/3` pin those anchors and share transitive `depends_on` → `basis` dependency expansion, checking each referenced source at most once per transaction while reusing at most one verified document on a pooled reader connection. Rebuilding retrieval windows or changing search engines leaves `anchor/1` intact; a new revision or withdrawal fails closed with `stale`, and a re-extraction that alters normalized blocks fails closed with `representation_changed`. Legacy libraries without `representations` remain readable through `wb1:` passages and report `unmapped` on range calls.
 
 ## Shared evidence, independent decisions
 

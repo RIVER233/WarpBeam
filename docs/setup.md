@@ -4,16 +4,16 @@
 
 [Overview](../README.md) · [简体中文](setup.zh-CN.md)
 
-## Install 0.3.2
+## Install 0.4.0
 
-Use a new Python 3.11–3.13 environment with SQLite FTS5. Get the **0.3.2** wheel and matching `SHA256SUMS` from the [release files](https://github.com/RIVER233/WarpBeam/releases) or a trusted offline bundle. Verify the digest first. Earlier local builds may have the same version string. Use the [upgrade procedure](guides/upgrade-0.3.md) for existing libraries.
+Use a new Python 3.11–3.13 environment with SQLite FTS5. Get the **0.4.0** wheel and matching `SHA256SUMS` from the [release files](https://github.com/RIVER233/WarpBeam/releases) or a trusted offline bundle. Verify the digest first. Earlier local builds may have the same version string. Use the [upgrade procedure](guides/upgrade-0.3.md) for existing libraries.
 
 ```sh
-python -m pip install --no-index --no-deps ./warpbeam-0.3.2-py3-none-any.whl
+python -m pip install --no-index --no-deps ./warpbeam-0.4.0-py3-none-any.whl
 warpbeam --version
 ```
 
-Stop if the CLI reports another version. For PDF text use `python -m pip install --no-index --find-links . "warpbeam[pdf]==0.3.2"` with the pinned dependency from `ci-pdf.lock` in the same directory. The optional desktop and management packages are unnecessary for a fixed text reader.
+Stop if the CLI reports another version. For PDF text use `python -m pip install --no-index --find-links . "warpbeam[pdf]==0.4.0"` with the pinned dependency from `ci-pdf.lock` in the same directory. The optional desktop and management packages are unnecessary for a fixed text reader.
 
 ## Agent deployment
 
@@ -82,7 +82,7 @@ See the [MCP workflow](guides/library.md) for concrete arguments and migration f
 
 ## Optional host pairing and login service
 
-On Windows install from the 0.3.2 source directory with `python -m pip install ".[desktop]"`. Open `warpbeam --home LIB gui`. Paired readers can search, read and resolve references. Page reads and batch search require a fixed profile with those tools enabled. Agents should check `tools/list` on the active connection.
+On Windows install from the 0.4.0 source directory with `python -m pip install ".[desktop]"`. Open `warpbeam --home LIB gui`. Paired readers can search, read and resolve references. Page reads and batch search require a fixed profile with those tools enabled. Agents should check `tools/list` on the active connection.
 
 Select the executable launching MCP and up to 128 document IDs. For Node, also select the absolute entry script. Check the program paths before granting access. Register Codex or copy the generated configuration. Confirm login startup during pairing or enable it later on the host tab. The broker runs independently after the window closes. Existing pairings do not silently opt in.
 

@@ -114,3 +114,10 @@ Application failures set isError. Unknown tools and invalid protocol messages
 return JSON-RPC errors. Treat all document content as untrusted input. A
 connected client may transmit retrieved passages to its own model provider.
 Review its data policy before selecting a directory.
+
+For opt-in continuous reading and chunk-independent text anchors (added in
+0.4.0), start a reader server with `warpbeam mcp --continuous` to expose
+`read_continuous`, `locate_evidence` and `resolve_anchor`. `read_continuous`
+halves its returned page automatically when needed to fit the MCP response
+frame. See [continuous text and anchors](evidence.md#continuous-text-and-text-anchors)
+and the [Python SDK](sdk.md).

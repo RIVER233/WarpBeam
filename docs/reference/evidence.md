@@ -77,3 +77,31 @@ page_start and page_end. Start HTTP explicitly with `warpbeam serve`.
 A reference pins a single revision. Unrelated updates can change the snapshot
 without invalidating the reference. Hashes detect accidental inconsistencies,
 not a malicious database owner. Locators are neither secrets nor permissions.
+
+## Continuous text and text anchors
+
+Opt-in range operations (`read_continuous`, `locate_evidence`, `resolve_anchor`
+in `ScopedReader` or `mcp --continuous`) read and cite approved `text/1` blocks
+using 0-based half-open Unicode code-point ranges:
+
+- **`read_continuous` (`continuous/1`):** Reads up to 8,000 code points per page
+  (default 2,000), pinned by both `representation_id` and `snapshot_id`. Exposes
+  `blocks`, `gaps` (separators or empty blocks) and `incomplete`. Pass
+  `next_start` with both pins to continue; restart on `snapshot_changed`.
+- **`locate_evidence` (`location/1`):** Maps a passage-local or document-level
+  (`scope="document"` + `representation_id`) quote of up to 4,096 code points
+  within one source block to a chunk-independent `anchor/1`
+  (`domain`, `doc_id`, `revision`, `source_sha256`, `representation_id`,
+  `start`, `end`, `quote_sha256`), plus an optional legacy `citation` witness
+  (`null` if the quote spans multiple retrieval windows).
+- **`resolve_anchor` (`anchor-resolution/1`):** Re-verifies authorization,
+  current revision, `representation_id`, range and UTF-8 quote SHA-256.
+
+| Status | Meaning |
+| --- | --- |
+| `ok` | Current authorized document, matching representation and verified quote |
+| `stale` | Document withdrawn or replaced by a newer revision |
+| `representation_changed` | Same revision was reparsed into a different normalized representation |
+| `snapshot_changed` | Visible corpus changed between pinned `read_continuous` pages |
+| `unmapped` | Legacy document without `text/1` map, or range crosses block/separator |
+| `missing_quote` / `ambiguous_quote` | Literal not found or occurs multiple times without `start` |

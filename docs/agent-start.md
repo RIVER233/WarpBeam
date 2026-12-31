@@ -10,6 +10,7 @@ Use the authorized connection. Inspect `tools/list` in the target session. If a 
 | --- | --- |
 | Inventory | Pass `next_offset` as `offset` with the same query and `listing_id` until null. On `snapshot_changed`, restart. [Limits](capabilities.md#inventory-a-library) |
 | Check a draft | Inspect `audit_report` status and affected IDs. [Manifest](guides/reports.md) |
+| Pin exact quotes across windows | When `--continuous` tools appear in `tools/list`, use `read_continuous` → `locate_evidence` → `resolve_anchor` and save `{"anchor": ...}` (`anchor/1`). [SDK](reference/sdk.md#continuous-text-and-exact-quotes) |
 | Reuse a decision | [Notebook](guides/agent-memory.md) |
 | Draw a graph | [Canvas skill](../skills/warpbeam-canvas/SKILL.md) |
 | Import files | [Organize skill](../skills/warpbeam-organize/SKILL.md). Preview first. Confirm moves and each publication plan separately. |

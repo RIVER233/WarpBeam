@@ -107,6 +107,8 @@ The reply distinguishes citation validity from project applicability.
 - `review` lists the affected indexes for each claim, its complete
   dependencies and a suggested reading order. Read `first` before `verify`.
   An unchanged passage in a superseding edition still needs verification.
+  For reports pinned with `anchor/1` items (0.4.0+), an effective
+  replacement edition marks those items `review_anchor` for manual re-location.
 - An agent can use `expand_search` to look for exceptions or contradictory
   passages within its grant. The owner decides whether a change affects
   the statement. No model is called by WarpBeam.

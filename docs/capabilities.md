@@ -22,6 +22,7 @@ Replace LIB and PROFILE with the home and profile ID from setup or connect. The 
 | List documents and audit a report | New reader via `agent setup` or `agent connect` | The four above plus `list_documents`, `audit_report` |
 | Read PDF pages or investigate links | Add `--graph` to the reader profile | `read_page`, `get_resource`, `evidence_paths`, `investigate_evidence`, `audit_evidence` |
 | Seal and check portable evidence | Trusted reader launch with `mcp --discovery` | `pack_asset`, `audit_asset` |
+| Read continuous text and pin quotes (0.4.0) | Trusted reader launch with `mcp --continuous` | `read_continuous`, `locate_evidence`, `resolve_anchor` |
 | Search in batches | `mcp --retrieval` | `search_documents`, `search_passages` |
 | Share notes | `agent connect` with `--memory NAME`, optionally `--memory-write` | `search_memory`, `read_memory`, optionally `save_memory`, `withdraw_memory` |
 | Submit a finding | `setup --suggest` or `connect --graph --suggest` | `propose_finding` |

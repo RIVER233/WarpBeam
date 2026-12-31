@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0]
+
+- **Canonical normalized text & verified window origins (`text/1`):** New indexed extractions record normalized source blocks (`representations`, `text_blocks`) and verified window-to-document origin maps (`window_spans`) alongside compatible `chunk/1` passages. Projection rebuilds replay identical `wb1:` windows without altering approved text, legacy libraries stay readable without backfill, and `vault verify` validates the text-to-passage mapping end to end.
+- **Continuous reading & chunk-independent text anchors (`anchor/1`):** Added opt-in `read_continuous`, `locate_evidence`, and `resolve_anchor` via `ScopedReader`, `ScopedReader.tool_specs(include_ranges=True)`, and `warpbeam mcp --continuous`. Quotes up to 4,096 Unicode code points can span multiple retrieval windows within one source block and stay independent of chunk boundaries; graph relation previews now verify quote uniqueness against source locations rather than overlapping FTS windows.
+- **Anchor-pinned reports, notebooks & transitive claim dependencies (`report/2`, `knowledge/3`):** `audit_report`, `audit_evidence`, `pack_asset`, `audit_asset`, and notebooks accept `anchor/1` items alongside `wb1:` references and share transitive `depends_on` → `basis` dependency expansion. Rebuilding search projections preserves anchors while reparsing fails closed with `representation_changed`, edition comparisons flag anchor items as `review_anchor`, and candidate signals invalidate automatically on reparse. Added offline cost and projection benchmarks (`scripts/bench_text_projection.py`, `scripts/bench_anchor_audit.py`).
+- **Management 0.9.0 & upgrade path:** Optional management 0.9.0 requires core 0.4.0, records and reviews `knowledge/3` anchor assets, and verifies pinned `recovery/1` sets from 0.2.0 through 0.3.2. The [offline transition](docs/guides/upgrade-0.3.md) also checks rollback from 0.3.2.
+
 ## [0.3.2]
 
 - Reuse verified lexical indexes, exact vector matrices and incident signals within a scoped reader. Reauthorize each request and check the visible generation before returning results.

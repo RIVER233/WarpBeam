@@ -1,6 +1,6 @@
 # WarpBeam 下游管理层
 
-**管理包 0.8.2** 精确依赖核心 0.3.2，回退到核心 0.3.1 时配套使用管理包 0.8.1，回退到核心 0.3.0 时配套使用管理包 0.8.0。两包在同一新环境安装。旧开发版 0.7.1 固定核心 0.2.0，单独保留用于回退。参见[升级与回退](../../docs/guides/upgrade-0.3.md)和[受管恢复](RECOVERY.md)。下面的版本号记录各功能首次引入的阶段。
+**管理包 0.9.0** 精确依赖核心 0.4.0，回退到核心 0.3.2 时配套使用管理包 0.8.2，回退到核心 0.3.1 时配套使用管理包 0.8.1，回退到核心 0.3.0 时配套使用管理包 0.8.0。两包在同一新环境安装。旧开发版 0.7.1 固定核心 0.2.0，单独保留用于回退。参见[升级与回退](../../docs/guides/upgrade-0.3.md)和[受管恢复](RECOVERY.md)。下面的版本号记录各功能首次引入的阶段。
 
 单机、单所有者、独立目录。首版以一份报告和一个来源域为边界。管理包在正式仓单独构建。基础包不导入此包，原有 SDK、来源库、MCP 和冻结的 agent/1 保持独立。
 
@@ -37,7 +37,7 @@ P0 对应治理 T01–T03。P1 覆盖 T04、T05、T13、T16 中登记和读取�
 
 - [catalog.py](warpbeam_management/catalog.py) 唯一的目录连接和事务入口。使用独立的本地 SQLite 文件，应用标识为 `WBMG`，模式版本为 1。仅在新文件上初始化。每次连接重查标识和版本，更高版本停止写入。第一版没有旧目录可迁移，后续升级前应另存原目录并验证回退。请放在所有者私有目录，单个宿主运行，不让 Windows 与 WSL 共写。
 - [observe.py](warpbeam_management/observe.py) 只接受所有者显式选择的单个文件。`file` 算字节摘要，`sqlite` 只允许角色 `backup` 的静态、可信、无伴随日志副本。按表名、列序号、类型、非空、主键、隐藏列标志、索引及键列等计算指纹。视图、虚表、触发器、默认值和索引表达式正文等不在覆盖范围内。默认文件上限 32 MiB，结构检查需要 SQLite 3.37+。目录只存摘要、大小、时间和覆盖状态，不存表名或行。成功状态仅对应指定观测范围。库文件变大或数据行改变不等于结构变更。
-- [impact.py](warpbeam_management/impact.py) 在所有者登记的单个 WarpBeam 域内处理 `knowledge/1` 和 `knowledge/2` 的引文型记录。`assets.link` 核对封装和摘要，`Reference.parse` 解析现有 `wb1` 引文，`ScopedReader.audit_asset` 在本次授权下复核整份记录。记录里带原位 object 时拒绝登记，原件授权及附件验证仍由原宿主负责。
+- [impact.py](warpbeam_management/impact.py) 在所有者登记的单个 WarpBeam 域内处理 `knowledge/1`、`knowledge/2` 和 `knowledge/3` 的引文与正文锚点记录。`assets.link` 核对封装和摘要，`ranges.source_pin` 解析现有 `wb1` 引文与 `anchor/1` 锚点，`ScopedReader.audit_asset` 在本次授权下复核整份记录。记录里带原位 object 时拒绝登记，原件授权及附件验证仍由原宿主负责。
 - [history.py](warpbeam_management/history.py) 只读调用同一版本的 `source_history.log`，适用于已获授权的受管域。未启用时明确失败。适配器只覆盖启用后已发布的回执，不涵盖普通 SDK 写入、其他域或原位文件。没有外发或自动执行任务。
 - [cli.py](warpbeam_management/cli.py) 是本地可信所有者入口。只有 `review_output` 的返回值适合交给已提供整份记录的当前读者。所有者的登记、反查、观察、队列和维护命令均不得直接作为读者服务。源码中没有新 HTTP、MCP 路由。
 

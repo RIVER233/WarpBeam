@@ -18,7 +18,7 @@ Run `warpbeam --home LIB agent check PROFILE` with the returned profile ID. Use 
 
 ### Why is a tool missing?
 
-Tools depend on both the grant and server launch. Use the tools returned by the current session. A [notebook connection](guides/agent-memory.md) enables discovery and batch retrieval. For a token-based server add `--retrieval` for batch BM25 or `--discovery` for record tools. Graph tools require the graph grant and `--graph`. Review, imports and library administration have distinct permissions. A CLI flag cannot give a token new rights.
+Tools depend on both the grant and server launch. Use the tools returned by the current session. A [notebook connection](guides/agent-memory.md) enables discovery and batch retrieval. For a token-based server add `--retrieval` for batch BM25, `--discovery` for record tools, or `--continuous` for `read_continuous`, `locate_evidence`, and `resolve_anchor`. Graph tools require the graph grant and `--graph`. Review, imports and library administration have distinct permissions. A CLI flag cannot give a token new rights.
 
 ### Why did a working profile stop responding?
 
@@ -48,4 +48,4 @@ Keep the data directory, profile files, tokens, parser credentials, local paths,
 
 ### Can I move the library or change search engines?
 
-Use `vault backup`, `vault verify` and a fresh restore destination as shown in [setup](setup.md). Rebind in-place originals and issue new grants. For individual records, exchange [sealed assets](../examples/portable_asset.py). For another index, build a new [source map](../examples/external_hits.py) for its generation and authorized snapshot.
+Use `vault backup`, `vault verify` and a fresh restore destination as shown in [setup](setup.md). Rebind in-place originals and issue new grants. For individual records, exchange [sealed assets](../examples/portable_asset.py). In 0.4.0, `anchor/1` pins in `report/2` and `knowledge/3` stay valid across chunking or search-projection rebuilds as long as the approved source revision and `text/1` representation are unchanged. For another index, build a new [source map](../examples/external_hits.py) for its generation and authorized snapshot.

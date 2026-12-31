@@ -10,6 +10,7 @@
 | --- | --- |
 | 盘点 | `list_documents` 保持查询和 `listing_id`，把 `next_offset` 传给 `offset`，直至 null。遇到 `snapshot_changed` 从头查。[分页](capabilities.zh-CN.md#分页盘点文档) |
 | 交付报告 | 查 `audit_report` 的状态和受影响判断。[依赖清单](guides/reports.md) |
+| 连续阅读与跨窗口锚点 | `tools/list` 暴露 `--continuous` 工具时，用 `read_continuous` → `locate_evidence` → `resolve_anchor` 并保存 `{"anchor": ...}`（`anchor/1`）。[SDK](reference/sdk.zh-CN.md#连续阅读与文字引文) |
 | 复用判断 | [跨会话笔记](guides/agent-memory.md) |
 | 画图 | [图谱 skill](../skills/warpbeam-canvas/SKILL.md) |
 | 入库 | [整理 skill](../skills/warpbeam-organize/SKILL.md)。先预览，移动和各项发布计划分别确认。 |

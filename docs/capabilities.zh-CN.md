@@ -22,6 +22,7 @@ warpbeam --home LIB agent capabilities PROFILE --workflow inventory
 | 盘点文档、复核报告 | 新建 `agent setup` 或 `agent connect` 读者 | 上述四项加 `list_documents`、`audit_report` |
 | 按物理页阅读、追查关系 | 读者配置加 `--graph` | `read_page`、`get_resource`、`evidence_paths`、`investigate_evidence`、`audit_evidence` |
 | 封装、复核便携记录 | 可信读者以 `mcp --discovery` 启动 | `pack_asset`、`audit_asset` |
+| 连续正文与跨窗口锚点（0.4.0） | 可信读者以 `mcp --continuous` 启动 | `read_continuous`、`locate_evidence`、`resolve_anchor` |
 | 批量检索 | `mcp --retrieval` | `search_documents`、`search_passages` |
 | 共享笔记 | `agent connect` 加 `--memory NAME`，写入另加 `--memory-write` | `search_memory`、`read_memory`，写入另有 `save_memory`、`withdraw_memory` |
 | 提交关系提案 | `setup --suggest` 或 `connect --graph --suggest` | `propose_finding` |

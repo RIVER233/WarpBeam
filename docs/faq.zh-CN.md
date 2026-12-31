@@ -18,7 +18,7 @@
 
 ### 为什么没有看到某项工具？
 
-工具同时受授权与启动参数限制，以当前会话列出的工具为准。[笔记本连接](guides/agent-memory.md)会启用发现和批量检索。使用令牌启动时，批量 BM25 需加 `--retrieval`，记录工具需加 `--discovery`。图工具需要图授权和 `--graph`。审阅、导入、库管理分别开通。启动参数无法扩大令牌权限。
+工具同时受授权与启动参数限制，以当前会话列出的工具为准。[笔记本连接](guides/agent-memory.md)会启用发现和批量检索。使用令牌启动时，批量 BM25 需加 `--retrieval`，记录工具需加 `--discovery`，需加 `--continuous` 才暴露 `read_continuous`、`locate_evidence`、`resolve_anchor`。图工具需要图授权和 `--graph`。审阅、导入、库管理分别开通。启动参数无法扩大令牌权限。
 
 ### 昨天可以用，今天为什么失效了？
 
@@ -48,4 +48,4 @@
 
 ### 换电脑或更换检索引擎怎么办？
 
-按[部署指南](setup.zh-CN.md)执行 `vault backup` 和 `vault verify`，恢复到新目录，重新绑定原件并签发新授权。只交换部分判断时可使用[便携记录](../examples/portable_asset.py)。外部索引换代后，应按新的索引代次与授权快照重新建立[来源映射](../examples/external_hits.py)。
+按[部署指南](setup.zh-CN.md)执行 `vault backup` 和 `vault verify`，恢复到新目录，重新绑定原件并签发新授权。只交换部分判断时可使用[便携记录](../examples/portable_asset.py)。在 0.4.0 中，`report/2` 与 `knowledge/3` 里使用 `anchor/1` 固定的引文独立于检索切片，只要源版次与 `text/1` 规范化表示未变，重建检索投影或更换检索引擎不会令其失效。外部索引换代后，应按新的索引代次与授权快照重新建立[来源映射](../examples/external_hits.py)。

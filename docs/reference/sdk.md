@@ -8,11 +8,11 @@
 
 The `warpbeam` package exposes a typed, zero-dependency Python SDK backed by the same SQLite evidence core and permission checks as the CLI, loopback HTTP server and MCP stdio transport.
 
-## Continuous text and exact quotes (development build)
+## Continuous text and exact quotes
 
 Use a context-managed reader or opt into `warpbeam mcp --continuous` with a reader grant.
-The default tools and the passage offsets of `read` are unchanged. Existing documents
-without an origin map report `unmapped`. See the [example](sdk.zh-CN.md).
+The default tools and the passage offsets of `read` are unchanged. Earlier 0.3.x wheels do not
+include these methods; existing documents without an origin map report `unmapped`. See the [example](sdk.zh-CN.md).
 
 1. Open `read_continuous(ref, start=0)` for the beginning, or omit start for the hit.
    Continue using the returned next_start, representation_id and snapshot_id together.

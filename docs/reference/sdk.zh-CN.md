@@ -8,9 +8,9 @@
 
 `warpbeam` 提供零第三方依赖、带类型标注的 Python SDK，与 CLI、回环 HTTP 和 MCP stdio 共用同一 SQLite 证据内核与权限校验逻辑。
 
-## 连续阅读与文字引文（开发版）
+## 连续阅读与文字引文
 
-安装本文对应的开发版，在 MCP 启动参数中显式加 `--continuous`，或在 Python 中使用读者句柄。静态工具清单用 `ScopedReader.tool_specs(include_ranges=True)`，实际可用工具以 `tools/list` 为准。已发布的 0.3.2 wheel 没有这些方法。未保存正文映射的旧资料仍可按段读取，范围接口会报 `unmapped`。
+在 0.4.0 中，在 MCP 启动参数中显式加 `--continuous`，或在 Python 中使用读者句柄。静态工具清单用 `ScopedReader.tool_specs(include_ranges=True)`，实际可用工具以 `tools/list` 为准。0.3.2 及更早 wheel 没有这些方法。未保存正文映射的旧资料仍可按段读取，范围接口会报 `unmapped`。
 
 ```python
 with wb.reader(token) as reader:
