@@ -14,7 +14,7 @@ Use the [text setup](setup.md) first. Install the PDF extra to extract embedded 
 
 ### How do I know MCP is really working?
 
-Run `warpbeam --home LIB agent check PROFILE` with the returned profile ID. Use the returned stdio command and argument array unchanged in the host. Reload, list tools and call `list_documents` with a graph-enabled reader. For a basic reader, call `describe` and `search`. Record only tool names and outcomes. An empty new library is normal. A successful process start alone does not test the client connection.
+Run `warpbeam --home LIB agent check PROFILE` with the returned profile ID. Use the returned stdio command and arguments unchanged. Reload and inspect `tools/list`. A new fixed reader can call `list_documents` and `audit_report` without `--graph`. An empty new library is normal. For a plain token reader, call `describe` and `search`. Record only tool names and outcomes. See [profiles and pagination](capabilities.md).
 
 ### Why is a tool missing?
 

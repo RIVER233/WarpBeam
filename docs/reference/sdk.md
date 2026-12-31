@@ -10,6 +10,8 @@ The `warpbeam` package exposes a typed, zero-dependency Python SDK backed by the
 
 ## Design boundary
 
+For current main see [page a document inventory](../capabilities.md#inventory-a-library). Use `reader.list_documents(offset=..., listing_id=...)` with an unchanged query. The v0.3.0 wheel supports only `query` and `limit`.
+
 - **`WarpBeam(home)`** is the **trusted owner handle** for ingesting revisions, recording withdrawals, issuing/revoking grants and pinning edition selections. Keep it outside untrusted agent code.
 - **`ScopedReader`** (`wb.reader(token)`) is the **scoped handle with read access by default** bound to one bearer grant. It enforces domain and document allowlists, hides unauthorized BM25 statistics, never leaks tokens in `repr()` and raises typed fail-closed errors.
 

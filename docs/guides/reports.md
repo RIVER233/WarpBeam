@@ -66,8 +66,10 @@ run the following command on the machine holding the database.
 warpbeam --home ./study --pretty audit-report < report.json
 ```
 
-With `mcp --discovery` the equivalent reader tool is `audit_report`. Pass
-the same JSON object. Default MCP does not expose it. A completed check that
+New `agent setup` and `agent connect` reader profiles expose `audit_report`
+by default. A plain token launch needs `mcp --discovery` or a suitable
+`--graph` connection. Check [the live catalog](../capabilities.md) and pass
+the same JSON object. A completed check that
 needs review is a successful tool call. Inspect `structuredContent.status`
 before proceeding. CLI callers should stop on **every nonzero exit**.
 

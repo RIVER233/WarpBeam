@@ -17,6 +17,10 @@ Stop if the CLI reports another version. For PDF text use `python -m pip install
 
 ## Agent deployment
 
+[First citation](quickstart.md) · [Profiles and pagination](capabilities.md)
+
+On current main, run `warpbeam --home LIB agent capabilities PROFILE` to see which workflows the local launch supports. For MCP clients, inspect `tools/list` directly. Only page when the tool advertises `offset` and `listing_id`. The published 0.3.0 wheel has neither the new command nor pagination.
+
 > Verify 0.3.0, confirm the intended scope and create a read-only connection. Start the client with the returned configuration, inspect its tools and resolve one authorized citation. Leave imports, uploads and host configuration changes disabled unless approved.
 
 The installing agent needs local command access. A client limited to MCP tools needs a trusted launcher to set up the connection first.

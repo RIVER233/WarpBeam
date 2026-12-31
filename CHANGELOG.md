@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Page `list_documents` in MCP and Python with `offset`, `next_offset` and an optional `listing_id` pin. Discard partial listings on `snapshot_changed`. The count remains page-local.
+- Use `agent capabilities PROFILE` to check the tools advertised by a fixed profile and identify missing workflow steps. Reader startup instructions explain inventory and evidence checks.
+- Add a [five-round RFC replay](docs/benchmarks/0.3.0.md) of the published v0.3.0 package and verify release inputs, Git history and offline archives before publishing.
+
 ## [0.3.0]
 
 - New reader profiles expose six MCP tools for search, citation checks and report review. Use `--graph` for extended evidence and graph tools. The compatibility probe `explore` no longer appears in discovery.

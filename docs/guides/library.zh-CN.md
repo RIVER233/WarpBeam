@@ -12,6 +12,8 @@
 
 ## 交给 Agent 的步骤
 
+先查[工具与授权矩阵](../capabilities.zh-CN.md)。普通固定读者即可列文档、复核报告。下表的扩展阅读工具需图配置。当前主分支按 `next_offset` 和 `listing_id` [分页盘点](../capabilities.zh-CN.md#分页盘点文档)。0.3.0 正式版最多返回 50 篇，不能凭单页断定遗漏的文档不存在。
+
 | 任务 | 操作 |
 | --- | --- |
 | 增量入库 | 用 `--role imports` 调用 `library_scan`，再用 `library_sync` 传入核对过的 `selection` 和 `stage:true`。仅对明确获批的 ready 项逐条调用 `library_publish`，传入 `id`、`plan` 和 `confirm:true`。缺失不自动撤回 |
@@ -46,6 +48,8 @@ result = call("library_sync", stage=True, selection=batch)
 ## 复核候选关系
 
 用两个独立身份，示例中的 LIB 替换为同一受管资料库的绝对路径。
+
+下方分析端可提交提案。需要制作或检查便携附件时，另用启用了 `--discovery` 的读者连接，检查 `tools/list` 中的 `pack_asset` 或 `audit_asset`。单独使用 `--suggest` 或 `--graph` 不提供这两项工具。
 
 ```sh
 warpbeam --home LIB agent setup analyst --suggest

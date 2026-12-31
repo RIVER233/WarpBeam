@@ -22,6 +22,10 @@ An engineer measures **4 ms** of latency. The limit is **5 ms**, so the report s
 
 ## Try the offline demo
 
+[Import, cite and recheck a revision](docs/quickstart.md) · [Compare agent profiles](docs/capabilities.md) · [0.3.0 RFC results](docs/benchmarks/0.3.0.md)
+
+The published wheel supports the demo below. Document pagination and `agent capabilities` are available from the current source checkout only.
+
 Download the **0.3.0** text wheel from [GitHub Releases](https://github.com/RIVER233/WarpBeam/releases) and verify it against the matching `SHA256SUMS`. Use a fresh Python 3.11–3.13 environment with SQLite FTS5. The text core has no third-party runtime dependencies. The demo uses a temporary library.
 
 ```sh

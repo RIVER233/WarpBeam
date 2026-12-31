@@ -54,13 +54,17 @@ python3 -m venv "$HOME/.warpbeam-env"
 5. 重载客户端后请 Agent 搜索 EF-204，再调用 `resolve` 核验引用。初始结果应含 42 MPa，限定范围后搜索 EF-2040 应无结果。
 6. 在「待审批」刷新并核对完整申请后批准或拒绝。撤销会停止后续请求，过期后重新签发并替换旧条目。
 
-| 客户端 | 接入位置 | 自动注册 / 移除 | 当前验证状态 |
+以下是历史宿主验收记录。工具数随版本、授权和启动方式变化，当前连接请按[能力矩阵](../capabilities.zh-CN.md)核对。
+
+| 客户端 | 接入位置 | 自动注册 / 移除 | 历史验证状态 |
 | --- | --- | --- | --- |
 | [Codex](https://developers.openai.com/codex/mcp/) | `$CODEX_HOME/config.toml` 或 `~/.codex/config.toml` 的 `[mcp_servers.<name>]` | 支持（确认后原子写入，TOML 往返校验） | Windows CLI 0.177.1 在隔离目录识别了新条目；Linux 隔离配置自动注册、探测与撤销清理已验证；待跨平台实机对话调用验收 |
 | [Antigravity](https://antigravity.google/docs/cli/mcp/) | `~/.gemini/config/mcp_config.json` 的 `mcpServers` | 支持（确认后原子写入，兼容空文件与保留已有项） | 已在 WSL Antigravity 实机完成自动注册、5 个只读工具发现与对话内 `describe`/`search` 调用验收，并在验收后回滚 |
 | DSH | Settings → MCP，添加 `servers` 内的单项到 `config.servers` | 默认手动复制（避免误写多 profile 的 Cordis 状态）；支持显式 JSON 路径 | Linux 0.2.2-rc.2 的 `probeServer` 发现 5 个读工具并确认关闭；待实机完整读写审批流验收 |
 
-## Windows 独立安装程序评估
+## 历史记录 · 0.1.0 Windows 独立安装程序评估
+
+当前 0.3.0 请按本文开头的 PowerShell 步骤安装。Windows 动态配对另需 desktop 依赖。
 
 对于 `0.1.0` 首发，**不建议**额外打包 PyInstaller / Nuitka / MSI 独立安装程序，继续以纯标准库 wheel + PowerShell 虚拟环境脚本为交付形态：
 

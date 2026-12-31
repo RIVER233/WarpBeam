@@ -2,6 +2,17 @@
 
 [Reference · 接口与架构](../README.md#reference) · [Setup](../setup.md) · [常见问题](../faq.zh-CN.md)
 
+## Current support · 当前支持
+
+| Environment · 环境 | Tested profile · 验证范围 |
+| --- | --- |
+| Linux CPython 3.11–3.13 | Installed text and PDF wheels, CLI and MCP |
+| Windows CPython 3.12 | Installed text core, desktop and isolated MCP launch |
+
+For [v0.3.0 CI](https://github.com/RIVER233/WarpBeam/actions/runs/52765221506) the plain token reader lists four tools. New fixed reader profiles list six. Check the [capability matrix](../capabilities.md) for opt-ins. The frozen `agent/1` fixture remains unchanged.
+
+正式版的工具数量取决于授权与启动方式。当前源码新增的列表分页和能力检查见[中文说明](../capabilities.zh-CN.md)。实际宿主需单独验证。
+
 The matrix below is the historical dev6 run on Linux, starting from dev5.
 See the historical [RC2 audit](../history/release-audit.md) and [archived release plan](../history/public-release.md). For current checks see [GitHub Actions](https://github.com/RIVER233/WarpBeam/actions).
 

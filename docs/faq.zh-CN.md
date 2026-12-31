@@ -14,7 +14,7 @@
 
 ### 怎样确认 MCP 真的连通？
 
-用返回的配置编号运行 `warpbeam --home LIB agent check PROFILE`。将返回的 stdio 命令和参数数组原样交给客户端，重新加载并列出工具。启用图的读者可以调用 `list_documents`，基础读者可以调用 `describe` 和 `search`。新库返回空列表正常。只看到进程启动还不够，需在实际客户端收到工具响应。交接时只记录工具名与结果。
+用返回的编号运行 `warpbeam --home LIB agent check PROFILE`。将返回的 stdio 命令和参数原样交给客户端，重新加载并查 `tools/list`。新建固定读者无需 `--graph` 即可调用 `list_documents` 和 `audit_report`。新库返回空列表正常。普通令牌读者可调用 `describe` 和 `search`。要在实际客户端收到工具响应，交接时只记录工具名与结果。详见[权限矩阵与分页](capabilities.zh-CN.md)。
 
 ### 为什么没有看到某项工具？
 

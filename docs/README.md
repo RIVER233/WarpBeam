@@ -4,6 +4,8 @@
 
 ## Start here
 
+[First citation](quickstart.md) · [首次引用](quickstart.zh-CN.md) · [Agent capabilities](capabilities.md) · [Agent 能力矩阵](capabilities.zh-CN.md) · [0.3.0 RFC replay · 五轮实测](benchmarks/0.3.0.md)
+
 | Goal · 目标 | Start with · 入口 | Verify · 验收 |
 | --- | --- | --- |
 | Try an offline example · 离线体验 | [Run the replay](../examples/evidence.py) | [Expected output](benchmarks/evidence.json) |
@@ -35,6 +37,10 @@ Choose a task · 按任务查找
 源码仓另含可选的下游数据管理包。见 `extras/management/README.md`，了解实例认领、报告版本登记和授权内复核。管理包 0.4.0 的 `warpbeam-advisor` 只读查询报告、解释风险、生成预演和核对操作回执。授权与部署边界见源码仓 `extras/management/ADVISOR.md`。管理包 0.5.0 新增 `warpbeam-analysis`，对两个已认领副本作限额比对和复核，见源码仓 `extras/management/ANALYSIS.md`。管理包 0.6.0 的 `warpbeam-lineage` 反查已登记的运行、版本和分区依赖，向本地索引和记忆消费者提供通知。见源码仓 `extras/management/LINEAGE.md`。管理包 0.7.0 的 `warpbeam-maintenance` 仅执行所有者逐次批准的恢复集镜像，见源码仓 `extras/management/MAINTENANCE.md`。基础安装独立可用。
 
 ## Reference
+
+Management **0.8.0** requires core **0.3.0**. See [upgrade and rollback](guides/upgrade-0.3.md) and `extras/management/README.md` in the Git checkout. The versions above record when each feature appeared.
+
+当前管理包 **0.8.0** 精确依赖核心 **0.3.0**。上文版本号记录功能首次引入时间。部署前请阅读[升级与回退](guides/upgrade-0.3.md)及源码仓的 `extras/management/RECOVERY.md`。
 
 - **Integrate · 集成** — [Python SDK](reference/sdk.md) · [中文 SDK](reference/sdk.zh-CN.md) · [CLI, HTTP and MCP](reference/interfaces.md) · [Access](reference/access.md)
 - **Contracts · 契约** — [Source events](reference/source.md) · [Evidence](reference/evidence.md) · [Storage](reference/storage.md) · [存储接口](reference/storage.zh-CN.md) · [Compatibility](reference/compatibility.md)

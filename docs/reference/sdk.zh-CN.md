@@ -10,6 +10,8 @@
 
 ## 权限边界
 
+当前主分支的 `reader.list_documents(offset=..., listing_id=...)` 可在同一查询下[分页盘点文档](../capabilities.zh-CN.md#分页盘点文档)。正式版 0.3.0 wheel 仅支持 `query` 和 `limit`。
+
 - **`WarpBeam(home)`**：**所有者句柄**，用于导入修订、撤回、签发/撤销授权以及登记项目选版。不要把所有者句柄或数据库目录交给不可信 Agent。
 - **`ScopedReader`**（`wb.reader(token)`）：**默认只读的受限句柄**，绑定单个 Bearer 授权。强制执行域与文档白名单隔离、不回显令牌、遇到过期/撤回/越权时抛出结构化异常且不泄漏新正文。
 

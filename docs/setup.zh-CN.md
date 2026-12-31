@@ -17,6 +17,10 @@ warpbeam --version
 
 ## Agent 部署
 
+[首次引用](quickstart.zh-CN.md) · [权限矩阵与分页示例](capabilities.zh-CN.md)
+
+当前主分支可用 `warpbeam --home LIB agent capabilities PROFILE` 查看本地启动配置支持的任务。MCP 客户端直接查 `tools/list`，仅在工具声明 `offset` 和 `listing_id` 时使用分页。已发布的 0.3.0 wheel 尚无此命令和分页参数。
+
 > 确认使用已核验的 0.3.0，先说明访问范围，再创建只读连接。按返回的配置启动客户端，检查工具并回读一条获准引文。未经授权不要导入、上传或修改宿主配置。
 
 负责部署的 Agent 需要可信的本地命令执行权限。只能调用 MCP 的客户端，首次接入需要由可信宿主完成。

@@ -22,6 +22,10 @@
 
 ## 试跑离线示例
 
+[从入库到换版复核](docs/quickstart.zh-CN.md) · [Agent 权限与工具](docs/capabilities.zh-CN.md) · [0.3.0 RFC 实测](docs/benchmarks/0.3.0.md)
+
+正式版 wheel 可运行下方示例。文档列表分页和 `agent capabilities` 需安装当前主分支源码。
+
 从 [GitHub Releases](https://github.com/RIVER233/WarpBeam/releases) 下载 **0.3.0** 核心 wheel，按同版 `SHA256SUMS` 核对摘要。在带 SQLite FTS5 的全新 Python 3.11–3.13 环境中运行。文本核心没有第三方运行时依赖，示例使用临时资料库。
 
 ```sh

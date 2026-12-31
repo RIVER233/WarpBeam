@@ -4,9 +4,11 @@
 
 See [current MCP scope](../../SUPPORT.md) and [library management](../guides/library.md). Scope labels are heuristic. A path can suggest a question, never establish causal or scientific truth.
 
-## Historical 0.1 scope
+## 0.3.0 and current main · 适用范围
 
-WarpBeam `0.1` prioritizes **verifiable correctness, zero runtime dependencies, and fail-closed provenance** over scale or broad feature coverage. Keep these boundaries in mind before deploying it:
+The released text core targets one trusted workstation. The v0.3.0 inventory returns at most 50 documents per query without a continuation. Current main adds [pinned pagination](../capabilities.md#inventory-a-library). A report check covers up to 64 references and 64 claims per request. Separate batches can see different revisions. Reconcile withdrawals and review decisions after restoring a backup.
+
+文本核心面向单台可信工作站。0.3.0 正式版单次最多列出 50 篇文档，当前主分支可[分页盘点](../capabilities.zh-CN.md#分页盘点文档)。报告审计每批最多 64 条引用、64 个判断，跨批可能观察到不同版次。恢复后须核对快照之后的撤回和裁决。图谱和 OCR 需要相应授权或依赖。
 
 ## 1. Storage and concurrency
 
@@ -26,11 +28,11 @@ WarpBeam `0.1` prioritizes **verifiable correctness, zero runtime dependencies, 
 ## 3. Experimental ranking and benchmark scope
 
 - **Synthetic vector fixture only:** Built-in `semantic` and `h0`–`h3` modes use a small hand-authored alias vocabulary and 512-dimension feature hashing (`fixture-concepts/1`). They verify ranking fusion, caching, and fallback semantics offline and do **not** represent real neural embedding quality.
-- **Small synthetic retrieval fixture:** `warpbeam evaluate` runs 9 answerable and 3 unanswerable fictional cases for lexical/hybrid retrieval regression checks. Deterministic cross-edition tracking is evaluated separately on 13 disjoint public RFCs and arXiv preprints in [docs/benchmark.md](../history/benchmark.md); human blind-review studies and multi-column PDF retrieval benchmarks remain for `0.2`.
+- **Benchmark scope.** The [RFC replay](../benchmarks/0.3.0.md) measures candidate retrieval on English technical standards. The [historical edition test](../history/benchmark.md) used 13 documents. Neither measures human review accuracy, Chinese paper retrieval or multi-column PDF quality.
 
 ## 4. Interfaces, security, and deferred capabilities
 
-- **Graph boundary.** The `agent/1` probe `explore` returns `501 unsupported`. The [graph/1 experiment (中文)](../research/graph-v1.zh-CN.md) runs separately in local Python.
+- **Graph boundary.** The HTTP compatibility probe `explore` returns `501 unsupported` and is absent from MCP discovery. A graph-enabled reader can use `preview_relations` and `evidence_paths`. Review both passages before adopting a link.
 - **Source identity.** Existing ingestion checks bytes and revisions. It cannot determine whether an attachment belongs to a catalog entry. [Owner import review (中文)](../research/import-owner.zh-CN.md) adds conservative header checks on copies. The [experimental journal](../research/hypotheses.zh-CN.md) tracks predictions and tests. [Report checks](../guides/reports.md) require a caller-supplied map of statements to citations. Neither validates the meaning of a claim automatically.
 - **Single-user loopback only:** `warpbeam serve` binds to `127.0.0.1` without TLS, handles one request at a time, and assumes the owner shell and database directory remain outside any untrusted agent's access.
 - **Platform verification:** Automated matrix verification currently covers Linux (`Python 3.11–3.13`). The [desktop checks](../guides/desktop.md) also cover Windows Python 3.12 basic. Native macOS and full client application coverage remain unverified.
