@@ -215,6 +215,9 @@ def authorize(db, token, *, allow_files=False):
 
 @contextmanager
 def read_view(db, grant):
+    resident = getattr(db, "wb_projection", None)
+    if resident is not None and resident[0][1] != grant["id"]:
+        db.wb_projection = None
     if grant.get("in_place"):
         from . import inplace
         with inplace.view(db, grant) as view:

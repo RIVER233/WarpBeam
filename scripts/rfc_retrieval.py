@@ -12,13 +12,6 @@ from tempfile import TemporaryDirectory
 from time import perf_counter
 
 import numpy as np
-import lightrag
-from lightrag import QueryParam
-from lightrag.kg.nano_vector_db_impl import NanoVectorDBStorage
-from lightrag.kg.shared_storage import initialize_share_data
-from lightrag.operate import _get_vector_context
-from lightrag.utils import EmbeddingFunc, logger as lr_logger
-
 from reproduce import fingerprint
 from warpbeam import WarpBeam, __version__
 from warpbeam.contracts.evidence import Reference
@@ -70,6 +63,13 @@ def _norm_encode(bge: BGE, texts: list[str], role: str) -> np.ndarray:
 
 
 async def compare(root, corpus, bge, *, rounds=5):
+    import lightrag
+    from lightrag import QueryParam
+    from lightrag.kg.nano_vector_db_impl import NanoVectorDBStorage
+    from lightrag.kg.shared_storage import initialize_share_data
+    from lightrag.operate import _get_vector_context
+    from lightrag.utils import EmbeddingFunc, logger as lr_logger
+
     if lightrag.__version__ != "1.5.9rc2":
         raise RuntimeError("Private vector API requires lightrag-hku 1.5.9rc2")
     manifest = json.loads(Path(__file__).with_name("rfc_tasks.json").read_text())

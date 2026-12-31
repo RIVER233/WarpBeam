@@ -154,7 +154,7 @@ class Session:
             args = params.get("arguments", {})
             if self.retrieval and name in retrieval_tools.NAMES:
                 try:
-                    body, code = self.retrieval.call(name, args), 0
+                    body, code = self.retrieval.call(name, args, session=self.service), 0
                 except SourceError as exc:
                     body, code = {"error": str(exc)}, 2
                 except (OSError, sqlite3.Error, ValueError):
@@ -191,7 +191,8 @@ class Session:
                     elif name == paper_tools.PROPOSE_TOOL:
                         body = paper_tools.propose_finding(self.service.store.home, self.token, args)
                     else:
-                        body = passage_index.investigate_tool(self.service.store.home, self.token, args)
+                        body = passage_index.investigate_tool(self.service.store.home, self.token, args,
+                                                               session=self.service)
                     code = 0
                 except SourceError as exc:
                     body, code = {"error": str(exc)}, 2
@@ -207,7 +208,7 @@ class Session:
                     elif name in (assets.PACK, assets.AUDIT):
                         body = assets.run(self.service.store.home, self.token, name, args)
                     elif name == audit.RESOLVE:
-                        body = audit.resolve(self.service.store.home, self.token, args)
+                        body = audit.resolve(self.service.store.home, self.token, args, session=self.service)
                     elif name == editions.TOOL:
                         body = editions.compare(self.service.store.home, self.token, args)
                     elif name == report.TOOL:

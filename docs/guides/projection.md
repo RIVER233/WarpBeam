@@ -9,8 +9,11 @@ Use `reader.search` for exact lexical lookup. Use a trusted local Python process
 with an owner handle and a reader grant for the following example.
 
 For a fully authorized indexed domain, lexical search can use its persistent FTS table.
-`search_passages(mode="bm25")` materializes the visible passages for each request and
-shares one tokenization between passage scoring and the in-memory document index.
+For repeated queries use `with wb.reader(token) as reader:` or keep the MCP process alive.
+The same thread's read-only connection can reuse verified passages, tokenization,
+FTS5, vector matrices and incident signals. Each request reauthorizes. A changed
+scope or database invalidates the working set. In-place files still require live
+checks. See the [BGE measurements and limits](../benchmarks/retrieval-chain.zh-CN.md).
 Batch queries you already know. Keep verified references when a missing citation
 requires a follow-up. Recheck the evidence snapshot before combining readings.
 
@@ -100,8 +103,8 @@ Every call reauthorizes, filters before computing statistics or scores, and
 checks scope and visible heads again before returning the batch. Ranking is
 bounded to 20,000 visible indexed documents and 128 MiB each of text and vector
 payload. Peak memory including Python, the FTS projection and model is higher.
-Large scopes must be reduced. Exact scans and rebuilding FTS per batch are
-deliberate tradeoffs for isolation, not an ANN service. This SDK is separate
+Large scopes must be reduced. Initial FTS construction and exact scans have
+a cost even when later queries reuse prepared data. This SDK is separate
 from the older synthetic modes and does not change agent/1.
 
 ## Choosing a tool
@@ -169,12 +172,12 @@ stats = wb.sync_passage_vectors("library", provider, budget=60000)
 wb.sync_candidates("library")
 grant = wb.grant("passage-reader", "library")
 try:
-    reader = wb.reader(grant["token"])
-    hits = reader.search_passages(["access token"], provider)["results"][0]["linear"]
-    if hits:
-        pair = reader.investigate(hits[0]["ref"], provider, hops=1, limit=3)
-        for row in pair["results"]:
-            print(row["status"], row["ref"], row["text"])
+    with wb.reader(grant["token"]) as reader:
+        hits = reader.search_passages(["access token"], provider)["results"][0]["linear"]
+        if hits:
+            pair = reader.investigate(hits[0]["ref"], provider, hops=1, limit=3)
+            for row in pair["results"]:
+                print(row["status"], row["ref"], row["text"])
 finally:
     wb.revoke(grant["id"])
 ```
@@ -186,7 +189,7 @@ structural signals with `wb.sync_candidates("library")`. Missing signals for
 uncached documents are extracted at read time. SDK `structural=False` also
 disables expansion.
 
-The cache stores one vector space at a time per domain and document, keyed by the exact extracted text digest. Repeated text shares computation within that document. References always use the current revision and ordinal. A withdrawal clears its vectors. A revision keeps only unchanged text. A model change or checksum failure requires owner synchronization. The budget counts missing unique passages before inference. The batch limit is 60,000 passages and 128 MiB each of source text and expanded vectors. Search scans the authorized scope and rebuilds in-memory lexical statistics per call. Batch queries to amortize that work.
+The cache stores one vector space at a time per domain and document, keyed by the exact extracted text digest. Repeated text shares computation within that document. References always use the current revision and ordinal. A withdrawal clears its vectors. A revision keeps only unchanged text. A model change or checksum failure requires owner synchronization. The budget counts missing unique passages before inference. The batch limit is 60,000 passages and 128 MiB each of source text and expanded vectors. Vector scoring scans the authorized scope exactly. Batch related queries to share preparation and model calls.
 
 ## Choosing evidence under a reading budget
 
@@ -283,8 +286,8 @@ to inspect this session. The older search tool's experimental modes are separate
 
 To enable local semantic retrieval, add `--bge-dir ./model` with the pinned
 English [BGE encoder](../../src/warpbeam/local_bge.py). See the setup above.
-The server sends neither queries nor sources over the network. It scans visible
-content on each batch and encodes repeated queries once within it. Missing
+The server sends neither queries nor sources over the network. It authorizes
+each batch and encodes repeated queries once within it. Missing
 model files leave BM25 available. A vectors_incomplete response makes no query
 encoding call. Check vector_status or switch to BM25.
 

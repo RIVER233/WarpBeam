@@ -2,22 +2,19 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from contextlib import closing
 from hashlib import sha256
 from itertools import groupby
 from operator import itemgetter
-import sqlite3
 
 from . import selection, projection as base
-from .contracts import identity, SourceError
+from .contracts import SourceError
 from .contracts.evidence import Reference
-from .store import SourceStore
 
 TABLE = """CREATE TABLE IF NOT EXISTS passage_vectors_v1 (
     domain TEXT NOT NULL, doc_id TEXT NOT NULL, content TEXT NOT NULL,
     space TEXT NOT NULL, vector BLOB NOT NULL, checksum BLOB NOT NULL,
     PRIMARY KEY(domain,doc_id,content)
-) WITHOUT ROWID"""
+)"""
 MAX_ROWS = 60000
 
 
@@ -230,13 +227,6 @@ def _rank(index, chunks, bounds, text, cos, terms, limit, mode, exclude, context
     return output
 
 
-def _scope(db, token, owner_domain):
-    if owner_domain is None:
-        return base._authorize(db, token)
-    db.execute("BEGIN")
-    return identity(owner_domain)
-
-
 def _block_hits(index, chunks, query, cosine, limit):
     from heapq import nlargest
     from .fusion import fuse_blocks
@@ -271,8 +261,37 @@ def _require_graph(db, token, owner_domain):
             raise SourceError("denied")
 
 
+def _lexical(chunks, blocks, localize):
+    lease = base._Index()
+    index = lease.db
+    bounds = {}
+    terms, tokens, lengths = [], [], []
+    if blocks:
+        index.execute("CREATE VIRTUAL TABLE blocks USING fts5(body, tokenize='porter unicode61')")
+        index.executemany("INSERT INTO blocks(rowid,body) VALUES(?,?)",
+                          ((i+1, row[2]) for i, row in enumerate(chunks)))
+    else:
+        index.execute("CREATE VIRTUAL TABLE lex USING fts5(doc UNINDEXED, terms, tokenize='porter unicode61')")
+        # _texts emits contiguous document ranges. Reuse each tokenization
+        # for passage scoring and document FTS, retaining one document at a time.
+        for doc, group in groupby(chunks, key=itemgetter(0)):
+            start = len(terms)
+            words = []
+            for _, _, body, _ in group:
+                seq = base._tokens(body)
+                words.extend(seq)
+                terms.append(set(seq))
+                tokens.append([w for w in seq if w not in _STOP] if localize else ())
+                lengths.append(len(body))
+            bounds[doc] = (start, len(terms))
+            index.execute("INSERT INTO lex(rowid,doc,terms) VALUES(?,?,?)", (start + 1, doc, " ".join(words)))
+            del words
+    index.commit()
+    return lease, bounds, terms, tokens, lengths
+
+
 def search(home, token, queries, provider, *, mode="linear", limit=10, owner_domain=None, anchor=None,
-           localize=False, bridges=False, reranker=None, flexible=False, reviewed=False, memory=None):
+           localize=False, bridges=False, reranker=None, flexible=False, reviewed=False, memory=None, session=None):
     if (type(flexible) is not bool or (flexible and not localize)
             or type(reviewed) is not bool or (reviewed and not localize)):
         raise SourceError("invalid_arguments")
@@ -289,68 +308,60 @@ def search(home, token, queries, provider, *, mode="linear", limit=10, owner_dom
             or any(not isinstance(q, str) or len(q) > 4096 or not 1 <= len(base._tokens(q)) <= 256 for q in queries)):
         raise SourceError("invalid_arguments")
     queries = list(queries)
-    with base._view(home, token, owner_domain, memory=memory) as (db, vectors, domain, gaps):
-        heads = base._heads(db, domain)
+    with base._view(home, token, owner_domain, memory=memory, session=session) as (db, vectors, domain, gaps):
+        heads = base._visible_heads(db, domain)
         if reviewed:
             _require_graph(db, token, owner_domain)
         spec = None if mode == "bm25" else _space(provider)
-        chunks, unique = _materialize(db, heads, spec)
+        work = base._working(db, heads)
+        if "chunks" not in work:
+            chunks, unique = _materialize(db, heads, spec)
+            work["chunks"] = chunks, set(unique), {row[1] for row in chunks}
+        chunks, keys, refs = work["chunks"]
+        if spec and len(chunks)*spec[1]*4 > base.MAX_BYTES:
+            raise SourceError("narrow_scope")
         exclude = None
         if anchor:
             parsed = Reference.parse(anchor)
             if parsed.domain != domain or parsed.doc_id not in heads:
                 raise SourceError("denied")
-            if not any(row[1] == anchor for row in chunks):
+            if anchor not in refs:
                 raise SourceError("stale")
             exclude = parsed.doc_id
         if spec:
-            cached, _ = _cache(vectors, domain, heads, spec)
-            if unique.keys() - cached.keys():
-                raise SourceError("vectors_incomplete")
+            if work.get("passage_space") != spec:
+                cached, _ = _cache(vectors, domain, heads, spec)
+                if keys - cached.keys():
+                    raise SourceError("vectors_incomplete")
+                work["passage_matrix"] = base._matrix([cached[k] for _, _, _, k in chunks], spec[1])
+                work["passage_space"] = spec
+            docs = work["passage_matrix"]
     encoded = {}
     if spec and chunks:
         encoded = base._encode_queries(queries, provider, base.space(provider))
         if _space(provider) != spec:
             raise SourceError("invalid_vectors")
-        docs = [cached[k] for _, _, _, k in chunks]
-    bounds = {}
-    terms, tokens, lengths = [], [], []
-    with closing(sqlite3.connect(":memory:")) as index:
-        if mode == "blocks":
-            index.execute("CREATE VIRTUAL TABLE blocks USING fts5(body, tokenize='porter unicode61')")
-            index.executemany("INSERT INTO blocks(rowid,body) VALUES(?,?)",
-                              ((i+1, row[2]) for i, row in enumerate(chunks)))
+    blocks = mode == "blocks"
+    if work.get("lex_mode") != (blocks, localize):
+        work["lex"] = _lexical(chunks, blocks, localize)
+        work["lex_mode"] = (blocks, localize)
+    lease, bounds, terms, tokens, lengths = work["lex"]
+    index = lease.db
+    results = []
+    for start in range(0, len(queries), 64):
+        batch = queries[start:start+64]
+        if encoded:
+            scores = base._scores([encoded[q] for q in batch], docs, spec[1])
         else:
-            index.execute("CREATE VIRTUAL TABLE lex USING fts5(doc UNINDEXED, terms, tokenize='porter unicode61')")
-            # _texts emits contiguous document ranges. Reuse each tokenization
-            # for passage scoring and document FTS, retaining one document at a time.
-            for doc, group in groupby(chunks, key=itemgetter(0)):
-                start = len(terms)
-                words = []
-                for _, _, body, _ in group:
-                    seq = base._tokens(body)
-                    words.extend(seq)
-                    terms.append(set(seq))
-                    tokens.append([w for w in seq if w not in _STOP] if localize else ())
-                    lengths.append(len(body))
-                bounds[doc] = (start, len(terms))
-                index.execute("INSERT INTO lex(rowid,doc,terms) VALUES(?,?,?)", (start + 1, doc, " ".join(words)))
-                del words
-        results = []
-        for start in range(0, len(queries), 64):
-            batch = queries[start:start+64]
-            if encoded:
-                scores = base._scores([encoded[q] for q in batch], docs, spec[1])
-            else:
-                scores = [[] for _ in batch] if spec else [None] * len(batch)
-            for q, cos in zip(batch, scores, strict=True):
-                if mode == "blocks":
-                    results.append(_block_hits(index, chunks, q, cos, limit))
-                    continue
-                results.append(_rank(index, chunks, bounds, q, cos, terms, limit, mode, exclude,
-                                     (tokens, lengths, bridges, reranker, flexible) if localize else None))
-    with base._view(home, token, owner_domain, memory=memory) as (db, _, current, issues):
-        if current != domain or issues != gaps or base._heads(db, domain) != heads:
+            scores = [[] for _ in batch] if spec else [None] * len(batch)
+        for q, cos in zip(batch, scores, strict=True):
+            if mode == "blocks":
+                results.append(_block_hits(index, chunks, q, cos, limit))
+                continue
+            results.append(_rank(index, chunks, bounds, q, cos, terms, limit, mode, exclude,
+                                 (tokens, lengths, bridges, reranker, flexible) if localize else None))
+    with base._view(home, token, owner_domain, memory=memory, session=session) as (db, _, current, issues):
+        if current != domain or issues != gaps or base._visible_heads(db, domain) != heads:
             raise SourceError("conflict")
         if reviewed:
             from . import graph, graph_view
@@ -393,7 +404,8 @@ def _provenance_neighbors(db, domain, visible, prepared, anchor_ref):
     from . import candidates
 
     doc_id = candidates._anchor_doc(db, domain, visible, anchor_ref)
-    found = candidates._rank(db, domain, prepared, doc_id, anchor_ref)
+    incident = candidates._neighbors(db, domain, visible, prepared, doc_id)
+    found = candidates._rank(db, domain, incident, doc_id, anchor_ref)
     blocked = {
         (c["target_doc"] if c["source_doc"] == doc_id else c["source_doc"])
         for c in found["excluded_homonyms"]
@@ -420,17 +432,15 @@ def _provenance_neighbors(db, domain, visible, prepared, anchor_ref):
     return ordered
 
 
-def investigate(home, token, ref, provider=None, *, owner_domain=None, limit=3, structural=True, hops=1):
+def investigate(home, token, ref, provider=None, *, owner_domain=None, limit=3, structural=True, hops=1, session=None):
     """Pair passages for review with optional 1-hop or 2-hop provenance expansion. Never writes graph_links."""
     from . import retrieval
 
     if (type(limit) is not int or not 1 <= limit <= 10 or type(structural) is not bool
             or type(hops) is not int or hops not in (0, 1, 2)):
         raise SourceError("invalid_arguments")
-    store = SourceStore(home, readonly=True)
-    with store.connect() as db:
-        domain = _scope(db, token, owner_domain)
-        heads = base._heads(db, domain)
+    with base._view(home, token, owner_domain, session=session) as (db, _, domain, _):
+        heads = base._visible_heads(db, domain)
         src = Reference.parse(ref)
         if src.domain != domain or src.doc_id not in heads:
             raise SourceError("denied")
@@ -444,19 +454,19 @@ def investigate(home, token, ref, provider=None, *, owner_domain=None, limit=3, 
     hits = []
     if base._tokens(query):
         run = search(home, token, [query], provider, mode=mode, limit=limit,
-                     owner_domain=owner_domain, anchor=ref)
+                     owner_domain=owner_domain, anchor=ref, session=session)
         if run["snapshot"] != base._snapshot(domain, heads):
             raise SourceError("conflict")
         hits = run["results"][0][mode]
-    with store.connect() as db:
-        if _scope(db, token, owner_domain) != domain or base._heads(db, domain) != heads:
+    with base._view(home, token, owner_domain, session=session) as (db, _, current, _):
+        current_heads = base._visible_heads(db, current)
+        if current != domain or current_heads != heads:
             raise SourceError("conflict")
         visible = set(heads)
         hop1 = {}
         hop2 = {}
         if structural and hops >= 1:
-            from . import candidates
-            prepared = candidates._visible_buckets(db, domain, visible)
+            prepared = base._working(db, current_heads)
             hop1 = _provenance_neighbors(db, domain, visible, prepared, ref)
             if hops >= 2 and hop1:
                 for step1 in list(hop1.values())[:5]:
@@ -547,11 +557,11 @@ INVESTIGATE_SCHEMA = {
 }
 
 
-def investigate_tool(home, token, args):
+def investigate_tool(home, token, args, *, session=None):
     """Scoped, read-only 0/1/2-hop passage investigation for MCP and agent tool calls."""
     if not isinstance(args, dict) or "ref" not in args or (args.keys() - INVESTIGATE_SCHEMA["inputSchema"]["properties"].keys()):
         raise SourceError("invalid_arguments")
     ref = args["ref"]
     if not isinstance(ref, str) or not ref:
         raise SourceError("invalid_arguments")
-    return investigate(home, token, ref, limit=args.get("limit", _MCP_LIMIT), hops=args.get("hops", _MCP_HOPS))
+    return investigate(home, token, ref, limit=args.get("limit", _MCP_LIMIT), hops=args.get("hops", _MCP_HOPS), session=session)

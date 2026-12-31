@@ -165,6 +165,7 @@ class Service:
                 path.resolve().as_uri() + "?mode=ro",
                 uri=True,
                 timeout=5.0,
+                check_same_thread=False,  # Per-thread lease; close may run on the owner thread.
                 factory=CachedConnection,
             )
             db.execute("PRAGMA trusted_schema=OFF")
@@ -194,6 +195,7 @@ class Service:
                     if succeeded:
                         db.commit()
                     else:
+                        db.wb_projection = None
                         db.rollback()
                         db.execute("DROP TABLE IF EXISTS temp.scoped")
                         if hasattr(db, "wb_scoped_key"):

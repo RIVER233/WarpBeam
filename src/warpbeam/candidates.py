@@ -508,7 +508,7 @@ def _anchor_doc(db, domain, allowed, ref):
 
 
 def _visible_buckets(db, domain, allowed):
-    """Build once per authorized read transaction. Never share across requests."""
+    """Build from one authorized snapshot. Reuse only inside its scoped connection generation."""
     live, signals = _load_visible_signals(db, domain, allowed)
 
     # Group signals by (kind, sig_key) -> per-doc first representative occurrence
@@ -559,6 +559,24 @@ def _visible_buckets(db, domain, allowed):
     return live, buckets, support
 
 
+def _adjacency(db, domain, visible):
+    """Index incident signals, retaining the original per-key populations for IDF and fanout."""
+    live, buckets, support = _visible_buckets(db, domain, visible)
+    incident = {}
+    for key, signals in buckets.items():
+        if len(signals) > 1:
+            for doc in signals:
+                incident.setdefault(doc, {})[key] = signals
+    return live, incident, support
+
+
+def _neighbors(db, domain, visible, work, doc):
+    if "neighbors" not in work:
+        work["neighbors"] = _adjacency(db, domain, visible)
+    live, incident, support = work["neighbors"]
+    return live, incident.get(doc, {}), support
+
+
 def _rank(db, domain, prepared, start_doc, ref, query=None, limit=25, max_fanout=5):
     live, buckets, support = prepared
     n_docs = len(live)
@@ -602,10 +620,11 @@ def _rank(db, domain, prepared, start_doc, ref, query=None, limit=25, max_fanout
             docs.sort(key=lambda d: (0 if per_doc[d][3] else 1, d))
 
         fanout: dict[str, int] = {}
-        for i, da in enumerate(docs):
-            for db_doc in docs[i + 1:]:
-                if start_doc is not None and start_doc not in (da, db_doc):
-                    continue
+        # Preserve pair order (and fanout decisions) without enumerating unrelated pairs.
+        pivot = docs.index(start_doc) if start_doc is not None else len(docs) - 1
+        for i, da in enumerate(docs[:pivot+1]):
+            partners = (start_doc,) if start_doc is not None and i < pivot else docs[i+1:]
+            for db_doc in partners:
                 if fanout.get(da, 0) >= max_fanout or fanout.get(db_doc, 0) >= max_fanout:
                     continue
                 a_doc, b_doc = (da, db_doc) if (start_doc is None or start_doc == da) else (db_doc, da)

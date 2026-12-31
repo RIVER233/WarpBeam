@@ -56,12 +56,13 @@ def item_status(result, item):
 
 
 @contextmanager
-def _batch(home, token, args, *, minimum=1, valid=_valid):
+def _batch(home, token, args, *, minimum=1, valid=_valid, session=None):
     if (not isinstance(args, dict) or args.keys() != {"items"} or not isinstance(args["items"], list)
             or not minimum <= len(args["items"]) <= LIMIT or not all(map(valid, args["items"]))):
         raise SourceError("invalid_arguments")
     items = args["items"]
-    with SourceStore(home, readonly=True).connect() as db:
+    connection = session._read_connection() if session is not None else SourceStore(home, readonly=True).connect()
+    with connection as db:
         db.execute("BEGIN")
         grant = access.authorize(db, token, allow_files=True)
         domain, allowed = grant["domain"], grant["documents"]
@@ -131,7 +132,7 @@ def verified_passage(source, value, domain, snapshot=None):
     return {"status": "unresolved" if status == "ok" else status}
 
 
-def resolve(home, token, args):
+def resolve(home, token, args, *, session=None):
     from .graph import Span, _locate, _Snapshot
 
     if not isinstance(args, dict) or args.keys() - {"items", "snapshot_id"}:
@@ -139,7 +140,8 @@ def resolve(home, token, args):
     pin = args.get("snapshot_id")
     if "snapshot_id" in args and (not isinstance(pin, str) or not re.fullmatch("[0-9a-f]{64}", pin)):
         raise SourceError("invalid_arguments")
-    with _batch(home, token, {"items": args.get("items")}, minimum=0 if pin else 1, valid=_readable) as batch:
+    with _batch(home, token, {"items": args.get("items")}, minimum=0 if pin else 1,
+                valid=_readable, session=session) as batch:
         db, domain, snapshot, items = batch
         if pin and pin != snapshot:
             raise SourceError("snapshot_changed")

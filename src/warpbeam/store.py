@@ -40,8 +40,13 @@ class CachedConnection(sqlite3.Connection):
         self.wb_snapshot_cache = {}
         self.wb_domain_fts_cache = {}
         self.wb_data_version = None
+        self.wb_projection = None
         self.wb_scope_key = None
         self.wb_scoped_key = None
+
+    def close(self):
+        self.wb_projection = None
+        super().close()
 
 
 class SourceStore:

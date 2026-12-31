@@ -34,8 +34,9 @@ class Retrieval:
             self.memory.close()
             self.memory = None
 
-    def _grant(self):
-        with SourceStore(self.home, readonly=True).connect() as db:
+    def _grant(self, session=None):
+        connection = session._read_connection() if session else SourceStore(self.home, readonly=True).connect()
+        with connection as db:
             db.execute("BEGIN")
             try:
                 grant = access.authorize(db, self.token, allow_files=True)
@@ -85,8 +86,8 @@ class Retrieval:
                         "Check vector_status first. Over budget makes no model call.", ["index", "budget"],
                         index=index, budget=dict(type="integer", minimum=0, maximum=self.sync_budget))
 
-    def call(self, name, args):
-        grant = self._grant()
+    def call(self, name, args, *, session=None):
+        grant = self._grant(session)
         local = bool(grant.get("in_place"))
         if local and self.memory is None:
             self.memory = sqlite3.connect(":memory:")
@@ -124,7 +125,7 @@ class Retrieval:
                 raise SourceError("denied")
             engine = projection if name == DOCUMENTS else passage_index
             result = engine.search(self.home, self.token, queries, self.provider, mode=mode,
-                                   limit=limit, memory=self.memory)
+                                   limit=limit, memory=self.memory, session=session)
             if name == BLOCKS:
                 for batch in result["results"]:
                     for hit in batch["blocks"]:

@@ -56,6 +56,7 @@ def _sync_connection_cache(db):
             db.wb_domain_fts_cache.clear()
         if hasattr(db, "wb_scoped_key"):
             db.wb_scoped_key = None
+        db.wb_projection = None
         db.wb_data_version = dv
     return dv
 

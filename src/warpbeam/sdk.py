@@ -167,7 +167,7 @@ class ScopedReader:
         if snapshot_id is not None:
             args["snapshot_id"] = snapshot_id
         try:
-            return audit.resolve(self._home, self._token, args)
+            return audit.resolve(self._home, self._token, args, session=self._service)
         except SourceError as exc:
             _raise_source_error(exc)
             raise
@@ -274,7 +274,8 @@ class ScopedReader:
         from . import passage_index
         try:
             return passage_index.investigate(self._home, self._token, ref, provider,
-                                             limit=limit, structural=structural, hops=hops)
+                                             limit=limit, structural=structural, hops=hops,
+                                             session=self._service)
         except SourceError as exc:
             _raise_source_error(exc)
 
@@ -301,7 +302,8 @@ class ScopedReader:
         try:
             return passage_index.search(self._home, self._token, queries, provider, mode=mode,
                                         limit=limit, localize=localize, bridges=bridges, reranker=reranker,
-                                        flexible=flexible, reviewed=reviewed)
+                                        flexible=flexible, reviewed=reviewed,
+                                        session=self._service)
         except SourceError as exc:
             _raise_source_error(exc)
             raise
@@ -315,7 +317,8 @@ class ScopedReader:
         """Use mode="bm25" without an encoder. first_ref opens the document, not necessarily a matching passage."""
         from . import projection
         try:
-            return projection.search(self._home, self._token, queries, provider, limit=limit, mode=mode)
+            return projection.search(self._home, self._token, queries, provider, limit=limit, mode=mode,
+                                     session=self._service)
         except SourceError as exc:
             _raise_source_error(exc)
             raise
@@ -325,7 +328,8 @@ class ScopedReader:
         """Retrieve reading leads with an optional independent, unverified structural bridge."""
         from . import projection
         try:
-            return projection.related(self._home, self._token, ref, provider, limit=limit, mode=mode)
+            return projection.related(self._home, self._token, ref, provider, limit=limit, mode=mode,
+                                      session=self._service)
         except SourceError as exc:
             _raise_source_error(exc)
             raise
