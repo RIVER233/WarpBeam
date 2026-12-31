@@ -1,4 +1,4 @@
-"""Offline 0.2.0 -> 0.3.0 -> 0.2.0 rehearsal. Never accepts a live library."""
+"""Offline upgrade from published 0.2.0 or 0.3.0 and rollback. Synthetic homes only."""
 import argparse
 import hashlib
 import json
@@ -9,7 +9,10 @@ import sys
 import tempfile
 import venv
 
-PREVIOUS = "880cf53c5622f1c91cf50b741f49b91dcd5a5bbb88d69de67b586976b3ea617e"
+PREVIOUS = {
+    "880cf53c5622f1c91cf50b741f49b91dcd5a5bbb88d69de67b586976b3ea617e": "0.2.0",
+    "bcbf9992e1038011081128e68a6407c520126655dee610ba47291797cd64df64": "0.3.0",
+}
 
 # Each process imports only its installed wheel. No grants cross the process boundary.
 PROBE = """
@@ -44,6 +47,9 @@ with wb.reader(grant["token"]) as reader:
     if step == "upgrade":
         from warpbeam.memory import scope_pin
         assert len(scope_pin(home, grant["token"])) == 64
+        page = reader.list_documents(limit=1)
+        assert page["total"] == 1 and page["next_offset"] is None
+        assert page["documents"][0]["doc_id"] == "limit"
         wb.ingest_text("lab", "limit", 2, "Limit 3 ms")
         assert reader.search("Limit")["results"][0]["ref"] != ref
         assert "asset" not in reader.read_memory("limit")
@@ -64,8 +70,9 @@ def digest(path):
 
 
 def verify(previous, candidate, tmp):
-    if digest(previous) != PREVIOUS:
-        raise ValueError("expected the published 0.2.0 wheel")
+    pin = digest(previous)
+    if pin not in PREVIOUS:
+        raise ValueError("expected a published 0.2.0 or 0.3.0 wheel")
     env = dict(os.environ, HOME=str(tmp), USERPROFILE=str(tmp), PIP_NO_INDEX="1",
                PIP_CONFIG_FILE=os.devnull, PIP_DISABLE_PIP_VERSION_CHECK="1")
 
@@ -82,24 +89,24 @@ def verify(previous, candidate, tmp):
 
     old = install("previous", previous)
     new = install("candidate", candidate)
-    before = run(old, "-IBc", PROBE, "seed", "0.2.0")
+    before = run(old, "-IBc", PROBE, "seed", PREVIOUS[pin])
 
     def frozen():
         return {p: digest(p) for root in ("before", "seed") for p in (tmp / root).iterdir() if p.is_file()}
 
     baseline = frozen()
-    upgraded = run(new, "-IBc", PROBE, "upgrade", "0.3.0")
-    rolled_back = run(old, "-IBc", PROBE, "rollback", "0.2.0")
+    upgraded = run(new, "-IBc", PROBE, "upgrade", "0.3.1")
+    rolled_back = run(old, "-IBc", PROBE, "rollback", PREVIOUS[pin])
     if frozen() != baseline or not before == upgraded == rolled_back:
         raise RuntimeError("original, backup, citation or notebook changed")
     print(json.dumps(dict(upgrade="passed", rollback="passed", original_unchanged=True,
-                          previous_sha256=PREVIOUS, candidate_sha256=digest(candidate))))
+                          previous_sha256=pin, candidate_sha256=digest(candidate))))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("previous", type=Path, help="published 0.2.0 wheel")
-    parser.add_argument("candidate", type=Path, help="trusted 0.3.0 wheel")
+    parser.add_argument("previous", type=Path, help="published 0.2.0 or 0.3.0 wheel")
+    parser.add_argument("candidate", type=Path, help="trusted 0.3.1 wheel")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as directory:
         verify(args.previous.resolve(), args.candidate.resolve(), Path(directory))

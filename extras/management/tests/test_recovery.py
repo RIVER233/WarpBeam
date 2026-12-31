@@ -89,7 +89,7 @@ class Recovery(unittest.TestCase):
         self.assertFalse(target.exists())
 
     def test_previous_core_set_keeps_its_pin_and_quarantine(self):
-        for version in ("0.2.0", "0.3.0rc1", "0.3.0rc2"):
+        for version in ("0.2.0", "0.3.0rc1", "0.3.0rc2", "0.3.0"):
             with patch("warpbeam_management.recovery.__version__", version):
                 self.new_snapshot(version)
             self.assertEqual(verify(self.bundle, self.pin)[0]["version"], version)
@@ -97,7 +97,7 @@ class Recovery(unittest.TestCase):
             manifest = self.bundle / "recovery.json"
             self.assertEqual(vault.digest(manifest), self.pin)
         meta = json.loads(manifest.read_bytes())
-        for change in ({"version": "0.3.0rc0"}, {"version": "0.3.1"},
+        for change in ({"version": "0.3.0rc0"}, {"version": "0.3.2"},
                        {"version": "0.1.0"}, {"schema": "recovery/2"}):
             manifest.write_text(json.dumps(dict(meta, **change)), encoding="utf8")
             with self.assertRaisesRegex(CatalogError, "pin_mismatch"):

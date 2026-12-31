@@ -3,7 +3,7 @@
   "name": "io.github.RIVER233/warpbeam",
   "title": "WarpBeam",
   "description": "Trace claims to local documents and find stale citations after revisions with scoped MCP access.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "repository": {
     "url": "https://github.com/RIVER233/WarpBeam",
     "source": "github"

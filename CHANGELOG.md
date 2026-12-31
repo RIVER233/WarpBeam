@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## [0.3.1]
+
+- Start with `agent guide start` or use `agent capabilities PROFILE --workflow inventory`. The unfiltered commands still provide the full guide and workflow catalog. Both bundled skills load detailed procedures by task.
+- The optional management package 0.8.1 requires core 0.3.1 and accepts pinned 0.3.0 recovery sets alongside earlier supported versions. The offline kit rehearses upgrades and rollback from both 0.3.0 and 0.2.0. See [upgrade and rollback](docs/guides/upgrade-0.3.md).
 
 - Page `list_documents` in MCP and Python with `offset`, `next_offset` and an optional `listing_id` pin. Discard partial listings on `snapshot_changed`. The count remains page-local.
 - Use `agent capabilities PROFILE` to check the tools advertised by a fixed profile and identify missing workflow steps. Reader startup instructions explain inventory and evidence checks.
