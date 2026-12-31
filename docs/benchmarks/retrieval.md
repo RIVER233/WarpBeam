@@ -2,6 +2,8 @@
 
 [English overview](../../README.md) · [中文概览](../../README.zh-CN.md) · [Per-task results](rfc-optimized.json) · [Runner](../../scripts/rfc_retrieval.py) · [Inputs and labels](../../scripts/rfc_tasks.json)
 
+For the published 0.3.0 build see the [five-round replay · 0.3.0 五轮实测](0.3.0.md). The tables below preserve earlier runs. 下方表格保留旧版结果，计时口径与新实验不同。
+
 ## Where the second hop helped · 第二跳帮在哪里
 
 Of 18 tasks with known targets, the extra hop completed one more task. It retrieved one additional target on each of `email_dmarc` and `rpki_bgpsec_2hop`. The first hop accounted for six of the eight additional hits over linear search. For a reader looking for a related document quickly, the vector baseline was faster. For questions that require tracing dependencies, requesting two hops directly avoids a second retrieval call.
@@ -57,7 +59,7 @@ Measured on an Intel Core i7-14700F under Ubuntu on WSL, Python 3.12.12. The run
 
 1. Prepare the files listed in [the manifest](../../scripts/rfc_tasks.json) from the [RFC Editor](https://www.rfc-editor.org/rfc/). Keep the original bytes and filenames. The runner checks the digests before indexing.
 2. Prepare the [two pinned model files](../guides/projection.md) as `bge.onnx` and `tokenizer.json`. Install the versions recorded under `dependencies` in the result, including `lightrag-hku==1.5.9rc2`. The runner uses a private LightRAG API and checks that version.
-3. From the repository root run `python -B scripts/rfc_retrieval.py RFC_DIR MODEL_DIR > local.json`. Compare the document IDs and hits on each task before interpreting timings.
+3. For the historical single measurement use the matching revision. The current runner defaults to five timed rounds after warm-up. Run `python -B scripts/rfc_retrieval.py RFC_DIR MODEL_DIR --rounds 5 > local.json`. Compare the document IDs and hits on each task before interpreting timings.
 
 ## Storage and recovery · 存储与恢复
 
