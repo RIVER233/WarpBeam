@@ -181,18 +181,15 @@ def _replay(parts, assets):
         parts.append(Passage(page, text, chunk_digest(page, i, text), **assets.get(i, {})))
 
 
-def load(db, key, passages=None, *, assets=None):
-    """Load verified text. Optionally compare against the stored compatibility rows."""
+def load_text(db, key, source_digest):
+    """Verify one representation without consulting the current search projection."""
     if not exists(db):
         return None
-    row = db.execute("""SELECT r.representation_id,r.recipe,r.mapping_digest,h.event,i.digest
-        FROM representations r JOIN heads h ON h.source_id=r.domain AND h.doc_id=r.doc_id
-        AND h.revision=r.revision JOIN indexed i ON i.domain=r.domain AND i.doc_id=r.doc_id
-        AND i.revision=r.revision
-        WHERE r.domain=? AND r.doc_id=? AND r.revision=? AND h.payload IS NOT NULL""", key).fetchone()
+    row = db.execute("""SELECT representation_id,recipe FROM representations
+        WHERE domain=? AND doc_id=? AND revision=?""", key).fetchone()
     if not row:
         return None
-    rid, recipe, mapping, raw, projection = row
+    rid, recipe = row
     try:
         parts = Extraction(json.loads(recipe))
     except (ValueError, TypeError):
@@ -201,7 +198,33 @@ def load(db, key, passages=None, *, assets=None):
             FROM text_blocks WHERE domain=? AND doc_id=? AND revision=? ORDER BY start,seq""", key):
         _check(seq == len(parts.blocks) and start == parts.size and isinstance(text, str))
         parts.block(page, kind, text)
-    _check(identity(key, json.loads(raw)["sha256"], parts) == rid)
+    _check(identity(key, source_digest, parts) == rid)
+    return rid, parts
+
+
+def load(db, key, passages=None, *, assets=None):
+    """Load verified text. Optionally compare against the stored compatibility rows."""
+    if not exists(db):
+        return None
+    row = db.execute("""SELECT r.mapping_digest,h.event,i.digest
+        FROM representations r JOIN heads h ON h.source_id=r.domain AND h.doc_id=r.doc_id
+        AND h.revision=r.revision JOIN indexed i ON i.domain=r.domain AND i.doc_id=r.doc_id
+        AND i.revision=r.revision
+        WHERE r.domain=? AND r.doc_id=? AND r.revision=? AND h.payload IS NOT NULL""", key).fetchone()
+    if not row:
+        return None
+    mapping, raw, projection = row
+    rid, parts = load_text(db, key, json.loads(raw)["sha256"])
+    load_windows(db, key, parts, rid, projection, mapping, assets)
+    if passages is not None:
+        _check(len(passages) == len(parts))
+        for p, stored in zip(parts, passages):
+            _check((p.page, p.text, p.chunk_id) == (stored.page, stored.text, stored.chunk_id))
+    return parts
+
+
+def load_windows(db, key, parts, rid, projection, mapping, assets=None):
+    """Attach verified compatibility windows to previously verified text."""
     for i, pos, origin, size in db.execute("""SELECT ordinal,local_start,origin,size
             FROM window_spans WHERE domain=? AND doc_id=? AND revision=? ORDER BY ordinal,local_start""", key):
         if i == len(parts.windows):
@@ -212,11 +235,6 @@ def load(db, key, passages=None, *, assets=None):
     _replay(parts, assets or {})
     actual = "".join(p.chunk_id for p in parts)
     _check(hashlib.sha256(actual.encode()).hexdigest() == projection)
-    if passages is not None:
-        _check(len(passages) == len(parts))
-        for p, stored in zip(parts, passages):
-            _check((p.page, p.text, p.chunk_id) == (stored.page, stored.text, stored.chunk_id))
-    return parts
 
 
 def verify(db):

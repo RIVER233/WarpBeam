@@ -6,7 +6,7 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
-from . import access, assets, audit, editions, report, service
+from . import access, assets, audit, editions, ranges, report, service
 from .contracts import Event, SourceError
 from .storage import SourceBackend
 from .store import MAX_BYTES, SourceStore
@@ -78,11 +78,11 @@ def _raise_source_error(exc: SourceError) -> None:
     code = str(exc)
     if code in ("unauthorized", "denied"):
         raise UnauthorizedError(code, status=401 if code == "unauthorized" else 403) from None
-    if code in ("stale", "snapshot_changed"):
+    if code in ("stale", "snapshot_changed", "representation_changed"):
         raise StaleEvidenceError(code, status=409) from None
     if code == "conflict":
         raise ConflictError(code, status=409) from None
-    if code in ("invalid_arguments", "invalid_event", "invalid_grant", "missing", "invalid_concept", "unresolved",
+    if code in ("invalid_arguments", "invalid_event", "invalid_grant", "unmapped", "missing", "invalid_concept", "unresolved",
                 "resource_unavailable", "file_budget", "invalid_asset", "invalid_object", "asset_mismatch", "asset_too_large",
                 "parent_mismatch", "dependency_cycle", "quote_missing", "quote_ambiguous",
                 "missing_quote", "ambiguous_quote", "same_document", "queue_full", "target_quote_required", "proposal_mismatch"):
@@ -156,6 +156,33 @@ class ScopedReader:
         if domain is not None:
             args["domain"] = domain
         return self._call(op, args)
+
+    def _range_call(self, name, **args):
+        try:
+            return ranges.call(self._service, self._token, name, {k:v for k,v in args.items() if v is not None})
+        except SourceError as exc:
+            _raise_source_error(exc)
+            raise
+
+    def read_continuous(self, ref: str, *, start: int | None = None, next_start: int | None = None,
+                        limit: int = 2000, representation_id: str | None = None,
+                        snapshot_id: str | None = None) -> dict[str, Any]:
+        """Read normalized text. Pass next_start with both IDs to continue the same view."""
+        return self._range_call(ranges.READ, ref=ref, start=start, next_start=next_start, limit=limit,
+                                representation_id=representation_id, snapshot_id=snapshot_id)
+
+    def locate_evidence(self, ref: str, *, quote: str | None = None, start: int | None = None,
+                        end: int | None = None, sha256: str | None = None, scope: str = "passage",
+                        representation_id: str | None = None, snapshot_id: str | None = None) -> dict[str, Any]:
+        """Locate a literal or a hashed half-open span. Document coordinates require a representation ID."""
+        return self._range_call(ranges.LOCATE, ref=ref, quote=quote, start=start, end=end, sha256=sha256,
+                                scope=scope, representation_id=representation_id, snapshot_id=snapshot_id)
+
+    def resolve_anchor(self, anchor: Mapping[str, Any]) -> dict[str, Any]:
+        """Recheck a text anchor with current authorization, independent of window identity."""
+        if not isinstance(anchor, Mapping):
+            raise ValidationError("invalid_arguments", status=422)
+        return self._range_call(ranges.RESOLVE, anchor=dict(anchor))
 
     def resolve_evidence(self, items: Sequence[str | Mapping[str, Any]], *,
                          snapshot_id: str | None = None) -> dict[str, Any]:
@@ -447,9 +474,11 @@ class ScopedReader:
 
     @staticmethod
     def tool_specs(*, include_discovery: bool = True, include_graph: bool = False,
-                   include_proposals: bool = False) -> list[dict[str, Any]]:
+                   include_proposals: bool = False, include_ranges: bool = False) -> list[dict[str, Any]]:
         """Static schemas, read-only by default. Live MCP tools/list checks the grant."""
         specs = list(service.tools(("describe", "search", "read", "resolve")))
+        if include_ranges:
+            specs.extend(ranges.SCHEMAS)
         if include_discovery:
             specs.extend([audit.SCHEMA, report.SCHEMA, editions.SCHEMA])
         if include_graph:

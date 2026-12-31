@@ -8,6 +8,33 @@
 
 `warpbeam` 提供零第三方依赖、带类型标注的 Python SDK，与 CLI、回环 HTTP 和 MCP stdio 共用同一 SQLite 证据内核与权限校验逻辑。
 
+## 连续阅读与文字引文（开发版）
+
+安装本文对应的开发版，在 MCP 启动参数中显式加 `--continuous`，或在 Python 中使用读者句柄。静态工具清单用 `ScopedReader.tool_specs(include_ranges=True)`，实际可用工具以 `tools/list` 为准。已发布的 0.3.2 wheel 没有这些方法。未保存正文映射的旧资料仍可按段读取，范围接口会报 `unmapped`。
+
+```python
+with wb.reader(token) as reader:
+    ref = reader.search("强度")["results"][0]["ref"]
+    page = reader.read_continuous(ref, start=0, limit=2000)
+    pins = {k: page[k] for k in ("representation_id", "snapshot_id")}
+    while True:
+        print(page["text"], end="")
+        if page["incomplete"] or page["gaps"]:
+            # 按物理页检查分隔、缺页和排除范围。
+            pass
+        if page["next_start"] is None:
+            break
+        page = reader.read_continuous(ref, next_start=page["next_start"], **pins)
+
+    hit = reader.locate_evidence(ref, scope="document", quote="抗压强度达到设计值", **pins)
+    checked = reader.resolve_anchor(hit["anchor"])
+```
+
+- `read_continuous` 省略 start 从当前命中窗口首个真实位置开始。显式 0 从正文开头读。每次上限 8,000 个 Unicode 码点，实际返回量还受块数和 MCP 帧长限制。续读传 next_start 和两个原始 ID。快照变化从头重查。分页复用同一读者上下文，首次核验整篇正文，连接最多保留最近一篇。原位文件每次重验。
+- 以 blocks、gaps、incomplete 判断本次覆盖。翻到末尾只说明已读到当前表示末尾。PDF 使用解析文本与物理页，分隔字符、缺页和结构块边界不能跨越引用。正文位置采用零基半开码点范围。旧 `read` 的 offset 仍然是段序。
+- `locate_evidence` 默认在指定段内找原句，或传段内 start、end 和 UTF-8 sha256。按正文定位传 scope=document 和 representation_id。原句重复时须指定 start。每次最多引用 4,096 码点。location/1 的 anchor 独立于切片，citation 是可选的旧段内见证。原句跨窗口且没有完整覆盖的旧段时 citation 为空。
+- `resolve_anchor` 重验授权、版次、正文表示、范围与逐字摘要。换版或撤回后拒绝旧引文。只处理文字，表头、单位、图片等资源仍需单独复核。图谱预览仍要求一段完整见证，按正文中真实出现的位置判断唯一性。
+
 ## 权限边界
 
 0.3.1 的 `reader.list_documents(offset=..., listing_id=...)` 可在同一查询下[分页盘点文档](../capabilities.zh-CN.md#分页盘点文档)。正式版 0.3.0 wheel 仅支持 `query` 和 `limit`。

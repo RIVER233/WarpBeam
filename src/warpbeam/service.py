@@ -195,7 +195,7 @@ class Service:
                     if succeeded:
                         db.commit()
                     else:
-                        db.wb_projection = None
+                        db.wb_projection = db.wb_text = None
                         db.rollback()
                         db.execute("DROP TABLE IF EXISTS temp.scoped")
                         if hasattr(db, "wb_scoped_key"):

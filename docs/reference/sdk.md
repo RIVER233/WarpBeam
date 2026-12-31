@@ -8,6 +8,25 @@
 
 The `warpbeam` package exposes a typed, zero-dependency Python SDK backed by the same SQLite evidence core and permission checks as the CLI, loopback HTTP server and MCP stdio transport.
 
+## Continuous text and exact quotes (development build)
+
+Use a context-managed reader or opt into `warpbeam mcp --continuous` with a reader grant.
+The default tools and the passage offsets of `read` are unchanged. Existing documents
+without an origin map report `unmapped`. See the [example](sdk.zh-CN.md).
+
+1. Open `read_continuous(ref, start=0)` for the beginning, or omit start for the hit.
+   Continue using the returned next_start, representation_id and snapshot_id together.
+   Check blocks, gaps and incomplete. Limits count Unicode code points (default 2,000,
+   maximum 8,000). A page may be shorter. Restart after snapshot_changed.
+2. Call `locate_evidence(ref, quote=...)` for a literal in that passage or pass start,
+   exclusive end and sha256 of UTF-8 text. Use scope="document" with representation_id
+   for document coordinates. Supply start to distinguish repeated occurrences.
+   A quote may span windows within one source block. The optional legacy citation
+   is null if no single window covers it. Maximum quote length is 4,096 code points.
+3. Recheck `resolve_anchor(result["anchor"])` under current authorization. Text anchors
+   pin the source revision, representation and quote. Check image and table resources
+   separately. Keep a reader open for paging to reuse the last verified document.
+
 ## Design boundary
 
 For 0.3.1 see [page a document inventory](../capabilities.md#inventory-a-library). Use `reader.list_documents(offset=..., listing_id=...)` with an unchanged query. The v0.3.0 wheel supports only `query` and `limit`.

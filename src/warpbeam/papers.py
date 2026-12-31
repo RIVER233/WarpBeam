@@ -33,13 +33,13 @@ def header_dois(header):
 def inspect(upload):
     data = decode(upload)
     chunks = intake.extract(MEDIA[upload["format"]], data)
-    header = "\n".join(p.text for p in chunks if p.page in (1, None))[:1200]
+    header = "".join(text for _, page, _, text in chunks.blocks if page in (1, None))[:1200]
     first = next((line.strip() for line in header.splitlines() if line.strip()), "")
     title = re.sub(r"^(title|题名)\s*[:：]\s*", "", first, flags=re.I)
     found = header_dois(header)
     return dict(title=title[:512], doi=next(iter(found)) if len(found) == 1 else "",
                 passages=len(chunks), sha256=intake.sha(data),
-                preview="\n\n".join(p.text for p in chunks[:32]))
+                preview="".join(row[3] for row in chunks.blocks)[:32000])
 
 
 def doi_key(value):

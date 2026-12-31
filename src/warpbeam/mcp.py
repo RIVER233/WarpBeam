@@ -5,7 +5,7 @@ import sys
 
 from . import candidates, graph_tools, paper_tools, passage_index, audit, editions, pursuit, report, suggestions
 from .contracts import SourceError
-from . import assets, findings, maintenance, memory, retrieval_tools
+from . import assets, findings, maintenance, memory, ranges, retrieval_tools
 
 from . import __version__
 from .service import LEXICAL_HELP, MAX_FRAME, OPERATIONS, decode, tools
@@ -35,7 +35,7 @@ def error(code, message, request_id=None):
 
 class Session:
     def __init__(self, service, token=None, *, discovery=False, scorer=None, graph=False, manager=None,
-                 retrieval=None, reader_profile=False):
+                 retrieval=None, reader_profile=False, continuous=False):
         if retrieval and (retrieval.home != service.store.home or retrieval.token != token):
             raise SourceError("denied")
         self.retrieval = retrieval
@@ -43,6 +43,7 @@ class Session:
         self.scorer = scorer
         self.graph = graph
         self.reader_profile = reader_profile
+        self.continuous = continuous
         self.discovery = discovery
         self.token = token
         self.service = service
@@ -89,6 +90,8 @@ class Session:
             if code:
                 return error(-32001, "Access unavailable", request_id)
             result = {"tools": tools(info["operations"])}
+            if self.continuous and info.get("read_only"):
+                result["tools"].extend(ranges.SCHEMAS)
             if self.retrieval and info.get("read_only"):
                 try:
                     result["tools"].extend(self.retrieval.catalog())
@@ -152,7 +155,19 @@ class Session:
         elif method == "tools/call":
             name = params.get("name")
             args = params.get("arguments", {})
-            if self.retrieval and name in retrieval_tools.NAMES:
+            if self.continuous and name in ranges.NAMES:
+                try:
+                    def fits(result):
+                        return len(encode_reply(tool_reply(request_id, result))) + 1 <= MAX_FRAME
+                    body = ranges.call(self.service, self.token, name, args, fits=fits)
+                    if not fits(body):
+                        raise SourceError("response_too_large")
+                    code = 0
+                except SourceError as exc:
+                    body, code = {"error": str(exc)}, 2
+                except (OSError, sqlite3.Error, ValueError):
+                    body, code = {"error": "storage_error"}, 3
+            elif self.retrieval and name in retrieval_tools.NAMES:
                 try:
                     body, code = self.retrieval.call(name, args, session=self.service), 0
                 except SourceError as exc:
@@ -236,9 +251,9 @@ class Session:
 
 
 def serve(service, token, *, paired=None, discovery=False, scorer=None, graph=False, manager=None,
-          retrieval=None, reader_profile=False):
+          retrieval=None, reader_profile=False, continuous=False):
     session = Session(service, token, discovery=discovery, scorer=scorer, graph=graph,
-                      manager=manager, retrieval=retrieval, reader_profile=reader_profile)
+                      manager=manager, retrieval=retrieval, reader_profile=reader_profile, continuous=continuous)
     stream = sys.stdin.buffer
     try:
         while line := stream.readline(MAX_FRAME + 1):

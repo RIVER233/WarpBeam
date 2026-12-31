@@ -215,6 +215,9 @@ def authorize(db, token, *, allow_files=False):
 
 @contextmanager
 def read_view(db, grant):
+    text = getattr(db, "wb_text", None)
+    if text is not None and text[0] != grant["id"]:
+        db.wb_text = None
     resident = getattr(db, "wb_projection", None)
     if resident is not None and resident[0][1] != grant["id"]:
         db.wb_projection = None

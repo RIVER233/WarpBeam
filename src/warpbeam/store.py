@@ -37,6 +37,7 @@ class CachedConnection(sqlite3.Connection):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.wb_text = self.wb_read_bounds = None
         self.wb_snapshot_cache = {}
         self.wb_domain_fts_cache = {}
         self.wb_data_version = None
@@ -45,7 +46,7 @@ class CachedConnection(sqlite3.Connection):
         self.wb_scoped_key = None
 
     def close(self):
-        self.wb_projection = None
+        self.wb_projection = self.wb_text = None
         super().close()
 
 

@@ -165,8 +165,12 @@ class ParseSession:
             db.execute("INSERT OR REPLACE INTO parser_requests VALUES(?,?,?)", (domain,key,job))
             before = []
             if indexed(db, domain, key, event.revision):
-                before = db.execute("SELECT page,body FROM passages WHERE domain=? AND doc_id=? ORDER BY ordinal",
-                                    (domain,key)).fetchall()
+                prior = text_projection.load_text(db, (domain,key,event.revision), event.sha256)
+                if prior:
+                    before = [(pg, text) for _, pg, kind, text in prior[1].blocks if text and kind != "separator"]
+                else:
+                    before = db.execute("SELECT page,body FROM passages WHERE domain=? AND doc_id=? ORDER BY ordinal",
+                                        (domain,key)).fetchall()
         if cached is not None:
             parsed = cached
         elif archive is not None:
@@ -192,7 +196,7 @@ class ParseSession:
                     quality=quality.summarize(count, parts), id=job)
         for pg in parsed.get("uncertain", []):
             info["quality"]["pages"][pg-1]["flags"].append("low_confidence")
-        after = [(chunk.page,chunk.text) for chunk in parts]
+        after = [(pg, text) for _, pg, kind, text in parts.blocks if text and kind != "separator"]
         def summary(rows):
             out = {}
             for pg, body in rows:

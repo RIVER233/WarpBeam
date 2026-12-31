@@ -147,6 +147,7 @@ def parser():
     broker.add_argument("--library-id", help=argparse.SUPPRESS)
     commands.add_parser("gui", help="configure parsers, clients and permissions")
     mcp = commands.add_parser("mcp", help="run an MCP tools server on stdio")
+    mcp.add_argument("--continuous", action="store_true", help="enable normalized reading and text anchors")
     mcp.add_argument("--discovery", action="store_true", help="offer discovery/1 to reader grants")
     mcp.add_argument("--graph", action="store_true", help="offer evidence_paths to an opted-in reader")
     mcp.add_argument("--retrieval", action="store_true", help="offer batch BM25 and optional local vectors")
@@ -301,7 +302,7 @@ def run(args):
         from .clients import load_grant
         if args.pair is not None:
             if any((args.profile is not None, args.retrieval, args.bge_dir, args.sync_budget,
-                    args.discovery, args.graph)):
+                    args.discovery, args.graph, args.continuous)):
                 raise SourceError("invalid_arguments")
             from .pairing import Reader
             reader = Reader(home, args.pair)
@@ -335,7 +336,7 @@ def run(args):
                                   unavailable=bool(args.bge_dir and provider is None))
         try:
             serve(Service(home, args.trace, pool=True), token, discovery=args.discovery, graph=args.graph,
-                  manager=manager, retrieval=retrieval, reader_profile=reader_profile)
+                  manager=manager, retrieval=retrieval, reader_profile=reader_profile, continuous=args.continuous)
         finally:
             if retrieval:
                 retrieval.close()

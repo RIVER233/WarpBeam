@@ -129,12 +129,30 @@ PREVIEW_SCHEMA = {
 
 
 def _anchor(view, item):
-    from . import retrieval
+    from . import ranges, retrieval
     db = view.snapshot.db
     quote = item["quote"]
     if not retrieval.initialized(db):
         return None, "not_found"
-    # heads is already restricted to the current reader. Never probe excluded rows.
+    # The view restricts heads before any text or projection lookup. Retain
+    # at most one verified document within this preview transaction.
+    key = (view.domain, item["doc_id"], item["revision"])
+    try:
+        doc = getattr(view, "_preview_doc", None)
+        if doc is None or doc.key != key:
+            doc = ranges.current(db, *key)
+            view._preview_doc = doc
+        start = doc.unique(quote)
+        witness = doc.witness(db, start, start + len(quote))
+        if not witness:
+            return None, "not_found"
+        return (witness["ref"], dict(text=quote, start=witness["start"], end=witness["end"])), None
+    except SourceError as exc:
+        if str(exc) == "ambiguous_quote":
+            return None, "ambiguous_quote"
+        if str(exc) != "unmapped":
+            return None, "not_found"
+    # Legacy libraries lack origins. Refuse multiple hits rather than guessing.
     rows = db.execute("""SELECT h.event,p.chunk_id,p.page,p.body,p.ordinal,NULL
         FROM heads h JOIN passages p ON p.domain=h.source_id AND p.doc_id=h.doc_id
           AND p.revision=h.revision WHERE h.source_id=? AND h.doc_id=? AND h.revision=?

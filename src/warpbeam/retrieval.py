@@ -52,6 +52,7 @@ def _sync_connection_cache(db):
     if getattr(db, "wb_data_version", None) != dv:
         if hasattr(db, "wb_snapshot_cache"):
             db.wb_snapshot_cache.clear()
+            db.wb_text = db.wb_read_bounds = None
         if hasattr(db, "wb_domain_fts_cache"):
             db.wb_domain_fts_cache.clear()
         if hasattr(db, "wb_scoped_key"):
@@ -126,8 +127,11 @@ def _complete(db, key, revision, digest, bounds):
     if bounds:
         if not 1 <= bounds[1] - bounds[0] + 1 <= MAX_CHUNKS:
             return False
-        rows = db.execute("""SELECT chunk_id FROM passages WHERE rowid BETWEEN ? AND ?
-            AND domain=? AND doc_id=? AND revision=? ORDER BY rowid""", (*bounds, *key, revision))
+        rows = db.execute("""SELECT chunk_id,ordinal,rowid FROM passages WHERE rowid BETWEEN ? AND ?
+            AND domain=? AND doc_id=? AND revision=? ORDER BY rowid""", (*bounds, *key, revision)).fetchall()
+        if len(rows) != bounds[1]-bounds[0]+1 or any(
+                ordinal != i or slot != bounds[0]+i for i, (_, ordinal, slot) in enumerate(rows)):
+            return False
     else:
         rows = db.execute("""SELECT chunk_id FROM passages WHERE domain=? AND doc_id=?
             AND revision=? ORDER BY ordinal""", (*key, revision))
@@ -529,12 +533,27 @@ def read(db, value, domain, offset, limit):
     if anchor["status"] != "ok":
         return dict(anchor, schema="read/1")
     ref = Reference.parse(value)
-    rows = db.execute("""SELECT h.event,p.chunk_id,p.page,p.body,p.ordinal,NULL
+    key = ref.domain, ref.doc_id, ref.revision
+    # Avoid an FTS scan over every document. Treat old rowid ranges as hints
+    # only: verify the ordered IDs before using either bound.
+    bounds = _range(db, key[:2], ref.revision)
+    stamp = (key, bounds, anchor["snapshot_id"])
+    if bounds and getattr(db, "wb_read_bounds", None) != stamp:
+        row = db.execute("SELECT digest FROM indexed WHERE domain=? AND doc_id=? AND revision=?",
+                         key).fetchone()
+        if not row or not _complete(db, key[:2], ref.revision, row[0], bounds):
+            bounds = None
+        elif hasattr(db, "wb_read_bounds"):
+            db.wb_read_bounds = stamp
+    if bounds:
+        bounds = (bounds[0] + offset, min(bounds[1], bounds[0] + offset + limit))
+    sql = """SELECT h.event,p.chunk_id,p.page,p.body,p.ordinal,NULL
             FROM passages p JOIN heads h ON p.domain=h.source_id
                 AND p.doc_id=h.doc_id AND p.revision=h.revision
-            WHERE p.domain=? AND p.doc_id=? AND p.revision=? AND p.ordinal>=?
-            ORDER BY p.ordinal LIMIT ?""",
-                      (ref.domain, ref.doc_id, ref.revision, offset, limit + 1))
+            WHERE p.domain=? AND p.doc_id=? AND p.revision=? AND p.ordinal>=?"""
+    if bounds:
+        sql += " AND p.rowid BETWEEN ? AND ?"
+    rows = db.execute(sql + " ORDER BY p.ordinal LIMIT ?", (*key, offset, *(bounds or ()), limit + 1))
     hits = checked_hits(rows)
     return {"schema": "read/1", "status": "ok", "http_status": 200,
             "snapshot_id": anchor["snapshot_id"], "offset": offset,
