@@ -23,14 +23,17 @@ from .store import SourceStore
 LIST_TOOL = "list_documents"
 LIST_SCHEMA = {
     "name": LIST_TOOL,
-    "description": "List visible cards (default 20). Count covers this reply only. "
-                   "Match exact IDs as titles may keep old filenames.",
+    "description": "List visible documents by ID. Query matches card metadata by substring. "
+                   "Use next_offset as offset with the same query and listing_id until null. "
+                   "Restart on snapshot_changed. Count covers this page, total covers all matches.",
     "inputSchema": {
         "type": "object",
         "additionalProperties": False,
         "properties": {
             "query": {"type": "string", "maxLength": 200},
-            "limit": {"type": "integer", "minimum": 1, "maximum": 50},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 20},
+            "offset": {"type": "integer", "minimum": 0, "default": 0},
+            "listing_id": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         },
     },
     "annotations": {"readOnlyHint": True},
@@ -174,15 +177,18 @@ def _doc_card(db, domain: str, doc_id: str, rev: int, raw_event: str, passages_c
     }
 
 
-def list_documents(home, token, args: dict[str, Any] | None = None) -> dict[str, Any]:
+def list_documents(home, token, args: dict[str, Any]) -> dict[str, Any]:
     """Return scoped Paper-Schema overview cards without dumping body text or image payloads."""
-    args = args or {}
-    if not isinstance(args, dict):
+    if not isinstance(args, dict) or args.keys() - LIST_SCHEMA["inputSchema"]["properties"].keys():
         raise SourceError("invalid_arguments")
-    query = str(args.get("query") or "").strip().casefold()
-    limit = args.get("limit", 20)
-    if type(limit) is not int or not 1 <= limit <= 50:
+    query = args.get("query", "")
+    limit, offset = args.get("limit", 20), args.get("offset", 0)
+    pin = args.get("listing_id")
+    if (type(limit) is not int or not 1 <= limit <= 50 or type(offset) is not int or offset < 0
+            or not isinstance(query, str) or len(query) > 200 or re.search(r"[\ud800-\udfff]", query)
+            or ("listing_id" in args and (not isinstance(pin, str) or not re.fullmatch("[0-9a-f]{64}", pin)))):
         raise SourceError("invalid_arguments")
+    query = query.strip().casefold()
 
     with SourceStore(home, readonly=True).connect() as db:
         db.execute("BEGIN")
@@ -193,11 +199,17 @@ def list_documents(home, token, args: dict[str, Any] | None = None) -> dict[str,
         rows = db.execute(
             "SELECT doc_id, revision, event FROM heads WHERE source_id=? AND payload IS NOT NULL ORDER BY doc_id",
             (domain,),
-        ).fetchall()
+        )
+        # The lexical snapshot alone omits unindexed heads and the metadata filter.
+        # Pin the ordered matching revisions too. Never hash a row outside this grant.
+        digest = hashlib.sha256(json.dumps(["listing/1", domain, query, retrieval.snapshot(db, domain)]).encode())
         cards: list[dict[str, Any]] = []
         counts = retrieval.passage_counts(db, domain)
+        total = 0
         for doc_id, rev, raw_event in rows:
-            card = _doc_card(db, domain, doc_id, rev, raw_event, counts.get(doc_id, 0))
+            card = None
+            if query or offset <= total < offset + limit:
+                card = _doc_card(db, domain, doc_id, rev, raw_event, counts.get(doc_id, 0))
             if query:
                 hay = " ".join([
                     card["doc_id"],
@@ -208,12 +220,22 @@ def list_documents(home, token, args: dict[str, Any] | None = None) -> dict[str,
                 ]).casefold()
                 if query not in hay:
                     continue
-            cards.append(card)
-            if len(cards) >= limit:
-                break
+            digest.update(raw_event.encode() + b"\0")
+            if offset <= total < offset + limit:
+                cards.append(card)
+            total += 1
+        listing_id = digest.hexdigest()
+        if pin is not None and pin != listing_id:
+            raise SourceError("snapshot_changed")
+    end = offset + len(cards)
     return {
         "schema": "paper_schema/1",
         "domain": domain,
+        "listing_id": listing_id,
+        "offset": offset,
+        "next_offset": end if end < total else None,
+        "total": total,
+        "truncated": end < total,
         "count": len(cards),
         "documents": cards,
     }

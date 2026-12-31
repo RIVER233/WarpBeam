@@ -33,6 +33,14 @@ class AgentSetup(unittest.TestCase):
                 self.assertNotIn(clients.load(home,key), json.dumps(reply))
                 self.assertIn("--graph",reply["stdio"]["args"])
                 self.assertEqual(call("check",key),reply)
+                info = call("capabilities",key)
+                self.assertEqual(info["tools"], tools)
+                self.assertEqual(info["scope"], "domain")
+                self.assertTrue(info["workflows"]["inventory"]["available"])
+                self.assertEqual(info["workflows"]["links"]["missing"], ["preview_relations"])
+                self.assertIn("ask_owner", info["workflows"]["imports"])
+                self.assertNotIn("stdio", info)
+                self.assertNotIn(clients.load(home,key), json.dumps(info))
                 overlay = call("dsh-patch",key)
                 self.assertNotIn(clients.load(home,key),json.dumps(overlay))
                 self.assertEqual(overlay[0]["insert"][0]["config"]["args"],reply["stdio"]["args"])
@@ -40,6 +48,8 @@ class AgentSetup(unittest.TestCase):
                 self.assertFalse(clients.secret(home,key).exists())
                 with self.assertRaises(SourceError):
                     call("check",key)
+                with self.assertRaises(SourceError):
+                    call("capabilities",key)
 
     def test_imports_preview_stage_and_review(self):
         from warpbeam import intake_queue, maintenance, mcp

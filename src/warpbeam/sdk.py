@@ -353,11 +353,15 @@ class ScopedReader:
         """Retired write route. Use the owner handle with a scoped reader token."""
         raise UnauthorizedError("owner_required", status=403)
 
-    def list_documents(self, *, query: str = "", limit: int = 20) -> dict[str, Any]:
-        """Step 1 (Paper Schema): compact scoped document/section/asset overview cards."""
+    def list_documents(self, *, query: str = "", limit: int = 20, offset: int = 0,
+                       listing_id: str | None = None) -> dict[str, Any]:
+        """Page visible cards. Reuse query and listing_id with next_offset until it is None."""
         from . import paper_tools
+        args = dict(query=query, limit=limit, offset=offset)
+        if listing_id is not None:
+            args["listing_id"] = listing_id
         try:
-            return paper_tools.list_documents(self._home, self._token, {"query": query, "limit": limit})
+            return paper_tools.list_documents(self._home, self._token, args)
         except SourceError as exc:
             _raise_source_error(exc)
             raise

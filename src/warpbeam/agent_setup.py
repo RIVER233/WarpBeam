@@ -13,6 +13,8 @@ def configure(commands):
     from . import pairing
     pairing.configure(actions)
     actions.add_parser("guide", help="discover owner workflows without opening a library")
+    capabilities = actions.add_parser("capabilities", help="probe a fixed profile and explain available workflows")
+    capabilities.add_argument("id", metavar="PROFILE")
     new = actions.add_parser("connect", help="issue and test a local MCP profile")
     memory.options(new)
     new.add_argument("name")
@@ -107,6 +109,44 @@ def _check(home, key):
     return result
 
 
+# Each workflow needs every listed tool. Profiles can overlap. A role name or
+# launch flag alone never establishes what this server actually advertised.
+_WORKFLOWS = {
+    "read": (("search", "resolve", "read"), "reader"),
+    "inventory": (("list_documents",), "reader profile"),
+    "report": (("audit_report",), "reader profile"),
+    "page": (("read_page", "get_resource"), "--graph"),
+    "links": (("preview_relations", "evidence_paths"), "--graph"),
+    "investigate": (("expand_search", "investigate_evidence"), "--graph"),
+    "edition": (("audit_evidence", "compare_edition"), "--graph"),
+    "portable": (("pack_asset", "audit_asset"), "MCP --discovery"),
+    "batch": (("search_documents", "search_passages"), "MCP --retrieval"),
+    "notebook": (memory.NAMES[:2], "connect --memory NAME"),
+    "write_notebook": (memory.NAMES[2:], "connect --memory NAME --memory-write"),
+    "propose": (("propose_finding",), "setup --suggest or connect --graph --suggest"),
+    "review": (("library_findings", "library_review"), "separate trusted reviewer"),
+    "imports": (maintenance.IMPORT_TOOLS, "separate trusted imports profile"),
+    "backup": (("library_backup", "library_verify"), "trusted library profile (all domains)"),
+    "restore": (("library_restore",), "trusted library profile (all domains)"),
+    "delegate": (("library_grant_reader", "library_revoke_reader"), "library with --delegate-readers"),
+}
+
+
+def _capabilities(profile):
+    available = set(profile["tools"])
+    workflows = {}
+    for name, (required, hint) in _WORKFLOWS.items():
+        missing = [tool for tool in required if tool not in available]
+        workflows[name] = dict(available=not missing, missing=missing, tools=list(required))
+        if missing:
+            workflows[name]["ask_owner"] = hint
+    return dict(schema="agent-capabilities/1", version=profile["version"], expires=profile["expires"],
+                scope="domain" if profile["documents"] is None else "selected_documents",
+                tools=profile["tools"], workflows=workflows,
+                guidance="Use tools/list in the target session. Ask the owner before changing access. "
+                         "Tool availability never approves a write, review or delegation.")
+
+
 def disconnect(home, key):
     path = clients.secret(home, key)
     if path.parent.is_symlink() or path.is_symlink():
@@ -140,7 +180,7 @@ def dispatch(home, args, *, via_setup=False):
                     migrate=["vault verify BACKUP","vault restore BACKUP","quota status"],
                     connection=["access list","agent connect NAME --domain DOMAIN --doc DOC",
                                 "agent dsh-patch PROFILE",
-                                "agent check PROFILE","agent disconnect PROFILE"],
+                                "agent check PROFILE","agent capabilities PROFILE","agent disconnect PROFILE"],
                     ingest=["vault sync FOLDER --domain DOMAIN","vault sync FOLDER --domain DOMAIN --stage",
                             "import inspect ID","import approve ID --plan PLAN","import publish ID"],
                     findings=["agent setup writer --suggest", "agent setup curator --role reviewer"],
@@ -151,6 +191,8 @@ def dispatch(home, args, *, via_setup=False):
                            "Use the returned stdio command and args. Verify tools/list and an actual read in the client.",
                            "Use setup for a whole domain including future documents. Use connect --doc for selected IDs.",
                            "Both include list_documents and audit_report. Add --graph for graph and extended evidence tools.",
+                           "Page list_documents with next_offset as offset, unchanged query and listing_id. "
+                           "Stop at null. On snapshot_changed discard partial results and restart.",
                            "Use a profile per client. Check before reuse. Confirm scope before rotating an inactive setup.",
                            "Inspect before approval. Never infer permission to upload, spend or withdraw.",
                            "Owner CLI access is privileged independently of the MCP grant."])
@@ -171,6 +213,8 @@ def dispatch(home, args, *, via_setup=False):
                                   config=dict(transport="stdio",serverName="warpbeam",failOnStartupError=True,**spec))])]
     if args.action == "check":
         return _check(home, args.id)
+    if args.action == "capabilities":
+        return _capabilities(_check(home, args.id))
     if args.action == "disconnect":
         return disconnect(home, args.id)
     with SourceStore(home, readonly=True).connect() as db:

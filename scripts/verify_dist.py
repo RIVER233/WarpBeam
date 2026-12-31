@@ -156,6 +156,9 @@ def verify(tmp, output, pdf_wheel):
     reader = json.loads(run(setup))
     basic = {"describe", "search", "resolve", "read", "list_documents", "audit_report"}
     check(set(reader["tools"]) == basic and not reader["graph"], "reader MCP tools")
+    capabilities = json.loads(run([*agent, "capabilities", reader["profile"]]))
+    check(set(capabilities["tools"]) == basic and capabilities["workflows"]["inventory"]["available"]
+          and not capabilities["workflows"]["imports"]["available"], "live reader capabilities")
     again = json.loads(run(setup))
     check(again["reused"] and again["profile"] == reader["profile"], "profile reuse")
     extended = json.loads(run([*setup, "--graph", "--rotate"]))
