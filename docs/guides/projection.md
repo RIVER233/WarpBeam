@@ -11,9 +11,12 @@ with an owner handle and a reader grant for the following example.
 For a fully authorized indexed domain, lexical search can use its persistent FTS table.
 For repeated queries use `with wb.reader(token) as reader:` or keep the MCP process alive.
 The same thread's read-only connection can reuse verified passages, tokenization,
-FTS5, vector matrices and incident signals. Each request reauthorizes. A changed
-scope or database invalidates the working set. In-place files still require live
-checks. See the [BGE measurements and limits](../benchmarks/retrieval-chain.zh-CN.md).
+FTS5, vector matrices and incident signals. Each request reauthorizes. Changes to
+the grant invalidate its working set. Managed passage sync stores document-level
+terms and validation metadata. After a database write, matching documents can
+retain their postings and vector rows within the same scope. Initial readers
+still verify the underlying text and vectors. In-place files require live
+checks. See the [incremental benchmark](../benchmarks/csl.zh-CN.md). See the [BGE measurements and limits](../benchmarks/retrieval-chain.zh-CN.md).
 Batch queries you already know. Keep verified references when a missing citation
 requires a follow-up. Recheck the evidence snapshot before combining readings.
 

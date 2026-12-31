@@ -7,7 +7,7 @@
 - **Agent** · [Read and cite](agent-start.md) · [查证与引用](agent-start.zh-CN.md) · [Profiles](capabilities.md) · [权限矩阵](capabilities.zh-CN.md)
 - **First run · 首次使用** · [Example](quickstart.md) · [示例](quickstart.zh-CN.md) · [Setup](setup.md) · [安装](setup.zh-CN.md) · [Offline commands](index.html)
 - **Examples · 实例** · [Revision](../examples/agent_memory.py) · [Portable record](../examples/portable_asset.py) · [Editions](../examples/evidence.py) · [Expected output](benchmarks/evidence.json)
-- **Measure · 实测** · [检索速度与知识库分工](benchmarks/retrieval-chain.zh-CN.md) · [0.3.0 RFC](benchmarks/0.3.0.md) · [Storage](reference/systems.md) · [存储](reference/systems.zh-CN.md)
+- **Measure · 实测** · [RFC 五轮复测](benchmarks/rfc-refresh.zh-CN.md) · [中文论文与 HNSW](benchmarks/csl.zh-CN.md) · [检索速度与知识库分工](benchmarks/retrieval-chain.zh-CN.md) · [0.3.0 RFC](benchmarks/0.3.0.md) · [Storage](reference/systems.md) · [存储](reference/systems.zh-CN.md)
 
 ## Guides
 

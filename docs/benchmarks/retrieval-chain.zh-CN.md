@@ -1,5 +1,7 @@
 # WarpBeam 检索链路与知识库分工
 
+[最新 RFC 五轮复测](rfc-refresh.zh-CN.md) · [单篇增量刷新与中文论文实验](csl.zh-CN.md)
+
 [逐题结果与计时](retrieval-chain.json) · [离线脚本](../../scripts/bench_retrieval_chain.py) · [任务和标注](../../scripts/rfc_tasks.json) · [使用指南](../guides/projection.zh-CN.md)
 
 在 36 篇公开 RFC、2,287 段、24 个任务上，常驻 MCP 的一次 BGE 短查询加一次批量引用复核，P50 从 **83.96 ms 降至 8.21 ms**。从已知段落追查两跳更费时。用 SDK 计入起点定位和末端核验，P50 从 **138.25 ms 降至 24.81 ms**。两条链路返回的内容和承担的工作不同。

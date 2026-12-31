@@ -1,5 +1,7 @@
 # Finding related RFCs from a passage · 从原文寻找相关规范
 
+[最新 RFC 五轮复测](rfc-refresh.zh-CN.md) · [单篇增量刷新与中文论文实验](csl.zh-CN.md)
+
 [English overview](../../README.md) · [中文概览](../../README.zh-CN.md) · [Per-task results](rfc-optimized.json) · [Runner](../../scripts/rfc_retrieval.py) · [Inputs and labels](../../scripts/rfc_tasks.json)
 
 For the published 0.3.0 build see the [five-round replay · 0.3.0 五轮实测](0.3.0.md). The tables below preserve earlier runs. 下方表格保留旧版结果，计时口径与新实验不同。

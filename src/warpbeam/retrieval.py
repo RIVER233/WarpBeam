@@ -56,7 +56,13 @@ def _sync_connection_cache(db):
             db.wb_domain_fts_cache.clear()
         if hasattr(db, "wb_scoped_key"):
             db.wb_scoped_key = None
-        db.wb_projection = None
+        # Only retain a candidate for document-level comparison. Nothing in
+        # this set is readable until authorization and per-document validation.
+        binding = getattr(db, "wb_projection", None)
+        if binding is not None:
+            scope, work = binding
+            old = work if "lex" in work else work.get("previous", {})
+            db.wb_projection = (scope, {"previous": old}) if old else None
         db.wb_data_version = dv
     return dv
 

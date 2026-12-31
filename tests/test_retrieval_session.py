@@ -132,3 +132,97 @@ class SessionIndexes(unittest.TestCase):
         self.provider.callback = lambda: self.wb.revoke(self.full["id"])
         with self.assertRaises(UnauthorizedError):
             self.reader.search_passages(["signal"], self.provider)
+
+    def test_delta_only_loads_one_doc_and_keeps_full_idf(self):
+        reader = self.reader
+        def query(r):
+            return r.search_passages(["signal", "vector"], self.provider, mode="all")
+        query(reader)
+        self.wb.ingest_text("test", "rfc4000", 2, "vector revised\n\nsignal\n\nthird")
+        with patch.object(passage_index, "_materialize", wraps=passage_index._materialize) as texts, \
+             patch.object(passage_index, "_cache", wraps=passage_index._cache) as vectors:
+            stats = self.wb.sync_passage_vectors("test", self.provider)
+            result = query(reader)
+            self.assertEqual((stats["passages"], stats["indexed"], stats["reused"]), (5, 3, 2))
+            self.assertTrue(texts.called and vectors.called)
+            for call in texts.call_args_list:
+                self.assertEqual(set(call.args[1]), {"rfc4000"})
+            for call in vectors.call_args_list:
+                self.assertEqual(set(call.args[2]), {"rfc4000"})
+        reference = self.wb.reader(self.full["token"])
+        self.assertEqual(result, query(reference))
+        self.wb.withdraw("test", "rfc4001", 2)
+        self.assertEqual(query(reader), query(reference))
+        self.wb.ingest_text("test", "aaa", 1, "signal\n\nvector")
+        self.wb.sync_passage_vectors("test", self.provider)
+        self.assertEqual(query(reader), query(reference))
+        self.wb.ingest_text("other", "aaa", 1, "unrelated change")
+        with patch.object(passage_index, "_lexical", side_effect=AssertionError("rebuilt")):
+            query(reader)
+
+    def test_revision_change_plus_unrelated_raw_mutation_is_not_reused(self):
+        self.reader.search_passages(["vector"], self.provider)
+        self.wb.ingest_text("test", "rfc4000", 2, "new")
+        self.mutate("UPDATE passages SET body='altered' WHERE doc_id='rfc4001'")
+        with self.assertRaisesRegex(WarpBeamError, "index_integrity"):
+            self.wb.sync_passage_vectors("test", self.provider)
+        with self.assertRaisesRegex(WarpBeamError, "index_integrity"):
+            self.reader.search_passages(["signal"], mode="bm25")
+
+    def test_raw_vector_repair_and_guard_loss(self):
+        self.reader.search_passages(["vector"], self.provider)
+        self.mutate("UPDATE passage_vectors_v1 SET vector=X'01' WHERE doc_id='rfc4001'")
+        with self.assertRaisesRegex(WarpBeamError, "index_integrity"):
+            self.reader.search_passages(["vector"], self.provider)
+        self.assertEqual(self.wb.sync_passage_vectors("test", self.provider)["indexed"], 1)
+        self.reader.search_passages(["vector"], self.provider)
+        self.mutate("DROP TRIGGER prepare_passage_vectors_v1_update")
+        self.mutate("UPDATE passage_vectors_v1 SET vector=X'01' WHERE doc_id='rfc4001'")
+        with self.assertRaisesRegex(WarpBeamError, "index_integrity"):
+            self.reader.search_passages(["vector"], self.provider)
+        self.assertEqual(self.wb.sync_passage_vectors("test", self.provider)["indexed"], 1)
+
+    def test_lexical_fallback_without_vectors_reuses_unchanged_documents(self):
+        self.wb.ingest_text("plain", "one", 1, "first studying")
+        self.wb.ingest_text("plain", "two", 1, "second studied")
+        token = self.wb.grant("test", "plain")["token"]
+        with self.wb.reader(token) as r:
+            r.search_passages(["study"], mode="bm25")
+            self.wb.ingest_text("plain", "one", 2, "third studying\n\nfourth")
+            with patch.object(projection, "_tokens", wraps=projection._tokens) as tokens:
+                result = r.search_passages(["study"], mode="bm25")
+                self.assertNotIn("second studied", [c.args[0] for c in tokens.call_args_list])
+            self.assertEqual(result, self.wb.reader(token).search_passages(["study"], mode="bm25"))
+
+    def test_legacy_layout_and_damaged_terms_fall_back(self):
+        with TemporaryDirectory() as folder:
+            wb = WarpBeam(folder)
+            wb.ingest_text("legacy", "one", 1, "original")
+            wb.ingest_text("legacy", "two", 1, "other")
+            path = Path(folder)/"sources.sqlite"
+            with closing(sqlite3.connect(path)) as db, db:
+                db.execute(passage_index.TABLE + " WITHOUT ROWID")
+            wb.sync_passage_vectors("legacy", self.provider)
+            grant = wb.grant("test", "legacy")
+            with wb.reader(grant["token"]) as reader:
+                expected = reader.search_passages(["original"], self.provider)
+                with closing(sqlite3.connect(path)) as db, db:
+                    db.execute("UPDATE passage_prepared_v1 SET terms='bad' WHERE doc_id='one'")
+                self.assertEqual(reader.search_passages(["original"], self.provider), expected)
+                self.assertEqual(wb.sync_passage_vectors("legacy", self.provider, budget=0)["indexed"], 0)
+                wb.ingest_text("legacy", "one", 2, "revised")
+                self.assertEqual(wb.sync_passage_vectors("legacy", self.provider)["indexed"], 1)
+                self.assertEqual(reader.search_passages(["revised"], self.provider),
+                                 wb.reader(grant["token"]).search_passages(["revised"], self.provider))
+
+    def test_cold_token_reuse_does_not_change_localized_or_block_results(self):
+        with patch.object(projection, "_tokens", wraps=projection._tokens) as tokens:
+            self.reader.search_passages(["vector"], self.provider)
+            self.assertNotIn("Another vector.", [c.args[0] for c in tokens.call_args_list])
+        self.wb.ingest_text("test", "rfc4001", 2, "revised signal\n\nother")
+        self.wb.sync_passage_vectors("test", self.provider)
+        cold = self.wb.reader(self.full["token"])
+        for mode, localize in (("coverage", True), ("blocks", False), ("linear", False)):
+            def result(reader):
+                return reader.search_passages(["vector signal"], self.provider, mode=mode, localize=localize)
+            self.assertEqual(result(self.reader), result(cold))

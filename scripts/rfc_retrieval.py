@@ -64,10 +64,8 @@ def _norm_encode(bge: BGE, texts: list[str], role: str) -> np.ndarray:
 
 async def compare(root, corpus, bge, *, rounds=5):
     import lightrag
-    from lightrag import QueryParam
     from lightrag.kg.nano_vector_db_impl import NanoVectorDBStorage
     from lightrag.kg.shared_storage import initialize_share_data
-    from lightrag.operate import _get_vector_context
     from lightrag.utils import EmbeddingFunc, logger as lr_logger
 
     if lightrag.__version__ != "1.5.9rc2":
@@ -100,7 +98,34 @@ async def compare(root, corpus, bge, *, rounds=5):
     await store.upsert({f"chunk-{i:06d}": dict(content=text, file_path=doc, full_doc_id=doc)
                         for i, (doc, text) in enumerate(rows)})
     await store.index_done_callback()
-    reader = wb.reader(wb.grant("bench", "rfcs")["token"])
+    # Model and reader both stay alive across the replay, including warm-up.
+    with wb.reader(wb.grant("bench", "rfcs")["token"]) as reader:
+        results, names = await _replay(home, manifest, bge, store, reader, rounds)
+    await store.finalize()
+    summary = {}
+    for name in names:
+        times = [r[name]["ms"] for r in results]
+        enc_times = [r[name]["encode_ms"] for r in results]
+        eng_times = [r[name]["engine_ms"] for r in results]
+        summary[name] = dict(
+            hits=sum(r[name]["hits"] for r in results),
+            complete=sum(bool(t["targets"]) and r[name]["hits"] == len(t["targets"])
+                         for r, t in zip(results, manifest["tasks"], strict=True)),
+            p50_ms=round(float(np.median(times)), 2),
+            p95_ms=round(float(np.percentile(times, 95)), 2),
+            encode_p50_ms=round(float(np.median(enc_times)), 2),
+            engine_p50_ms=round(float(np.median(eng_times)), 2),
+            rounds=rounds,
+        )
+    return dict(warpbeam=__version__, source_sha256=fingerprint(), python=sys.version.split()[0],
+                dependencies={k: version(k) for k in ("lightrag-hku","numpy","tokenizers","onnxruntime","nano-vectordb")},
+                passages=len(rows), rounds=rounds, summary=summary, tasks=results)
+
+
+async def _replay(home, manifest, bge, store, reader, rounds):
+    from lightrag import QueryParam
+    from lightrag.operate import _get_vector_context
+
     names = ["linear", "one_hop", "two_hops", "naive"]
     results = []
     for i, task in enumerate(manifest["tasks"]):
@@ -154,25 +179,7 @@ async def compare(root, corpus, bge, *, rounds=5):
             if name in ("one_hop", "two_hops"):
                 record[name]["status"] = answer["status"]
         results.append(record)
-    await store.finalize()
-    summary = {}
-    for name in names:
-        times = [r[name]["ms"] for r in results]
-        enc_times = [r[name]["encode_ms"] for r in results]
-        eng_times = [r[name]["engine_ms"] for r in results]
-        summary[name] = dict(
-            hits=sum(r[name]["hits"] for r in results),
-            complete=sum(bool(t["targets"]) and r[name]["hits"] == len(t["targets"])
-                         for r, t in zip(results, manifest["tasks"], strict=True)),
-            p50_ms=round(float(np.median(times)), 2),
-            p95_ms=round(float(np.percentile(times, 95)), 2),
-            encode_p50_ms=round(float(np.median(enc_times)), 2),
-            engine_p50_ms=round(float(np.median(eng_times)), 2),
-            rounds=rounds,
-        )
-    return dict(warpbeam=__version__, source_sha256=fingerprint(), python=sys.version.split()[0],
-                dependencies={k: version(k) for k in ("lightrag-hku","numpy","tokenizers","onnxruntime","nano-vectordb")},
-                passages=len(rows), rounds=rounds, summary=summary, tasks=results)
+    return results, names
 
 
 if __name__ == "__main__":

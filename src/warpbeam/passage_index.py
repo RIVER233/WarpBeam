@@ -6,7 +6,7 @@ from hashlib import sha256
 from itertools import groupby
 from operator import itemgetter
 
-from . import selection, projection as base
+from . import prepared, selection, projection as base
 from .contracts import SourceError
 from .contracts.evidence import Reference
 
@@ -83,12 +83,20 @@ def sync(home, domain, provider, *, budget=MAX_ROWS, batch_size=128, token=None,
     raw = base.space(provider)
     with base._view(home, token, domain, memory=memory) as (db, vectors, scope, gaps):
         heads = base._heads(db, scope)
-        chunks, unique = _materialize(db, heads, spec)
-        cached, generation = _cache(vectors, scope, heads, spec, repair=True)
+        receipts = prepared.receipts(db, scope, heads) if gaps is None else {}
+        ready = {d: row for d, row in receipts.items() if row[0] == spec[0]}
+        pending = {doc: head for doc, head in heads.items() if doc not in ready}
+        chunks, unique = _materialize(db, pending, spec)
+        n = len(chunks) + sum(row[2] for row in ready.values())
+        count = len(unique) + sum(row[3] for row in ready.values())
+        size = sum(len(c[2].encode()) for c in chunks) + sum(row[4] for row in ready.values())
+        if n > MAX_ROWS or n*spec[1]*4 > base.MAX_BYTES or size > base.MAX_BYTES:
+            raise SourceError("narrow_scope")
+        cached, generation = _cache(vectors, scope, pending, spec, repair=True)
         missing = [key for key in unique if key not in cached]
         if estimate:
-            return dict(space=spec[0], missing=len(missing), reused=len(unique)-len(missing),
-                        gaps=gaps or [], vector_bytes=len(unique)*spec[1]*4)
+            return dict(space=spec[0], missing=len(missing), reused=count-len(missing),
+                        gaps=gaps or [], vector_bytes=count*spec[1]*4)
         if len(missing) > budget:
             raise SourceError("vector_budget")
     fresh = []
@@ -100,10 +108,14 @@ def sync(home, domain, provider, *, budget=MAX_ROWS, batch_size=128, token=None,
         for (doc, content), blob in zip(keys, vectors, strict=True):
             fields = (scope, doc, content, spec[0])
             fresh.append((*fields, blob, base._checksum(fields, blob)))
-    if fresh or gaps or (gaps is not None and generation.keys() - unique.keys()):
+    rows = list(prepared.prepare(pending, chunks, spec[0])) if gaps is None and pending else []
+    if fresh or rows or gaps or (gaps is not None and generation.keys() - unique.keys()):
         with base._view(home, token, domain, memory=memory, write=True) as (db, vectors, current, issues):
             if (current != scope or issues != gaps or base._heads(db, scope) != heads or _space(provider) != spec
-                    or _cache(vectors, scope, heads, spec, repair=True) != (cached, generation)):
+                    or (issues is None and prepared.receipts(db, scope, heads) != receipts)
+                    or _cache(vectors, scope, pending, spec, repair=True) != (cached, generation)):
+                raise SourceError("conflict")
+            if rows and _materialize(db, pending, spec)[0] != chunks:
                 raise SourceError("conflict")
             vectors.execute(TABLE)
             if gaps is not None:
@@ -113,8 +125,9 @@ def sync(home, domain, provider, *, budget=MAX_ROWS, batch_size=128, token=None,
                     blob = cached[doc, content]
                     fresh.append((*fields, blob, base._checksum(fields, blob)))
             vectors.executemany("INSERT OR REPLACE INTO passage_vectors_v1 VALUES(?,?,?,?,?,?)", fresh)
-    return dict(space=spec[0], passages=len(chunks), unique=len(unique), indexed=len(missing),
-                reused=len(unique)-len(missing), calls=calls, vector_bytes=len(unique)*spec[1]*4,
+            prepared.publish(vectors, rows)
+    return dict(space=spec[0], passages=n, unique=count, indexed=len(missing),
+                reused=count-len(missing), calls=calls, vector_bytes=count*spec[1]*4,
                 **({"gaps": gaps} if gaps is not None else {}))
 
 
@@ -176,7 +189,7 @@ def _rank(index, chunks, bounds, text, cos, terms, limit, mode, exclude, context
                     # one actual hit before fixing the passage and its reading budget.
                     expr = " OR ".join('"' + w + '"' for w in words)
                     hit = index.execute("""SELECT snippet(lex,1,'','','',1) FROM lex
-                                           WHERE rowid=? AND lex MATCH ?""", (i + 1, expr)).fetchone()
+                                           WHERE doc=? AND lex MATCH ?""", (doc, expr)).fetchone()
                     if hit:
                         pos = next((n for n in range(i, j) if hit[0] in terms[n]), pos)
                         inflected[doc] = hit[0]
@@ -184,8 +197,9 @@ def _rank(index, chunks, bounds, text, cos, terms, limit, mode, exclude, context
         return picked[doc]
 
     covered = set()
-    for doc, _ in lex[:7]:
-        covered.update(terms[locate(doc)])
+    if mode in ("all", "coverage"):
+        for doc, _ in lex[:7]:
+            covered.update(terms[locate(doc)])
     residual = [w for w in words if w not in covered][:24]
     extra = [(d, s) for d, s in _match(index, residual) if d != exclude] if mode in ("all", "coverage") else []
     orders = dict(bm25=[d for d, _ in lex], passage=[d for d, _ in dense],
@@ -261,31 +275,127 @@ def _require_graph(db, token, owner_domain):
             raise SourceError("denied")
 
 
-def _lexical(chunks, blocks, localize):
+class _Terms(list):
+    """Defer splitting and hashing tokens until a scoring route needs the set."""
+
+    def __getitem__(self, pos):
+        value = super().__getitem__(pos)
+        if isinstance(value, str):
+            value = set(value.split())
+            self[pos] = value
+        return value
+
+
+def _load_parts(db, vectors, domain, heads, work, spec, mode):
+    stamps = prepared.receipts(db, domain, heads)
+    old = work.pop("previous", {})
+    if old.get("lex_mode") != mode or mode[0] or old.get("passage_space") != spec:
+        old = {}
+    reuse = {doc for doc in stamps if old.get("stamps", {}).get(doc) == stamps[doc]
+             and heads[doc] == old["heads"].get(doc)}
+    pending = {d: h for d, h in heads.items() if d not in reuse}
+    fresh, unique = _materialize(db, pending, spec)
+    size = sum(len(c[2].encode()) for c in fresh) + sum(stamps[d][4] for d in reuse)
+    n = len(fresh) + sum(stamps[d][2] for d in reuse)
+    if n > MAX_ROWS or size > base.MAX_BYTES or (spec and n*spec[1]*4 > base.MAX_BYTES):
+        raise SourceError("narrow_scope")
+    if reuse and len(reuse) == len(heads) == len(old["heads"]):
+        for key in ("chunks", "stamps", "lex", "lex_mode", "passage_space", "passage_matrix"):
+            if key in old:
+                work[key] = old[key]
+        return
+    if reuse:
+        previous = old["chunks"][0]
+        bounds = old["lex"][1]
+        changed = {d: list(rows) for d, rows in groupby(fresh, key=itemgetter(0))}
+        chunks = []
+        for doc in heads:
+            if doc in reuse:
+                i, j = bounds[doc]
+                chunks.extend(previous[i:j])
+            else:
+                chunks.extend(changed[doc])
+    else:
+        chunks = fresh
+    work["chunks"] = chunks, {row[3] for row in chunks}, {row[1] for row in chunks}
+    work["stamps"] = stamps
+    # Without a receipt we always read and verify the actual rows first.
+    # Lexical-only libraries can still keep postings for byte-identical passages.
+    lexical_reuse = reuse.copy()
+    if old and not spec:
+        spans = old["lex"][1]
+        for doc, group in groupby(fresh, key=itemgetter(0)):
+            if doc in spans:
+                i, j = spans[doc]
+                if old["chunks"][0][i:j] == list(group):
+                    lexical_reuse.add(doc)
+    work["word_rows"] = prepared.lexical(db, pending, stamps) if not mode[0] else {}
+    if lexical_reuse:
+        work["patch"] = old["lex"], lexical_reuse
+    if spec and reuse:
+        cached, _ = _cache(vectors, domain, pending, spec)
+        if unique.keys() - cached.keys():
+            raise SourceError("vectors_incomplete")
+        matrix = old["passage_matrix"]
+        updated = base._matrix([cached[c[3]] for c in fresh], spec[1])
+        # Copy contiguous runs, never mutate a matrix held by a reentrant encoder.
+        pieces = []
+        offset = 0
+        for doc in heads:
+            if doc in reuse:
+                i, j = bounds[doc]
+                pieces.append(matrix[i:j])
+            else:
+                end = offset + len(changed[doc])
+                pieces.append(updated[offset:end])
+                offset = end
+        if isinstance(matrix, list):
+            work["passage_matrix"] = [row for piece in pieces for row in piece]
+        else:
+            import numpy as np
+            work["passage_matrix"] = np.concatenate(pieces)
+        work["passage_space"] = spec
+
+
+def _lexical(chunks, blocks, localize, word_rows, patch):
     lease = base._Index()
     index = lease.db
     bounds = {}
-    terms, tokens, lengths = [], [], []
+    terms, tokens, lengths = _Terms(), [], []
     if blocks:
         index.execute("CREATE VIRTUAL TABLE blocks USING fts5(body, tokenize='porter unicode61')")
         index.executemany("INSERT INTO blocks(rowid,body) VALUES(?,?)",
                           ((i+1, row[2]) for i, row in enumerate(chunks)))
     else:
-        index.execute("CREATE VIRTUAL TABLE lex USING fts5(doc UNINDEXED, terms, tokenize='porter unicode61')")
-        # _texts emits contiguous document ranges. Reuse each tokenization
-        # for passage scoring and document FTS, retaining one document at a time.
+        reuse = set()
+        if patch:
+            (previous, spans, old_terms, old_tokens, old_lengths), reuse = patch
+            previous.db.backup(index)
+            index.executemany("DELETE FROM lex WHERE rowid=?",
+                              ((previous.rows[d],) for d in spans if d not in reuse))
+            lease.rows = {d: previous.rows[d] for d in reuse}
+        else:
+            index.execute("CREATE VIRTUAL TABLE lex USING fts5(doc UNINDEXED, terms, tokenize='porter unicode61')")
+            lease.rows = {}
         for doc, group in groupby(chunks, key=itemgetter(0)):
             start = len(terms)
-            words = []
-            for _, _, body, _ in group:
-                seq = base._tokens(body)
-                words.extend(seq)
-                terms.append(set(seq))
-                tokens.append([w for w in seq if w not in _STOP] if localize else ())
-                lengths.append(len(body))
+            if doc in reuse:
+                i, j = spans[doc]
+                terms.extend(old_terms[i:j])
+                tokens.extend(old_tokens[i:j])
+                lengths.extend(old_lengths[i:j])
+            else:
+                bodies = [row[2] for row in group]
+                lines = word_rows[doc].split("\n") if doc in word_rows else [
+                    " ".join(base._tokens(body)) for body in bodies]
+                if len(lines) != len(bodies):
+                    raise SourceError("index_integrity")
+                terms.extend(lines)
+                tokens.extend([w for w in line.split() if w not in _STOP] if localize else () for line in lines)
+                lengths.extend(map(len, bodies))
+                lease.rows[doc] = index.execute("INSERT INTO lex(doc,terms) VALUES(?,?)",
+                                               (doc, " ".join(lines))).lastrowid
             bounds[doc] = (start, len(terms))
-            index.execute("INSERT INTO lex(rowid,doc,terms) VALUES(?,?,?)", (start + 1, doc, " ".join(words)))
-            del words
     index.commit()
     return lease, bounds, terms, tokens, lengths
 
@@ -315,8 +425,7 @@ def search(home, token, queries, provider, *, mode="linear", limit=10, owner_dom
         spec = None if mode == "bm25" else _space(provider)
         work = base._working(db, heads)
         if "chunks" not in work:
-            chunks, unique = _materialize(db, heads, spec)
-            work["chunks"] = chunks, set(unique), {row[1] for row in chunks}
+            _load_parts(db, vectors, domain, heads, work, spec, (mode == "blocks", localize))
         chunks, keys, refs = work["chunks"]
         if spec and len(chunks)*spec[1]*4 > base.MAX_BYTES:
             raise SourceError("narrow_scope")
@@ -343,7 +452,8 @@ def search(home, token, queries, provider, *, mode="linear", limit=10, owner_dom
             raise SourceError("invalid_vectors")
     blocks = mode == "blocks"
     if work.get("lex_mode") != (blocks, localize):
-        work["lex"] = _lexical(chunks, blocks, localize)
+        work["lex"] = _lexical(chunks, blocks, localize, work.pop("word_rows", {}),
+                               work.pop("patch", None))
         work["lex_mode"] = (blocks, localize)
     lease, bounds, terms, tokens, lengths = work["lex"]
     index = lease.db
