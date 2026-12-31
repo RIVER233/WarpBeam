@@ -4,40 +4,31 @@
 
 [返回首页](../README.zh-CN.md) · [English](setup.md)
 
-## 安装 0.3.0
+## 安装 0.3.1
 
-准备带 SQLite FTS5 的全新 Python 3.11–3.13 环境。从 [GitHub Releases](https://github.com/RIVER233/WarpBeam/releases) 或可信离线包取得 **0.3.0** 核心 wheel 和同版 `SHA256SUMS`，先核对摘要。早期本地构建可能使用相同版本号。已有资料库先按[升级与回退](guides/upgrade-0.3.md)验证副本。
+准备带 SQLite FTS5 的全新 Python 3.11–3.13 环境。从 [GitHub Releases](https://github.com/RIVER233/WarpBeam/releases) 或可信离线包取得 **0.3.1** 核心 wheel 和同版 `SHA256SUMS`，先核对摘要。早期本地构建可能使用相同版本号。已有资料库先按[升级与回退](guides/upgrade-0.3.md)验证副本。
 
 ```sh
-python -m pip install --no-index --no-deps ./warpbeam-0.3.0-py3-none-any.whl
+python -m pip install --no-index --no-deps ./warpbeam-0.3.1-py3-none-any.whl
 warpbeam --version
 ```
 
-版本不符时停止。需要 PDF 文字层时，将 `ci-pdf.lock` 指定的依赖放在同一目录，再运行 `python -m pip install --no-index --find-links . "warpbeam[pdf]==0.3.0"`。固定授权的文本读者无需安装桌面依赖或管理包。
+版本不符时停止。需要 PDF 文字层时，将 `ci-pdf.lock` 指定的依赖放在同一目录，再运行 `python -m pip install --no-index --find-links . "warpbeam[pdf]==0.3.1"`。固定授权的文本读者无需安装桌面依赖或管理包。
 
 ## Agent 部署
 
 [首次引用](quickstart.zh-CN.md) · [权限矩阵与分页示例](capabilities.zh-CN.md)
 
-当前主分支可用 `warpbeam --home LIB agent capabilities PROFILE` 查看本地启动配置支持的任务。MCP 客户端直接查 `tools/list`，仅在工具声明 `offset` 和 `listing_id` 时使用分页。已发布的 0.3.0 wheel 尚无此命令和分页参数。
+已接入的读者直接看 [Agent 短指南](agent-start.zh-CN.md)。首次部署由可信所有者执行。先确认版本、目标客户端、私有库和授权范围，保留现有配置。未经批准不改宿主、不导入、不上传、不付费、不开通笔记写入。
 
-> 确认使用已核验的 0.3.0，先说明访问范围，再创建只读连接。按返回的配置启动客户端，检查工具并回读一条获准引文。未经授权不要导入、上传或修改宿主配置。
-
-负责部署的 Agent 需要可信的本地命令执行权限。只能调用 MCP 的客户端，首次接入需要由可信宿主完成。
-
-**部署 Agent 的完成条件**
-
-1. 确认可用的 Python、客户端和私有库目录。先检查现有安装，保留已有配置和资料。已安装时先运行 `warpbeam agent guide` 获取 JSON 操作清单。
-2. 选用最小授权。下面的试用命令只适合新库或允许查看整个 papers 域的读者。分享指定文档请使用下方受限配置。不要自动上传、付费、发布、开通笔记写入或修改客户端设置。
-3. 运行 `doctor`，检查 `ok` 为 true。部署后使用实际返回的配置编号执行 `agent check`，再从目标客户端调用工具。若只能探测本地服务，交接时注明客户端尚未验证。
-4. 报告版本、授权范围、到期时间、工具与验证结果。配置只在本机交付。对外隐藏凭据、路径与资料内容。
+确认 `doctor` 返回 `ok: true`，用 `agent check PROFILE` 探测，再从实际客户端回读获准引文。交接时报告版本、范围、到期时间和结果。只验证本地探测时注明客户端未验。配置留在本机，隐藏凭据、路径和正文。
 
 ## 创建并检查私有库
 
 下面的试用命令仅适用于新库或已批准的全域访问。只授权指定文档时，跳过试用配置，直接用下一组命令。
 
 ```sh
-warpbeam agent guide
+warpbeam agent guide start
 warpbeam --home "$HOME/warpbeam-data" doctor
 warpbeam --home "$HOME/warpbeam-data" agent setup trial --role reader
 ```
@@ -91,7 +82,7 @@ warpbeam --home "$HOME/warpbeam-data" agent setup codex --role reader --codex-co
 
 ## 可选的宿主配对与登录服务
 
-Windows 在 0.3.0 源码目录执行 `python -m pip install ".[desktop]"`，运行 `warpbeam --home LIB gui`。动态配对提供搜索、读段和引用核对。按页回读和批量检索需启用相应工具的固定授权。Agent 以当前连接的 `tools/list` 为准。见[桌面配置](guides/desktop.md)。
+Windows 在 0.3.1 源码目录执行 `python -m pip install ".[desktop]"`，运行 `warpbeam --home LIB gui`。动态配对提供搜索、读段和引用核对。按页回读和批量检索需启用相应工具的固定授权。Agent 以当前连接的 `tools/list` 为准。见[桌面配置](guides/desktop.md)。
 
 1. 点击「连接宿主」，核对实际启动 MCP 的程序，选择项目标识、知识域和文档。使用 Node 的 DSH 必须同时选择 node 和入口脚本。转授默认关闭。确需转授时再核对接收程序与脚本。
 2. 确认后选择「注册到 Codex」或「复制配置」。重载宿主。首次配对时核对「登录时启动」。确认后代理独立运行，关闭窗口不影响访问。已有配对可在面板点「开启登录自启」。未勾选时只启动本次后台服务。

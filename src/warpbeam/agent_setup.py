@@ -12,9 +12,11 @@ def configure(commands):
     actions = root.add_subparsers(dest="action", required=True)
     from . import pairing
     pairing.configure(actions)
-    actions.add_parser("guide", help="discover owner workflows without opening a library")
+    guide = actions.add_parser("guide", help="show the full owner guide or a short topic without opening a library")
+    guide.add_argument("topic", nargs="?", choices=("start", "inventory", "ingest", "findings", "recovery"))
     capabilities = actions.add_parser("capabilities", help="probe a fixed profile and explain available workflows")
     capabilities.add_argument("id", metavar="PROFILE")
+    capabilities.add_argument("--workflow", choices=tuple(_WORKFLOWS), help="show only the selected workflow")
     new = actions.add_parser("connect", help="issue and test a local MCP profile")
     memory.options(new)
     new.add_argument("name")
@@ -132,17 +134,21 @@ _WORKFLOWS = {
 }
 
 
-def _capabilities(profile):
+def _capabilities(profile, workflow=None):
     available = set(profile["tools"])
     workflows = {}
     for name, (required, hint) in _WORKFLOWS.items():
+        if workflow and name != workflow:
+            continue
         missing = [tool for tool in required if tool not in available]
         workflows[name] = dict(available=not missing, missing=missing, tools=list(required))
         if missing:
             workflows[name]["ask_owner"] = hint
     return dict(schema="agent-capabilities/1", version=profile["version"], expires=profile["expires"],
                 scope="domain" if profile["documents"] is None else "selected_documents",
-                tools=profile["tools"], workflows=workflows,
+                tools=profile["tools"] if not workflow else [
+                    tool for tool in workflows[workflow]["tools"] if tool in available],
+                workflows=workflows,
                 guidance="Use tools/list in the target session. Ask the owner before changing access. "
                          "Tool availability never approves a write, review or delegation.")
 
@@ -174,7 +180,7 @@ def dispatch(home, args, *, via_setup=False):
                 result["service"] = {"error": str(exc)}
         return result
     if args.action == "guide":
-        return dict(schema="agent-guide/1", prefix=["warpbeam","--home","ABSOLUTE_LIBRARY"],
+        guide = dict(schema="agent-guide/1", prefix=["warpbeam","--home","ABSOLUTE_LIBRARY"],
                     setup="agent setup NAME --domain papers --role reader|reviewer|imports|library [--graph] [--restore BACKUP] [--codex-config PATH]",
                     new=["doctor","import manage --domain DOMAIN","quota set --jobs 0 --pages 0"],
                     migrate=["vault verify BACKUP","vault restore BACKUP","quota status"],
@@ -196,6 +202,23 @@ def dispatch(home, args, *, via_setup=False):
                            "Use a profile per client. Check before reuse. Confirm scope before rotating an inactive setup.",
                            "Inspect before approval. Never infer permission to upload, spend or withdraw.",
                            "Owner CLI access is privileged independently of the MCP grant."])
+        if not args.topic:
+            return guide
+        topics = {
+            "start": ["doctor", "Choose agent connect NAME --domain DOMAIN --doc DOC for selected documents. "
+                      "Use agent setup NAME only for a whole domain including future documents.",
+                      "agent check PROFILE", "agent capabilities PROFILE --workflow read",
+                      "Inspect tools/list in the target client. Search, resolve and read before citing."],
+            "inventory": ["Inspect list_documents inputs. Use the same query and listing_id with next_offset "
+                          "as offset until null. Discard partial results on snapshot_changed."],
+            "ingest": ["Preview the authorized inbox first. Confirm moves separately. Publish only approved "
+                       "ready ID and plan pairs.", *guide["ingest"]],
+            "findings": [*guide["findings"], "Check both sources. Use separate writer and reviewer identities."],
+            "recovery": [*guide["maintenance"], "Restore only into a new home. Reconcile later withdrawals "
+                         "and decisions before granting access."],
+        }
+        return dict(schema="agent-topic/1", topic=args.topic, prefix=guide["prefix"], steps=topics[args.topic],
+                    notice="Owner actions require authorization. Use agent guide for the full command list.")
     if not (home/"sources.sqlite").is_file():
         raise SourceError("missing")
     if args.action=="connect" and args.delegate_readers and not args.manage_library:
@@ -214,7 +237,7 @@ def dispatch(home, args, *, via_setup=False):
     if args.action == "check":
         return _check(home, args.id)
     if args.action == "capabilities":
-        return _capabilities(_check(home, args.id))
+        return _capabilities(_check(home, args.id), args.workflow)
     if args.action == "disconnect":
         return disconnect(home, args.id)
     with SourceStore(home, readonly=True).connect() as db:

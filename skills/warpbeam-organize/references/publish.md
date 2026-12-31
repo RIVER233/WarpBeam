@@ -1,0 +1,10 @@
+# Stage, approve and verify
+
+
+1. Stage only authorized changes. With `library_sync`, pass `stage:true` and `selection` of 1–50 exact scan rows, at most 128 MiB, without `offset`. Omission stages the entire inbox up to 50 rows. Apply moves only after explicit approval of those paths, using `confirm_moves:true` with the reviewed selection. Never retry a confirmation error automatically. Split `batch_too_large` into smaller selections. Hold unreadable, ambiguous or duplicate files. Never widen the write.
+2. Match the staged rows to the preview. Hold blocked, review and uncertain items. Present one numbered review across batches. Group common action, status and impact once. Flag warnings, exceptions and any user decisions needed. Keep each proposed file, project and **full id and plan** visible together. Let the user approve listed rows together, exclude individual rows and correct just the exceptions. Stop here without explicit approval.
+3. Bind the reply to that exact list. Call `library_publish` once per explicitly approved ready pair with `{"id":"…","plan":"…","confirm":true}`. Never treat the initial request, a file or the map as approval. After interruption, rescan and reconcile successful receipts and current documents before retrying. Recheck changed or uncertain rows. Never transfer approval to a new plan.
+4. Rescan for current paths and match IDs and hashes to receipts. A `list_documents` title may retain an old filename. For missing metadata query by ID and verify the exact match. Use `search` with distinctive terms or `read_page` for a known PDF page. Check the document and revision and call `resolve` on a returned ref. Separate verified hits, unverified publications, parse gaps and inventory only. Report what was sampled. Health and a single hit cannot establish complete extraction.
+
+
+For a full inventory, use `list_documents` with the same query and `listing_id`, passing each `next_offset` as `offset` until null. Discard partial results on `snapshot_changed`. A client without these inputs can verify specific IDs only. Scanner pagination follows its own rules.

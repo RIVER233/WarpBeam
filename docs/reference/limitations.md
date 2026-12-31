@@ -4,11 +4,11 @@
 
 See [current MCP scope](../../SUPPORT.md) and [library management](../guides/library.md). Scope labels are heuristic. A path can suggest a question, never establish causal or scientific truth.
 
-## 0.3.0 and current main · 适用范围
+## 0.3.1 · 适用范围
 
-The released text core targets one trusted workstation. The v0.3.0 inventory returns at most 50 documents per query without a continuation. Current main adds [pinned pagination](../capabilities.md#inventory-a-library). A report check covers up to 64 references and 64 claims per request. Separate batches can see different revisions. Reconcile withdrawals and review decisions after restoring a backup.
+The released text core targets one trusted workstation. The v0.3.0 inventory returns at most 50 documents per query without a continuation. Version 0.3.1 adds [pinned pagination](../capabilities.md#inventory-a-library). A report check covers up to 64 references and 64 claims per request. Separate batches can see different revisions. Reconcile withdrawals and review decisions after restoring a backup.
 
-文本核心面向单台可信工作站。0.3.0 正式版单次最多列出 50 篇文档，当前主分支可[分页盘点](../capabilities.zh-CN.md#分页盘点文档)。报告审计每批最多 64 条引用、64 个判断，跨批可能观察到不同版次。恢复后须核对快照之后的撤回和裁决。图谱和 OCR 需要相应授权或依赖。
+文本核心面向单台可信工作站。0.3.0 正式版单次最多列出 50 篇文档，0.3.1 可[分页盘点](../capabilities.zh-CN.md#分页盘点文档)。报告审计每批最多 64 条引用、64 个判断，跨批可能观察到不同版次。恢复后须核对快照之后的撤回和裁决。图谱和 OCR 需要相应授权或依赖。
 
 ## 1. Storage and concurrency
 

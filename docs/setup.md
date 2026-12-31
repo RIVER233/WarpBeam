@@ -4,40 +4,31 @@
 
 [Overview](../README.md) · [简体中文](setup.zh-CN.md)
 
-## Install 0.3.0
+## Install 0.3.1
 
-Use a new Python 3.11–3.13 environment with SQLite FTS5. Get the **0.3.0** wheel and matching `SHA256SUMS` from the [release files](https://github.com/RIVER233/WarpBeam/releases) or a trusted offline bundle. Verify the digest first. Earlier local builds may have the same version string. Use the [upgrade procedure](guides/upgrade-0.3.md) for existing libraries.
+Use a new Python 3.11–3.13 environment with SQLite FTS5. Get the **0.3.1** wheel and matching `SHA256SUMS` from the [release files](https://github.com/RIVER233/WarpBeam/releases) or a trusted offline bundle. Verify the digest first. Earlier local builds may have the same version string. Use the [upgrade procedure](guides/upgrade-0.3.md) for existing libraries.
 
 ```sh
-python -m pip install --no-index --no-deps ./warpbeam-0.3.0-py3-none-any.whl
+python -m pip install --no-index --no-deps ./warpbeam-0.3.1-py3-none-any.whl
 warpbeam --version
 ```
 
-Stop if the CLI reports another version. For PDF text use `python -m pip install --no-index --find-links . "warpbeam[pdf]==0.3.0"` with the pinned dependency from `ci-pdf.lock` in the same directory. The optional desktop and management packages are unnecessary for a fixed text reader.
+Stop if the CLI reports another version. For PDF text use `python -m pip install --no-index --find-links . "warpbeam[pdf]==0.3.1"` with the pinned dependency from `ci-pdf.lock` in the same directory. The optional desktop and management packages are unnecessary for a fixed text reader.
 
 ## Agent deployment
 
 [First citation](quickstart.md) · [Profiles and pagination](capabilities.md)
 
-On current main, run `warpbeam --home LIB agent capabilities PROFILE` to see which workflows the local launch supports. For MCP clients, inspect `tools/list` directly. Only page when the tool advertises `offset` and `listing_id`. The published 0.3.0 wheel has neither the new command nor pagination.
+Already connected? Use the [short agent guide](agent-start.md). A trusted owner checks version, client, private home and scope first. Preserve existing settings. Get approval before modifying a host, importing, uploading, spending or granting notebook writes.
 
-> Verify 0.3.0, confirm the intended scope and create a read-only connection. Start the client with the returned configuration, inspect its tools and resolve one authorized citation. Leave imports, uploads and host configuration changes disabled unless approved.
-
-The installing agent needs local command access. A client limited to MCP tools needs a trusted launcher to set up the connection first.
-
-**Completion criteria for an installing agent**
-
-1. Identify Python, the target client and the private data directory. Check for an existing installation first. Preserve existing settings and sources. On installed systems, start with `warpbeam agent guide` for a JSON command inventory.
-2. Choose the narrowest grant. Use the trial below only for a new library or authorized access to the entire papers domain. For selected documents use the scoped command below. Leave uploads, spending, publication, notebook writes and client configuration changes disabled unless requested.
-3. Verify that `doctor` returns `ok` true. Run `agent check` with the returned profile ID, then call a tool from the target client. If only the local server probe is available, report the client as unverified.
-4. Report version, grant scope, expiry, available tools and verification outcome. Deliver configuration locally. Redact credentials, paths and source content from shared logs.
+Confirm `doctor` reports `ok: true`. Run `agent check PROFILE` and resolve a permitted citation in the target client. Report version, scope, expiry and outcome. If only the local probe ran, mark the client unverified. Keep configuration local and omit credentials, paths and source text from logs.
 
 ## Create and check a private library
 
 For a new library or approved full-domain access only. For selected documents skip this setup and use the next command block.
 
 ```sh
-warpbeam agent guide
+warpbeam agent guide start
 warpbeam --home "$HOME/warpbeam-data" doctor
 warpbeam --home "$HOME/warpbeam-data" agent setup trial --role reader
 ```
@@ -91,7 +82,7 @@ See the [MCP workflow](guides/library.md) for concrete arguments and migration f
 
 ## Optional host pairing and login service
 
-On Windows install from the 0.3.0 source directory with `python -m pip install ".[desktop]"`. Open `warpbeam --home LIB gui`. Paired readers can search, read and resolve references. Page reads and batch search require a fixed profile with those tools enabled. Agents should check `tools/list` on the active connection.
+On Windows install from the 0.3.1 source directory with `python -m pip install ".[desktop]"`. Open `warpbeam --home LIB gui`. Paired readers can search, read and resolve references. Page reads and batch search require a fixed profile with those tools enabled. Agents should check `tools/list` on the active connection.
 
 Select the executable launching MCP and up to 128 document IDs. For Node, also select the absolute entry script. Check the program paths before granting access. Register Codex or copy the generated configuration. Confirm login startup during pairing or enable it later on the host tab. The broker runs independently after the window closes. Existing pairings do not silently opt in.
 

@@ -152,6 +152,7 @@ def verify(tmp, output, pdf_wheel):
     # Launch the installed stdio server, including the isolated (-I) child
     # interpreter that mocked profile tests cannot exercise.
     agent = [cli, "--home", tmp / "agent-library", "agent"]
+    check(json.loads(run([*agent, "guide", "start"]))["topic"] == "start", "short agent guide")
     setup = [*agent, "setup", "trial", "--role", "reader"]
     reader = json.loads(run(setup))
     basic = {"describe", "search", "resolve", "read", "list_documents", "audit_report"}
@@ -159,6 +160,9 @@ def verify(tmp, output, pdf_wheel):
     capabilities = json.loads(run([*agent, "capabilities", reader["profile"]]))
     check(set(capabilities["tools"]) == basic and capabilities["workflows"]["inventory"]["available"]
           and not capabilities["workflows"]["imports"]["available"], "live reader capabilities")
+    brief = json.loads(run([*agent, "capabilities", reader["profile"], "--workflow", "inventory"]))
+    check(brief["workflows"] == {"inventory": capabilities["workflows"]["inventory"]}
+          and brief["tools"] == ["list_documents"], "focused inventory capabilities")
     again = json.loads(run(setup))
     check(again["reused"] and again["profile"] == reader["profile"], "profile reuse")
     extended = json.loads(run([*setup, "--graph", "--rotate"]))

@@ -52,7 +52,7 @@ Keep the launch profile private. A separate trusted reviewer can use `agent setu
 
 ## Suggested reading workflow
 
-1. Start with `list_documents` (default 20, maximum 50 per reply). Current main exposes `next_offset` and `listing_id` for [pagination](../capabilities.md#inventory-a-library). The published 0.3.0 wheel returns one page. Each card includes at most 16 sections and 32 assets. A partial list cannot establish absence.
+1. Start with `list_documents` (default 20, maximum 50 per reply). Version 0.3.1 exposes `next_offset` and `listing_id` for [pagination](../capabilities.md#inventory-a-library). The published 0.3.0 wheel returns one page. Each card includes at most 16 sections and 32 assets. A partial list cannot establish absence.
 2. Use search, discover_candidates and investigate_evidence for leads. Verify both references using resolve. A path alone does not prove a claim.
 3. Use get_resource with a reference or document and ordinal. Image bytes are optional. Unbound PDF images are page candidates and may include unrelated figures.
 4. Use propose_finding with headline, why, source_ref and a unique verbatim_quote. A cross-document finding needs target_ref in a different authorized document. Supply target_quote for an exact unique excerpt. Omission uses the entire passage if it fits in 600 characters. For a longer passage, retry `target_quote_required` with a unique excerpt of at most 600 characters. Omitting the target creates a single-passage annotation. Review the relation and condition as human judgments.

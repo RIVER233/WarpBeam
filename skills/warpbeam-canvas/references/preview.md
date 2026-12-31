@@ -1,0 +1,5 @@
+# Preview unreviewed relations
+
+For newly imported papers without reviewed links, use `search` with separate short queries. Call read-only `preview_relations` once with up to 10 items under `relations`. Each has `doc_id`, integer `revision`, `subject`, `relation`, `object`, and a unique verbatim `quote` from the visible passage. Preserve ligatures and punctuation. Render only anchored items as **dotted hypotheses** and state that they are unsaved. Do not submit a proposal just to draw. Resolve the source again on follow-up. A matching quote does not validate the interpretation. Prefer short labels and no HTML, authors, or quotations inside the diagram. Use prior verified evidence locators for follow-ups instead of parsing PDFs again.
+
+Never splice E1/E2 numbers from different responses. Retry all rows in a single preview when possible. Otherwise retain the returned source_anchor for each quote across calls. It identifies the original span, not an endorsement of the claim. Version changes require revalidation.

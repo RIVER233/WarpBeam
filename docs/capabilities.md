@@ -6,13 +6,13 @@ Start with `tools/list` in the target session. Compare the advertised inputs as 
 
 ## Check a fixed profile
 
-The published 0.3.0 wheel supports `warpbeam --home LIB agent check PROFILE`. Keep the returned launch settings private. Only the current source checkout adds the following command. In a fresh environment at the repository root, run `python -m pip install .` and confirm that `warpbeam agent --help` lists `capabilities`.
+In 0.3.1 select one workflow or omit `--workflow inventory` for all workflows. Use `--help` for names. Keep launch settings from `agent check PROFILE` private.
 
 ```sh
-warpbeam --home LIB agent capabilities PROFILE
+warpbeam --home LIB agent capabilities PROFILE --workflow inventory
 ```
 
-Replace LIB and PROFILE with the home and profile ID from setup or connect. The command probes a local stdio server. It reports the live tool names, scope type, expiry and workflows without printing credentials, paths or document IDs. If `workflows.page.available` is false, inspect `missing` and `ask_owner`. The probe grants nothing. A client using a different launch may see different tools.
+Replace LIB and PROFILE with the home and profile ID from setup or connect. The command probes a local stdio server. It reports the live tool names, scope type, expiry and workflows without printing credentials, paths or document IDs. If `workflows.inventory.available` is false, inspect `missing` and `ask_owner`. The probe grants nothing. A client using a different launch may see different tools.
 
 ## Choose the smallest grant
 
@@ -33,9 +33,9 @@ Setup covers current and future documents in a domain. For a selection use `agen
 
 ## Inventory a library
 
-The released wheel returns up to 50 cards (default 20) without a continuation. Its `count` covers only that reply. If the input schema lacks `offset` and `listing_id`, do not claim the list is complete.
+The older 0.3.0 wheel returns up to 50 cards (default 20) without a continuation. Its `count` covers only that reply. If the input schema lacks `offset` and `listing_id`, do not claim the list is complete.
 
-On current main, keep the same `query` and pass `next_offset` as `offset` with the returned `listing_id`. Cards are ordered by document ID. A query matches substrings in card metadata, including titles, outline and asset labels. `total` counts visible matches. `truncated` indicates more results. Stop when `next_offset` is null. With an authorized Python reader:
+In 0.3.1 each page holds up to 50 cards (default 20). Keep the same `query` and pass `next_offset` as `offset` with the returned `listing_id`. Cards are ordered by document ID. A query matches substrings in card metadata, including titles, outline and asset labels. `total` counts visible matches. `truncated` indicates more results. Stop when `next_offset` is null. With an authorized Python reader:
 
 ```python
 pages = []

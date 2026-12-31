@@ -5,7 +5,7 @@
 使用带 Tk 和 SQLite FTS5 的 Python 3.11–3.13。在运行客户端的系统内安装。
 Windows 客户端使用 Windows Python，WSL 内的 DSH 使用 Linux Python。
 两个系统各自配置，避免跨系统共享同一个实时数据库。以下命令在源码目录运行。
-离线安装从核过摘要的目录执行 `python -m pip install --no-index --find-links . "warpbeam[desktop]==0.3.0"`，Windows 另备 pywin32 和 psutil。
+离线安装从核过摘要的目录执行 `python -m pip install --no-index --find-links . "warpbeam[desktop]==0.3.1"`，Windows 另备 pywin32 和 psutil。
 
 ## Windows · PowerShell
 
@@ -64,7 +64,7 @@ python3 -m venv "$HOME/.warpbeam-env"
 
 ## 历史记录 · 0.1.0 Windows 独立安装程序评估
 
-当前 0.3.0 请按本文开头的 PowerShell 步骤安装。Windows 动态配对另需 desktop 依赖。
+当前 0.3.1 请按本文开头的 PowerShell 步骤安装。Windows 动态配对另需 desktop 依赖。
 
 对于 `0.1.0` 首发，**不建议**额外打包 PyInstaller / Nuitka / MSI 独立安装程序，继续以纯标准库 wheel + PowerShell 虚拟环境脚本为交付形态：
 

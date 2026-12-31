@@ -2,10 +2,10 @@
 
 [English](quickstart.md) · [安装与授权](setup.zh-CN.md) · [按任务选工具](capabilities.zh-CN.md)
 
-准备带 SQLite FTS5 的全新 Python 3.11–3.13 环境。从 [v0.3.0](https://github.com/RIVER233/WarpBeam/releases/tag/v0.3.0) 下载核心 wheel 和 SHA256SUMS。PowerShell 用 `Get-FileHash .\warpbeam-0.3.0-py3-none-any.whl`，Linux 用 `sha256sum warpbeam-0.3.0-py3-none-any.whl`，与清单中同名文件的摘要核对。
+准备带 SQLite FTS5 的全新 Python 3.11–3.13 环境。从 [v0.3.1](https://github.com/RIVER233/WarpBeam/releases/tag/v0.3.1) 下载核心 wheel 和 SHA256SUMS。PowerShell 用 `Get-FileHash .\warpbeam-0.3.1-py3-none-any.whl`，Linux 用 `sha256sum warpbeam-0.3.1-py3-none-any.whl`，与清单中同名文件的摘要核对。
 
 ```sh
-python -m pip install --no-index --no-deps ./warpbeam-0.3.0-py3-none-any.whl
+python -m pip install --no-index --no-deps ./warpbeam-0.3.1-py3-none-any.whl
 warpbeam --version
 warpbeam --pretty demo --report
 ```

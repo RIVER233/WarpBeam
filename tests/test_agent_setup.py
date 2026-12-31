@@ -15,7 +15,13 @@ class AgentSetup(unittest.TestCase):
             home = Path(tmp)/"lib"
             def call(*args):
                 return run(parser().parse_args(["--home", str(home),"agent",*args]))[0]
-            call("guide")
+            full = call("guide")
+            self.assertEqual(full["schema"], "agent-guide/1")
+            for topic in ("start", "inventory", "ingest", "findings", "recovery"):
+                reply = call("guide", topic)
+                self.assertEqual(reply["topic"], topic)
+                self.assertLess(len(json.dumps(reply)), len(json.dumps(full)))
+                self.assertTrue(reply["steps"])
             self.assertFalse(home.exists())
             publication.manage(home,"papers")
             args = ("connect","trial","--domain","papers","--graph")
@@ -41,6 +47,11 @@ class AgentSetup(unittest.TestCase):
                 self.assertIn("ask_owner", info["workflows"]["imports"])
                 self.assertNotIn("stdio", info)
                 self.assertNotIn(clients.load(home,key), json.dumps(info))
+                for workflow in ("inventory", "links", "imports"):
+                    narrow = call("capabilities", key, "--workflow", workflow)
+                    row = info["workflows"][workflow]
+                    self.assertEqual(narrow["workflows"], {workflow: row})
+                    self.assertEqual(set(narrow["tools"]), set(row["tools"]) & set(tools))
                 overlay = call("dsh-patch",key)
                 self.assertNotIn(clients.load(home,key),json.dumps(overlay))
                 self.assertEqual(overlay[0]["insert"][0]["config"]["args"],reply["stdio"]["args"])
@@ -50,6 +61,8 @@ class AgentSetup(unittest.TestCase):
                     call("check",key)
                 with self.assertRaises(SourceError):
                     call("capabilities",key)
+                with self.assertRaises(SourceError):
+                    call("capabilities", key, "--workflow", "read")
 
     def test_imports_preview_stage_and_review(self):
         from warpbeam import intake_queue, maintenance, mcp

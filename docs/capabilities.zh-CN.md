@@ -6,13 +6,13 @@
 
 ## 检查固定配置
 
-正式版 0.3.0 支持 `warpbeam --home LIB agent check PROFILE`，返回的启动配置只在本机保存。以下命令需使用当前主分支源码。在新环境的仓库根目录运行 `python -m pip install .`，用 `warpbeam agent --help` 确认已列出 `capabilities`。
+0.3.1 可只查一个任务。移除 `--workflow inventory` 查看全部任务，`--help` 列出可选值。配置检查仍用 `agent check PROFILE`，启动参数只在本机保存。
 
 ```sh
-warpbeam --home LIB agent capabilities PROFILE
+warpbeam --home LIB agent capabilities PROFILE --workflow inventory
 ```
 
-把 LIB 和 PROFILE 分别换成库目录及 setup 或 connect 返回的配置编号。命令实际启动本地 stdio 服务，返回工具清单、授权范围类型、有效期和工作流。输出省略令牌、路径及文档编号。例如 `workflows.page.available` 为 false 时，查看 `missing` 和 `ask_owner`。检查不会新增授权。客户端启动参数不同时，以该客户端实际列出的工具为准。
+把 LIB 和 PROFILE 分别换成库目录及 setup 或 connect 返回的配置编号。命令实际启动本地 stdio 服务，返回工具清单、授权范围类型、有效期和工作流。输出省略令牌、路径及文档编号。例如 `workflows.inventory.available` 为 false 时，查看 `missing` 和 `ask_owner`。检查不会新增授权。客户端启动参数不同时，以该客户端实际列出的工具为准。
 
 ## 按任务选择最小授权
 
@@ -33,9 +33,9 @@ setup 覆盖整个资料域，包含后续新增文档。按篇授权用 `agent 
 
 ## 分页盘点文档
 
-正式版 wheel 默认返回 20 篇，最多 50 篇，`count` 只统计本页。若输入参数没有 `offset` 和 `listing_id`，不能据此宣称已完成盘点。
+0.3.0 旧版 wheel 默认返回 20 篇，最多 50 篇，`count` 只统计本页。若输入参数没有 `offset` 和 `listing_id`，不能据此宣称已完成盘点。
 
-当前主分支按文档 ID 排序。保持 `query` 不变，将返回的 `next_offset` 作为下一次的 `offset`，同时传回 `listing_id`。查询按卡片元数据做子串匹配，范围包括编号、标题、提纲及资源标签。`total` 是授权内匹配总数，`truncated` 表示后面还有结果。直到 `next_offset` 为 null 才结束。已有授权的 Python 读者可执行以下代码。
+0.3.1 每页默认 20 篇，最多 50 篇，按文档 ID 排序。保持 `query` 不变，将返回的 `next_offset` 作为下一次的 `offset`，同时传回 `listing_id`。查询按卡片元数据做子串匹配，范围包括编号、标题、提纲及资源标签。`total` 是授权内匹配总数，`truncated` 表示后面还有结果。直到 `next_offset` 为 null 才结束。已有授权的 Python 读者可执行以下代码。
 
 ```python
 pages = []

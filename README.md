@@ -16,20 +16,14 @@ An engineer measures **4 ms** of latency. The limit is **5 ms**, so the report s
   <img alt="A changed limit affects the conclusion while the observation and objection retain their evidence" src="docs/images/review.svg">
 </picture>
 
-**The old limit and the verdict need review.** The measurement still resolves to its source. The reviewer's objection about running the test only once keeps its own citation. A current citation establishes that the source still resolves. Calculations and applicability still need a separate check.
-
-[Run the full revision example](examples/agent_memory.py) · [Recheck on another host](examples/portable_asset.py) · [Compare paper editions](examples/evidence.py)
-
 ## Try the offline demo
 
 [Import, cite and recheck a revision](docs/quickstart.md) · [Compare agent profiles](docs/capabilities.md) · [0.3.0 RFC results](docs/benchmarks/0.3.0.md)
 
-The published wheel supports the demo below. Document pagination and `agent capabilities` are available from the current source checkout only.
-
-Download the **0.3.0** text wheel from [GitHub Releases](https://github.com/RIVER233/WarpBeam/releases) and verify it against the matching `SHA256SUMS`. Use a fresh Python 3.11–3.13 environment with SQLite FTS5. The text core has no third-party runtime dependencies. The demo uses a temporary library.
+Download the **0.3.1** text wheel from [GitHub Releases](https://github.com/RIVER233/WarpBeam/releases) and verify it against the matching `SHA256SUMS`. Use a fresh Python 3.11–3.13 environment with SQLite FTS5. The text core has no third-party runtime dependencies. The demo uses a temporary library.
 
 ```sh
-python -m pip install --no-index --no-deps ./warpbeam-0.3.0-py3-none-any.whl
+python -m pip install --no-index --no-deps ./warpbeam-0.3.1-py3-none-any.whl
 warpbeam --version
 warpbeam --pretty demo --report
 ```
@@ -38,18 +32,14 @@ Find `withdraw_south` in the result. The South Plaza survey and the comparison n
 
 ## Connect an agent
 
-Run `warpbeam agent guide` for the owner commands. [Choose a reader profile](docs/setup.md#agent-deployment) and start its returned stdio command in the client. For an existing library, select documents with `agent connect ... --doc ...`. A default `agent setup` reader can see the entire domain, including future documents.
+[Short agent guide](docs/agent-start.md) · [Organize files](skills/warpbeam-organize/SKILL.md) · [Draw a graph](skills/warpbeam-canvas/SKILL.md) · [Check a report](docs/guides/reports.md)
 
-1. Inspect `tools/list`. Use `search` to find candidates, `resolve` to check a passage and `read` for context. Save the returned `wb1:` reference.
-2. Keep the claim IDs and their required references with the draft. When `audit_report` is available, check its [structured status and review list](docs/guides/reports.md). Reopen the evidence for affected claims. Never silently substitute a newer revision.
-3. Use a separate trusted [imports profile](docs/guides/library.md#organize-by-project) for one logical inbox per domain. Preview first and confirm moves separately. Approve each publication plan explicitly.
+Inspect `tools/list`, find passages with `search` and verify them with `resolve`. For selected documents use `agent connect ... --doc ...`. Default `agent setup` covers a whole domain including future documents.
 
 ## Scope
 
-- **One trusted workstation.** MCP grants scope the server's responses. Protect the owner shell and database files separately. Verify each target client with a real call. See [support](SUPPORT.md) and [security](SECURITY.md).
-- **Indexed evidence.** Search can miss relevant passages. Scans, tables and bibliographies may require the original or [optional parsing](docs/guides/document-quality.md). Reviewed links and [graph views](skills/warpbeam-canvas/SKILL.md) help readers inspect sources.
-- **Recovery.** Native backups capture one point in time. Check later withdrawals and decisions before reopening access. The optional management package 0.8.0 requires core 0.3.0. [Upgrade and rollback](docs/guides/upgrade-0.3.md)
+Use one trusted workstation. Protect the owner shell and database. A current citation cannot prove a claim. Scans and tables may need [additional parsing](docs/guides/document-quality.md). Reconcile later withdrawals and decisions after restoring a snapshot. Optional management 0.8.1 requires core 0.3.1.
 
-[Organize files](skills/warpbeam-organize/SKILL.md) · [Historical measurements](docs/reference/systems.md) · [Retrieval experiments](docs/benchmarks/retrieval.md) · [Architecture](docs/reference/architecture.md) · [Contributing](CONTRIBUTING.md)
+[Upgrade](docs/guides/upgrade-0.3.md) · [Support](SUPPORT.md) · [Security](SECURITY.md) · [Architecture](docs/reference/architecture.md) · [Contributing](CONTRIBUTING.md)
 
 <!-- mcp-name: io.github.RIVER233/warpbeam -->
