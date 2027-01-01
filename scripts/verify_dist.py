@@ -1,5 +1,6 @@
 """Build in a temporary tree, install offline and exercise the installed CLI on Linux."""
 import argparse
+from email.parser import BytesParser
 import hashlib
 import http.client
 import runpy
@@ -126,6 +127,12 @@ def verify(tmp, output, pdf_wheel):
         license_name, = [n for n in z.namelist() if n.endswith("/licenses/LICENSE")]
         check(z.read(license_name) == (ROOT / "LICENSE").read_bytes(), "wheel license")
         metadata, = [n for n in z.namelist() if n.endswith("/METADATA")]
+        info = BytesParser().parsebytes(z.read(metadata))
+        check(info["Name"] == "warpbeam" and info["Version"] == release
+              and info["Description-Content-Type"] == "text/markdown"
+              and info.get_payload(decode=True).strip() == (ROOT / "PYPI.md").read_bytes().strip()
+              and (source / "PYPI.md").read_bytes() == (ROOT / "PYPI.md").read_bytes(),
+              "PyPI metadata or description differs from source")
         check(b"License-Expression: Apache-2.0" in z.read(metadata), "license metadata")
 
     folder = tmp / "clean"

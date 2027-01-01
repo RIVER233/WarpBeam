@@ -32,6 +32,8 @@ def verify(tmp, out=None):
         tree.mkdir()
         for source in (project / "pyproject.toml", ROOT / "LICENSE", project / "README.md"):
             shutil.copyfile(source, tree / source.name)
+        if project == ROOT:
+            shutil.copyfile(ROOT / "PYPI.md", tree / "PYPI.md")
         src = project / package
         for file in inputs:
             if file.is_relative_to(src) and file.suffix in (".py", ".json", ".typed"):

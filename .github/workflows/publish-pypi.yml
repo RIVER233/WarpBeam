@@ -1,0 +1,117 @@
+name: Publish verified core distributions
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing stable GitHub release at the tip of main
+        required: true
+        type: string
+      target:
+        description: Verify only, rehearse on TestPyPI, or promote the tested files
+        type: choice
+        options: [verify, testpypi, pypi]
+        default: verify
+        required: true
+
+permissions: {}
+concurrency:
+  group: warpbeam-pypi
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.repository == 'RIVER233/WarpBeam' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Check the annotated tag, CI, manifests and embedded packages
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$(git cat-file -t "refs/tags/$TAG")" == tag ]]
+          [[ "$(git rev-parse "refs/tags/$TAG^{commit}")" == "$GITHUB_SHA" ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/check.yml/runs?event=push&head_sha=$GITHUB_SHA" |
+            jq -e --arg tag "$TAG" '[.workflow_runs[] | select(.conclusion=="success") | .head_branch] | contains(["main",$tag])'
+          gh release view "$TAG" --json isDraft,isPrerelease,tagName |
+            jq -e --arg tag "$TAG" '.tagName==$tag and (.isDraft|not) and (.isPrerelease|not)'
+          assets="$RUNNER_TEMP/assets"
+          gh release download "$TAG" --dir "$assets"
+          digest=$(sha256sum "$assets/SHA256SUMS" | cut -d' ' -f1)
+          git tag -l "$TAG" --format='%(contents)' | grep -Fx "SHA256SUMS SHA-256  $digest"
+          python -IB scripts/release.py --assets "$assets"
+          version=${TAG#v}
+          mkdir dist
+          cp "$assets/warpbeam-$version-py3-none-any.whl" "$assets/warpbeam-$version.tar.gz" dist/
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Check metadata and exercise the actual wheel
+        run: |
+          python -m pip install "twine==7.0.0"
+          python -m twine check --strict dist/*
+          python -m venv "$RUNNER_TEMP/trial"
+          . "$RUNNER_TEMP/trial/bin/activate"
+          python -m pip install --no-index --no-deps dist/*.whl
+          test "$(warpbeam --version)" = "warpbeam ${{ steps.release.outputs.version }}"
+          warpbeam --pretty demo --report | grep withdraw_south
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: core
+          path: dist/
+          if-no-files-found: error
+          retention-days: 2
+
+  test-install:
+    if: inputs.target == 'pypi'
+    needs: verify
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: core
+          path: dist
+      - run: python -IB .github/verify_pypi.py test.pypi.org ${{ needs.verify.outputs.version }} dist
+
+  publish:
+    needs: [verify, test-install]
+    if: >-
+      always() && !cancelled() && needs.verify.result == 'success' &&
+      (inputs.target == 'testpypi' || (inputs.target == 'pypi' && needs.test-install.result == 'success'))
+    environment: ${{ inputs.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: core
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
+        with:
+          repository-url: ${{ inputs.target == 'testpypi' && 'https://test.pypi.org/legacy/' || 'https://upload.pypi.org/legacy/' }}

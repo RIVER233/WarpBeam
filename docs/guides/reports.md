@@ -9,7 +9,7 @@ and never prints a bearer token. Update one source. The review list contains
 
 For an offline install, copy a verified wheel to the target machine, activate
 a clean Python 3.11–3.13 environment and run
-`python -m pip install --no-index ./warpbeam-0.4.0-py3-none-any.whl` for the 0.4.0 build.
+`python -m pip install --no-index ./warpbeam-0.4.1-py3-none-any.whl` for the 0.4.1 build.
 Check `warpbeam --pretty doctor` and run `warpbeam --pretty demo --report`.
 The wheel contains the demo. The HTML page and example scripts ship in the
 checkout and source archive.
@@ -30,7 +30,7 @@ Take one consequential sentence from the draft. For “the measured 4 ms meets t
 
 ## Durable quotes and dependencies
 
-WarpBeam 0.4.0 accepts `anchor/1` items in `audit_report`, `audit_evidence` and `pack_asset`. Obtain each anchor from `locate_evidence` using the [reader SDK](../reference/sdk.md) or MCP with `--continuous`. Save the anchor alone in its item. An optional `citation` in the location result belongs to a specific retrieval window.
+WarpBeam 0.4.1 accepts `anchor/1` items in `audit_report`, `audit_evidence` and `pack_asset`. Obtain each anchor from `locate_evidence` using the [reader SDK](../reference/sdk.md) or MCP with `--continuous`. Save the anchor alone in its item. An optional `citation` in the location result belongs to a specific retrieval window.
 
 ```python
 with wb.reader(token) as reader:

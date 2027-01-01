@@ -2,10 +2,21 @@
 
 [中文](quickstart.zh-CN.md) · [Setup](setup.md) · [Tool selection](capabilities.md)
 
-Use a fresh Python 3.11–3.13 environment with SQLite FTS5. Download the text wheel and SHA256SUMS from [v0.4.0](https://github.com/RIVER233/WarpBeam/releases/tag/v0.4.0). Match the wheel digest with `Get-FileHash .\warpbeam-0.4.0-py3-none-any.whl` in PowerShell or `sha256sum warpbeam-0.4.0-py3-none-any.whl` on Linux.
+In a fresh Python 3.11–3.13 environment with SQLite FTS5, install the text core from PyPI. It has no third-party runtime dependencies.
 
 ```sh
-python -m pip install --no-index --no-deps ./warpbeam-0.4.0-py3-none-any.whl
+python -m pip install warpbeam==0.4.1
+```
+
+**Offline installation** — Download the text wheel and SHA256SUMS from [v0.4.1](https://github.com/RIVER233/WarpBeam/releases/tag/v0.4.1). Match the wheel digest with `Get-FileHash .\warpbeam-0.4.1-py3-none-any.whl` in PowerShell or `sha256sum warpbeam-0.4.1-py3-none-any.whl` on Linux.
+
+```sh
+python -m pip install --no-index --no-deps ./warpbeam-0.4.1-py3-none-any.whl
+```
+
+After either installation, run the following commands.
+
+```sh
 warpbeam --version
 warpbeam --pretty demo --report
 ```

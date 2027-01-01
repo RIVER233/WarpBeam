@@ -27,7 +27,7 @@ Choose a task · 按任务查找
 
 ## Reference
 
-[Upgrade and rollback · 升级与回退](guides/upgrade-0.3.md) · 管理包 0.9.0 配套核心 0.4.0。See `extras/management/README.md` in the Git checkout for recovery, advisor, analysis, lineage and maintenance.
+[Upgrade and rollback · 升级与回退](guides/upgrade-0.3.md) · 管理包 0.9.1 配套核心 0.4.1。See `extras/management/README.md` in the Git checkout for recovery, advisor, analysis, lineage and maintenance.
 
 - **Integrate · 集成** — [Python SDK](reference/sdk.md) · [中文 SDK](reference/sdk.zh-CN.md) · [CLI, HTTP and MCP](reference/interfaces.md) · [Access](reference/access.md)
 - **Contracts · 契约** — [Source events](reference/source.md) · [Evidence](reference/evidence.md) · [Storage](reference/storage.md) · [存储接口](reference/storage.zh-CN.md) · [Compatibility](reference/compatibility.md)

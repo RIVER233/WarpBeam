@@ -61,3 +61,22 @@ archive metadata before passing the verified bytes to GitHub CLI.
 ## Licensing
 
 By submitting a contribution, you agree that your work will be licensed under the repository's [Apache-2.0](LICENSE) license.
+
+## Publishing the Python core
+
+Use the manual `publish-pypi.yml` workflow from main while the annotated stable
+release tag still points to its tip. Both main and tag CI must have passed.
+Configure a GitHub Trusted Publisher for `warpbeam` at each index with owner
+`RIVER233`, repository `WarpBeam`, this workflow filename and the matching
+main-only environment (`testpypi` or `pypi`). Keep publishing permissions
+confined to the upload job.
+
+1. Run `verify` against the GitHub release to check the tag pin, both manifests,
+   package metadata and the offline demo. Only the core wheel and sdist advance.
+2. Run `testpypi` once. Inspect the project description and links. With the
+   same two files in DIST, run `python -IB .github/verify_pypi.py test.pypi.org 0.4.1 DIST`
+   using the release version. The check downloads and installs from one index.
+3. Run `pypi` only after the rehearsal. It repeats the TestPyPI checks on Linux
+   and Windows before publishing the same bytes. Repeat the command against
+   `pypi.org` to confirm both hashes and the public install. If an upload fails,
+   inspect the index before retrying. Never replace an existing version.

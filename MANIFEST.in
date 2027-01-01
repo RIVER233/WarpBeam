@@ -1,7 +1,7 @@
 recursive-include scripts *.py *.sh *.json
 include ci.lock ci-pdf.lock server.json
 include docs/benchmarks/*.json
-include README.zh-CN.md CONTRIBUTING.md SECURITY.md SUPPORT.md CHANGELOG.md THIRD_PARTY_NOTICES.md
+include README.md PYPI.md README.zh-CN.md CONTRIBUTING.md SECURITY.md SUPPORT.md CHANGELOG.md THIRD_PARTY_NOTICES.md
 recursive-include tests *.py *.json
 recursive-include examples *.py *.json *.txt
 recursive-include docs *.md *.html

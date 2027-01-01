@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.4.1]
+
+- **Python distribution** — Install the text core with `python -m pip install warpbeam==0.4.1`. The package description links to versioned documentation. The GitHub wheel and source archive are checked against the same tag before publication to TestPyPI and PyPI.
+- **Offline upgrades** — Management 0.9.1 requires core 0.4.1 and retains support for pinned 0.4.0 recovery sets. The offline rehearsal now includes upgrades and rollbacks from 0.4.0. Management remains a separate GitHub download.
+
 ## [0.4.0]
 
 - **Canonical normalized text & verified window origins (`text/1`):** New indexed extractions record normalized source blocks (`representations`, `text_blocks`) and verified window-to-document origin maps (`window_spans`) alongside compatible `chunk/1` passages. Projection rebuilds replay identical `wb1:` windows without altering approved text, legacy libraries stay readable without backfill, and `vault verify` validates the text-to-passage mapping end to end.
