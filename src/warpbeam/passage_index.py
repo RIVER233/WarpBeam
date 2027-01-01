@@ -509,13 +509,23 @@ def _provenance_step(src_doc, cand):
     )
 
 
-def _provenance_neighbors(db, domain, visible, prepared, anchor_ref, *, directions=False):
+def _provenance_neighbors(db, domain, visible, prepared, anchor_ref, *, directions=False,
+                          citation_direction=None, bounds=None):
     """Return ordered provenance-backed 1-hop steps (direct citation or matched definition, no homonyms)."""
     from . import candidates
 
     doc_id = candidates._anchor_doc(db, domain, visible, anchor_ref)
     incident = candidates._neighbors(db, domain, visible, prepared, doc_id)
+    if citation_direction:
+        # Filter before pair grouping. A reciprocal citation at the anchor
+        # can otherwise hide the requested direction between the same papers.
+        live, buckets, support = incident
+        role = "cite" if citation_direction == "outgoing" else "self"
+        incident = live, {k: v for k, v in buckets.items()
+                          if k[0] != "citation" or v[doc_id][3] == role}, support
     found = candidates._rank(db, domain, incident, doc_id, anchor_ref)
+    if bounds is not None and found["truncated"]:
+        bounds["neighbor_limit"] = True
     blocked = {
         (c["target_doc"] if c["source_doc"] == doc_id else c["source_doc"])
         for c in found["excluded_homonyms"]
