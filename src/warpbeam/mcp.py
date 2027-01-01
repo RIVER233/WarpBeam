@@ -5,7 +5,7 @@ import sys
 
 from . import candidates, graph_tools, paper_tools, passage_index, audit, editions, pursuit, report, suggestions
 from .contracts import SourceError
-from . import assets, calls as call_tools, findings, maintenance, memory, ranges, retrieval_tools
+from . import assets, calls as call_tools, findings, maintenance, memory, ranges, retrieval_tools, values
 
 from . import __version__
 from .service import LEXICAL_HELP, MAX_FRAME, OPERATIONS, SearchHistory, decode, tools
@@ -95,7 +95,7 @@ class Session:
             if self.calls and info.get('read_only') and not info.get('in_place'):
                 result["tools"].extend((call_tools.SCHEMA, call_tools.VERIFY_SCHEMA))
             if self.continuous and info.get("read_only"):
-                result["tools"].extend(ranges.SCHEMAS)
+                result["tools"].extend((*ranges.SCHEMAS, values.SCHEMA))
             if self.retrieval and info.get("read_only"):
                 try:
                     result["tools"].extend(self.retrieval.catalog())
@@ -224,6 +224,7 @@ class Session:
                 except (OSError, sqlite3.Error, ValueError):
                     body, code = {"error": "storage_error"}, 3
             elif ((self.reader_profile and name == report.TOOL)
+                  or (self.continuous and name == values.TOOL)
                   or (self.discovery and name in (suggestions.CHECK, suggestions.SUBMIT, audit.RESOLVE, assets.PACK, assets.AUDIT, *memory.NAMES))
                   or ((self.graph or self.discovery) and name in
                       (pursuit.TOOL, audit.TOOL, report.TOOL, editions.TOOL))):
@@ -236,6 +237,8 @@ class Session:
                         body = audit.resolve(self.service.store.home, self.token, args, session=self.service)
                     elif name == editions.TOOL:
                         body = editions.compare(self.service.store.home, self.token, args)
+                    elif name == values.TOOL:
+                        body = values.verify(self.service, self.token, args)
                     elif name == report.TOOL:
                         body = report.check(self.service.store.home, self.token, args, session=self.service)
                     elif name == audit.TOOL:

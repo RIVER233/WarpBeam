@@ -257,7 +257,7 @@ def _verified_span(doc, pin):
     return text, page
 
 
-def anchor_states(db, items, *, grant_id=None):
+def anchor_states(db, items, *, grant_id=None, texts=None):
     """After whole-manifest authorization, check each source once in this transaction."""
     groups = {}
     for i, item in enumerate(items):
@@ -285,7 +285,9 @@ def anchor_states(db, items, *, grant_id=None):
             continue
         for i in indexes:
             try:
-                _verified_span(doc, items[i]["anchor"])
+                text, _ = _verified_span(doc, items[i]["anchor"])
+                if texts is not None:
+                    texts[i] = text
                 states[i] = "ok"
             except SourceError as exc:
                 states[i] = str(exc)

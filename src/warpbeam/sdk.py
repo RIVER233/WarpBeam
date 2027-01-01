@@ -6,7 +6,7 @@ import hashlib
 from pathlib import Path
 from typing import Any, Literal
 
-from . import access, assets, audit, calls, editions, ranges, report, service
+from . import access, assets, audit, calls, editions, ranges, report, service, values
 from .contracts import Event, SourceError
 from .storage import SourceBackend
 from .store import MAX_BYTES, SourceStore
@@ -238,6 +238,20 @@ class ScopedReader:
             args["snapshot_id"] = snapshot_id
         try:
             return audit.resolve(self._home, self._token, args, session=self._service)
+        except SourceError as exc:
+            _raise_source_error(exc)
+            raise
+
+    def verify_values(self, items: Sequence[str | Mapping[str, Any]], checks: Sequence[Mapping[str, Any]],
+                      *, snapshot_id: str | None = None) -> dict[str, Any]:
+        """Find literal strings in citations, optionally restricted by document IDs per value."""
+        if not isinstance(checks, (list, tuple)) or not all(isinstance(c, Mapping) for c in checks):
+            raise ValidationError("invalid_arguments", status=422)
+        args: dict[str, Any] = {"items": _normalize_items(items), "checks": [dict(c) for c in checks]}
+        if snapshot_id is not None:
+            args["snapshot_id"] = snapshot_id
+        try:
+            return values.verify(self._service, self._token, args)
         except SourceError as exc:
             _raise_source_error(exc)
             raise

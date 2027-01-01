@@ -41,6 +41,29 @@ with wb.reader(token) as reader:
 - `coverage.missing_groups` 是本页未返回的组号，从 1 开始。受限于页长、已读去重和候选范围，未出现的组仍可能有资料。缺口按页计算，跨轮请合并已取得的证据。
 - 使用来源组或增量搜索时，部分多词查询会收到 `coverage.unseen_terms`，最多列出三个未在本页正文和文档 ID 中出现的词。大小写折叠后做子串匹配。无提示也需核对原文、年份和含义。下游进一步缩短摘录时应重新检查引文。
 
+## 逐值核对引用
+
+[990 条任务的离线评估与适用边界](../benchmarks/verify-values.zh-CN.md)
+
+当问题要求“分别引用两份文件里的数字”时，先按题面确定每个值的来源，再提交已引用的段落、精确片段或文字锚点。SDK 读者直接提供，MCP 读者启用 `--continuous` 后可调用 `verify_values`。不会自动改动答案、增加检索轮数或请求模型。
+
+```python
+with wb.reader(token) as reader:
+    # old_ref 和 new_ref 来自已读过的两份通知
+    check = reader.verify_values(
+        [old_ref, new_ref],
+        [{"value": "18", "documents": ["old.md"]},
+         {"value": "23", "documents": ["new.md"]}],
+    )
+    for result in check["results"]:
+        print(result)
+```
+
+- `items` 接受 1–64 条引用。SDK 可直接传引用字符串。MCP 使用 `{"ref": "..."}`。也可提供带 `start`、`end`、`sha256` 的精确片段，或 `{"anchor": ...}`。整批先授权再在同一快照回读。可传索引的 `snapshot_id` 固定快照。授权失败或快照变化会拒绝本次调用。
+- `checks` 接受 1–64 个检查项。每项 `value` 是原文形式的非空字符串，最多 256 个字符。可选 `documents` 是 1–256 个不重复的文档 ID，其中任意一份出现该值即可。要求两份文件各自提供同一数值时分成两项。未指定时在本批全部引用中查找。只知道年份时可以传入该年份所有候选文档，避免猜测机构。
+- 结果按检查项原顺序返回。`found` 提供首条匹配引用的零基 `index` 和相对这段引文的 Unicode 码点区间 `[start, end)`。`source_missing` 表示未提交指定来源的引用，`unmatched` 表示指定引文中未找到原值，`unavailable` 表示存在未能回读的相关引用且未找到该值。任何缺口或失效引用都会使顶层状态变为 `needs_review`。同时查看 `issues` 中逐条列出的失效原因。
+- 匹配区分大小写，按字面量查找，检查 ASCII 标识符和常见数字边界。例如 `18` 可匹配 `18箱`，不匹配 `118`、`18.5` 或 `-18`。边界只根据引文内部判断。工具不换算单位、验证推导或推断语义。引用中同时出现新旧数字时，即使 `found` 也要人工或由 Agent 判读。优先引用精确片段。值为空或完全没有引文时，调用方应先补证。
+
 ## 增量检索
 
 ```python
