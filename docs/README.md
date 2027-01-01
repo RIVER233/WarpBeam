@@ -36,7 +36,7 @@ Choose a task · 按任务查找
 
 ## Research
 
-[Research and design decisions · 实验与设计决策](background.md#research) · [定位与评测预算](research/positioning.zh-CN.md) · [五种复核粒度与暂定协作架构](research/review-granularity.zh-CN.md)
+[Research and design decisions · 实验与设计决策](background.md#research) · [定位与评测预算](research/positioning.zh-CN.md) · [五种复核粒度与暂定协作架构](research/review-granularity.zh-CN.md) · [检索边界与多域知识访问方案](research/knowledge-access.zh-CN.md)
 
 ## Archive
 

@@ -125,6 +125,17 @@ matches can start independent leads. A query root has no implied edge from
 the supplied seed. Use `restart=False` for a trusted seed. With only a ref,
 the passage provides the query and only that ref starts expansion.
 
+With an explicit query and an uncertain seed, try `restart="adaptive"`.
+Each round prioritizes newly reached documents against the original query
+and protects a structural continuation from the seed when space permits.
+Only this option returns `centers`. Each entry identifies the highest
+ranked non-root document on the leading route so far. Its arrival `ref`,
+independent `match_ref` and document `match_rank` are null if none qualify.
+`frontier_ref` is the current layer's leading endpoint and may differ.
+Origins and roots can change between rounds. Never concatenate centers
+into an evidence path. The list is empty with a single input, no query
+hits or no expansion. This strategy uses the same grant and no LLM.
+
 Use `hops=0` for matches alone (default 2, maximum 3). The beam width defaults
 to 5 (1–10). The output limit applies separately to matches and leads
 (default 5, range 1–20). Inspect `bounds` for truncation. Retry on

@@ -1,0 +1,169 @@
+{
+  "totals": {
+    "seed/False": {
+      "original_seed": 41,
+      "matches": 40,
+      "same_route": 34,
+      "chain": 32,
+      "first_both": 21,
+      "reached": 74,
+      "both": 34,
+      "ordered_citation": 33,
+      "n": 41,
+      "expanded": 246,
+      "avg_ms": 228,
+      "p95_ms": 305
+    },
+    "seed/True": {
+      "original_seed": 41,
+      "matches": 40,
+      "same_route": 31,
+      "chain": 29,
+      "first_both": 21,
+      "reached": 70,
+      "both": 31,
+      "ordered_citation": 29,
+      "n": 41,
+      "expanded": 369,
+      "avg_ms": 319,
+      "p95_ms": 446
+    },
+    "seed/adaptive": {
+      "original_seed": 41,
+      "matches": 40,
+      "same_route": 37,
+      "chain": 36,
+      "first_both": 25,
+      "reached": 77,
+      "both": 37,
+      "ordered_citation": 36,
+      "n": 41,
+      "expanded": 369,
+      "avg_ms": 342,
+      "p95_ms": 434
+    },
+    "control/False": {
+      "original_seed": 8,
+      "matches": 40,
+      "same_route": 2,
+      "chain": 0,
+      "first_both": 1,
+      "reached": 20,
+      "both": 5,
+      "ordered_citation": 2,
+      "n": 41,
+      "expanded": 246,
+      "avg_ms": 190,
+      "p95_ms": 288
+    },
+    "control/True": {
+      "original_seed": 8,
+      "matches": 40,
+      "same_route": 13,
+      "chain": 0,
+      "first_both": 2,
+      "reached": 42,
+      "both": 15,
+      "ordered_citation": 9,
+      "n": 41,
+      "expanded": 369,
+      "avg_ms": 331,
+      "p95_ms": 436
+    },
+    "control/adaptive": {
+      "original_seed": 12,
+      "matches": 40,
+      "same_route": 17,
+      "chain": 0,
+      "first_both": 12,
+      "reached": 49,
+      "both": 17,
+      "ordered_citation": 13,
+      "n": 41,
+      "expanded": 369,
+      "avg_ms": 347,
+      "p95_ms": 448
+    }
+  },
+  "paired": {
+    "seed/vs_False": {
+      "both_won": 5,
+      "both_lost": 2,
+      "same_route_won": 5,
+      "same_route_lost": 2,
+      "ordered_citation_won": 5,
+      "ordered_citation_lost": 2,
+      "chain_won": 5,
+      "chain_lost": 1,
+      "first_both_won": 5,
+      "first_both_lost": 1
+    },
+    "seed/vs_True": {
+      "both_won": 7,
+      "both_lost": 1,
+      "same_route_won": 7,
+      "same_route_lost": 1,
+      "ordered_citation_won": 7,
+      "ordered_citation_lost": 0,
+      "chain_won": 7,
+      "chain_lost": 0,
+      "first_both_won": 5,
+      "first_both_lost": 1
+    },
+    "control/vs_False": {
+      "both_won": 13,
+      "both_lost": 1,
+      "same_route_won": 15,
+      "same_route_lost": 0,
+      "ordered_citation_won": 11,
+      "ordered_citation_lost": 0,
+      "chain_won": 0,
+      "chain_lost": 0,
+      "first_both_won": 11,
+      "first_both_lost": 0
+    },
+    "control/vs_True": {
+      "both_won": 4,
+      "both_lost": 2,
+      "same_route_won": 5,
+      "same_route_lost": 1,
+      "ordered_citation_won": 4,
+      "ordered_citation_lost": 0,
+      "chain_won": 0,
+      "chain_lost": 0,
+      "first_both_won": 11,
+      "first_both_lost": 1
+    }
+  },
+  "centers": {
+    "seed/ref_on_target": 29,
+    "seed/frontier_ref_on_target": 26,
+    "control/ref_on_target": 19,
+    "control/frontier_ref_on_target": 2,
+    "ref_same": 26,
+    "ref_same_on_target": 15,
+    "frontier_ref_same": 13,
+    "frontier_ref_same_on_target": 1
+  },
+  "rfc": {
+    "False": {
+      "tasks": 18,
+      "targets": 37,
+      "reached": 26,
+      "complete": 10
+    },
+    "True": {
+      "tasks": 18,
+      "targets": 37,
+      "reached": 24,
+      "complete": 9
+    },
+    "adaptive": {
+      "tasks": 18,
+      "targets": 37,
+      "reached": 29,
+      "complete": 12
+    }
+  },
+  "engine_sha256": "3b8c9103605f5af1a6105d016e0a48ac6613fb1bc94403eed27bc36ebc50e64b"
+}

@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from warpbeam import ConflictError, UnauthorizedError, WarpBeam, WarpBeamError, passage_index
-from warpbeam import graph_view
+from warpbeam import graph_view, multihop
 from warpbeam.graph import Link, Span
 from test_graph import accept
 from test_graph_explore import scenario
@@ -49,6 +49,69 @@ class MultiHop(unittest.TestCase):
         self.assertTrue(any(r["steps"][-1]["to_doc"] == "d" for r in routes))
         self.assertEqual(self.r.retrieve("indigo", hops=0)["expanded"], 0)
         self.assertTrue(self.r.retrieve("indigo")["leads"])
+
+    def test_adaptive_restarts_without_inventing_a_seed_edge(self):
+        args = dict(query="indigo purple", ref=self.seed, width=1, hops=3)
+        fixed = self.r.retrieve(**args, restart=False)
+        found = self.r.retrieve(**args, restart="adaptive")
+        self.assertEqual(found["matches"], fixed["matches"])
+        self.assertNotIn("centers", fixed)
+        self.assertTrue(found["centers"])
+        self.assertLessEqual(found["expanded"], 4)
+        for i, center in enumerate(found["centers"], 1):
+            self.assertEqual(center["depth"], i)
+            self.assertEqual(center["origin"], "query")
+            self.assertNotEqual(center["root"], self.seed)
+            self.assertEqual(self.r.resolve(center["ref"])["status"], "ok")
+        self.assertTrue(all(r["origin"] == "query" for r in found["leads"]))
+
+    def test_adaptive_requires_two_inputs_and_obeys_scope(self):
+        for args in (dict(ref=self.b), dict(query="purple"),
+                     dict(query="purple", ref=self.b, hops=0), dict(query="zzzz", ref=self.b)):
+            adaptive = self.r.retrieve(**args, restart="adaptive")
+            self.assertEqual(adaptive.pop("centers"), [])
+            self.assertEqual(adaptive, self.r.retrieve(**args))
+        with self.wb.reader(self.wb.grant("hidden", "papers", documents=["a", "b"])["token"]) as r:
+            only = r.retrieve("indigo purple", ref=self.seed, restart="adaptive")
+            self.assertEqual(only["leads"], [])
+            self.assertEqual(only["centers"], [])
+            with self.assertRaises(UnauthorizedError):
+                r.retrieve("indigo", ref=self.seed, restart="adaptive", expand=("graph",))
+        for value in (1, "yes", None, []):
+            with self.assertRaises(WarpBeamError):
+                self.r.retrieve("purple", restart=value)
+
+    def test_adaptive_center_can_switch_without_splicing_paths(self):
+        def edge(doc, direction="outgoing"):
+            return dict(kind="signal", direction=direction, to_doc=doc)
+
+        # A top-ranked query root has no votes until a neighbour aligns.
+        query = multihop.Route("query", self.b, (edge("c"),))
+        seed = multihop.Route("seed", self.seed, (edge("d"),))
+        ranks = {"b": 1, "c": 2, "d": 3}
+        self.assertIs(multihop._focus([query, seed], ranks, 4)[0], query)
+        self.assertIs(multihop._focus([query, seed], {"b": 1, "d": 2}, 4)[0], seed)
+        # The two routes meet at C. Keep the existing directed chain even
+        # when its bridge has no text rank and the query route scores higher.
+        witness = multihop.Route("seed", self.seed, (edge("d"), edge("c")))
+        ordered = multihop._focus([query, witness], {"b": 1, "c": 2}, 4)
+        self.assertEqual(ordered, [witness, query])
+        self.assertEqual(witness.documents(), ["a", "d", "c"])
+        reverse = multihop.Route("seed", self.seed, (edge("d"), edge("c", "incoming")))
+        self.assertIs(multihop._focus([query, reverse], {"b": 1, "c": 2}, 4)[0], query)
+
+    def test_center_and_deepest_endpoint_are_separate(self):
+        c = self.r.search("Purple pigment")["results"][0]["ref"]
+        leader = multihop.Route("seed", self.seed, (dict(to_doc="b", to_ref=self.b),
+                                                  dict(to_doc="c", to_ref=c)))
+        match = self.r.search("doi:10.1212/c")["results"][0]["ref"]
+        self.assertNotEqual(match, self.b)
+        self.assertEqual(match.split(":")[2], "b")
+        center = multihop._center(leader, leader, {"b": 1, "c": 5}, [dict(ref=match)], 2)
+        self.assertEqual((center["ref"], center["match_rank"]), (self.b, 1))
+        self.assertEqual(center["frontier_ref"], c)
+        self.assertEqual(center["match_ref"], match)
+        self.assertIsNone(multihop._center(leader, leader, {"a": 1}, [], 2)["ref"])
 
     def test_scope_and_graph_access(self):
         with self.assertRaises(UnauthorizedError):
@@ -94,6 +157,9 @@ class MultiHop(unittest.TestCase):
         result = self.r.retrieve("purple", ref=self.b, provider=model, limit=2)
         self.assertEqual(result["mode"], "linear")
         self.assertEqual([p["origin"] for p in result["leads"]], ["seed", "query"])
+        adaptive = self.r.retrieve("purple", ref=self.b, provider=model, limit=2, restart="adaptive")
+        self.assertEqual(adaptive["matches"], result["matches"])
+        self.assertTrue(adaptive["centers"])
 
     def test_graph_identity_and_review(self):
         with TemporaryDirectory() as tmp:

@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 import hashlib
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from . import access, assets, audit, editions, ranges, report, service
 from .contracts import Event, SourceError
@@ -300,11 +300,12 @@ class ScopedReader:
 
     def retrieve(self, query: str | None = None, *, ref: str | None = None, provider: Any = None,
                  hops: int = 2, expand: tuple[str, ...] = ("content", "signal"),
-                 width: int = 5, limit: int = 5, restart: bool = True) -> dict[str, Any]:
+                 width: int = 5, limit: int = 5, restart: bool | Literal["adaptive"] = True) -> dict[str, Any]:
         """Rank query matches separately from mixed, unverified leads.
 
         An explicit query can start independent routes even with a seed.
-        Set restart=False to restrict expansion to that seed. Graph requires opt-in.
+        Set restart=False to restrict expansion to that seed, or "adaptive" to
+        reprioritize branches after each hop. Graph requires opt-in.
         """
         from . import multihop
         try:
