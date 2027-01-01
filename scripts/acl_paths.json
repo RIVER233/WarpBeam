@@ -1,0 +1,1068 @@
+{
+  "inputs": {
+    "P16": "1000a60c19938ec053fb4fea147bd5f9d3e87a85cd28db52c35a4cdabbbfe810",
+    "P17": "1de401d9c14318a992a98cc32bece4c828da158f4a58387024bf3f0ca33499a0",
+    "P18": "a477bf29a54974299334ddc22468c3d0deba16797dc00fb1fb729ffc36117d8e",
+    "P19": "8e2d54c52a79d0b9c83243bbcc9b29111ff17dd49881f1137142242cb60a9e48",
+    "D16": "16624c13d40023e6eb250a3a2d9874c45634e3a420fbfabaa1f7f6a7d7d06dca",
+    "D17": "eefff476ea3d182e804a9db7fbd03df8b40251b5cfbaa06bcc83e2a1838cfd09",
+    "D18": "47fb1ee244d96be78e9865bfc22f67b2b45b5b08650897d6c60316522d28d694",
+    "D19": "ea6a5864352ee981527546cee047d43888d39efbb1c00a0c8c42d0e5371629e4",
+    "N16": "7da49db00e3f020717fc025608d2ac0d0473351afc599f3c4a647e5c2014022f",
+    "N18": "37637178253673ae5780f1aa58dff5dbcef7dc8d8ee32dbe023c75e65d9669d4",
+    "N19": "3c531026eb521c85f724dec62884ac191d31c647559819262cf2043790c894ba",
+    "2020.acl": "ce0c3717d333f04356f2df0457cd1ebef664f6aa108431d564029e8f318f22c1",
+    "2020.emnlp": "ef93072ddaec26a30e43741ba7aa44f16bf74e44f0ef352a159aea40152f0570",
+    "2020.findings": "c8d07e1e7fc39c41f1722c52fcaca2c6a4d0a3f3c4d9cbcba34966349f048dc9",
+    "2021.acl": "68f25523b386fe365a269c3c09e5537bdbe07f904fa3546d9e5246ed846827bd",
+    "2021.naacl": "2f1696d9cc4aec628804c19dd550861e257dee94725b93272068a66db44ef7f1",
+    "2021.emnlp": "0da433f1c85bf88b2ad807ede0d0278d4e18c0d2e788355cbe1f7aba17a6f03d",
+    "2021.findings": "d443e6a6ed1dfd9904eab11950f5a65ed2d0627696f82fd064f53747b0f2d97b",
+    "1": "1f2dce893c4ba93cbcdf92a7bc031496b6da3303cc4098c007e69bd458228897",
+    "2": "29760ec9002e15b7216228094b2efe6d12aa04ef56e3253c79c464caa466c649",
+    "3": "f6961700aecdae0765a5df01a2c04e3f9f3298fb34b61529a5eab3a2e5c92aed",
+    "4": "8d864521bbc18beae1c3a6c1df7d7bd089314bb3339f9d14a334a6d45d9e8fed",
+    "5": "3a1ef0d20e525bc62e34d08a32a67d49023ad612c33785c2da94a85b862df2c0",
+    "6": "09546165963be1ee0cf809ff458a6b483cfcd7d9d980905aad9898e70aaa1f9d",
+    "7": "dae27d84ef8f76c66d0d1cef17f888a4f38198a3127b06648e16363569f05556",
+    "8": "d00439408b5d41d18223136190d3df696e312f408546e240f99e084ccb6a276b"
+  },
+  "dev": {
+    "sha256": "d3d7b4da94143a5538695229ccb2d98ceed39ceafd2c2faa6c2fccf2858d95ba",
+    "papers": 3133,
+    "citations": 6077,
+    "tasks": [
+      {
+        "seed": "P19-1138",
+        "gold": [
+          "D18-1019",
+          "D18-1124"
+        ],
+        "control": "2020.acl-main.283"
+      },
+      {
+        "seed": "2021.findings-emnlp.127",
+        "gold": [
+          "P19-1423",
+          "N18-1080"
+        ],
+        "control": "2020.emnlp-main.13"
+      },
+      {
+        "seed": "2021.findings-emnlp.71",
+        "gold": [
+          "2021.acl-long.90",
+          "D19-1592"
+        ],
+        "control": "2020.findings-emnlp.203"
+      },
+      {
+        "seed": "2020.emnlp-main.66",
+        "gold": [
+          "2020.acl-demos.30",
+          "P19-3021"
+        ],
+        "control": "2020.emnlp-main.13"
+      },
+      {
+        "seed": "2021.acl-long.301",
+        "gold": [
+          "D19-5819",
+          "P17-1171"
+        ],
+        "control": "2021.emnlp-main.743"
+      },
+      {
+        "seed": "2021.findings-emnlp.50",
+        "gold": [
+          "N19-1299",
+          "P17-1021"
+        ],
+        "control": "D19-1403"
+      },
+      {
+        "seed": "2021.acl-long.238",
+        "gold": [
+          "P19-1393",
+          "P18-1043"
+        ],
+        "control": "2020.findings-emnlp.46"
+      },
+      {
+        "seed": "P19-1484",
+        "gold": [
+          "N18-2092",
+          "P17-1096"
+        ],
+        "control": "2021.findings-emnlp.50"
+      },
+      {
+        "seed": "2020.emnlp-main.191",
+        "gold": [
+          "D19-1257",
+          "N19-1238"
+        ],
+        "control": "P19-1130"
+      },
+      {
+        "seed": "2021.emnlp-main.317",
+        "gold": [
+          "2020.acl-main.295",
+          "D18-1380"
+        ],
+        "control": "2021.emnlp-main.689"
+      },
+      {
+        "seed": "2020.findings-emnlp.46",
+        "gold": [
+          "D19-1006",
+          "D17-1308"
+        ],
+        "control": "2020.emnlp-main.66"
+      },
+      {
+        "seed": "P19-1130",
+        "gold": [
+          "N18-1075",
+          "P17-1040"
+        ],
+        "control": "2021.acl-long.301"
+      },
+      {
+        "seed": "2021.findings-emnlp.362",
+        "gold": [
+          "2020.acl-main.130",
+          "P19-1363"
+        ],
+        "control": "2021.emnlp-main.317"
+      },
+      {
+        "seed": "2020.acl-main.283",
+        "gold": [
+          "P19-1150",
+          "D18-1348"
+        ],
+        "control": "2021.emnlp-main.689"
+      },
+      {
+        "seed": "2021.findings-emnlp.176",
+        "gold": [
+          "2020.emnlp-main.533",
+          "P19-1001"
+        ],
+        "control": "2021.findings-emnlp.50"
+      },
+      {
+        "seed": "2021.findings-emnlp.242",
+        "gold": [
+          "2020.acl-main.373",
+          "D18-1302"
+        ],
+        "control": "D19-1403"
+      },
+      {
+        "seed": "2020.emnlp-main.306",
+        "gold": [
+          "2020.acl-main.192",
+          "2020.acl-main.519"
+        ],
+        "control": "2021.naacl-main.410"
+      },
+      {
+        "seed": "2020.acl-main.211",
+        "gold": [
+          "D19-1261",
+          "P19-1259"
+        ],
+        "control": "P19-1484"
+      },
+      {
+        "seed": "D19-1403",
+        "gold": [
+          "D18-1352",
+          "N18-1189"
+        ],
+        "control": "2020.emnlp-main.13"
+      },
+      {
+        "seed": "2020.acl-main.101",
+        "gold": [
+          "D19-1299",
+          "P18-1076"
+        ],
+        "control": "D19-1078"
+      },
+      {
+        "seed": "D19-1078",
+        "gold": [
+          "N19-1312",
+          "P17-1110"
+        ],
+        "control": "2021.findings-emnlp.362"
+      },
+      {
+        "seed": "2021.naacl-main.410",
+        "gold": [
+          "2021.acl-long.353",
+          "2021.acl-long.381"
+        ],
+        "control": "D19-1078"
+      },
+      {
+        "seed": "2020.emnlp-main.579",
+        "gold": [
+          "D19-1241",
+          "P17-1105"
+        ],
+        "control": "2021.acl-long.301"
+      },
+      {
+        "seed": "2021.naacl-main.448",
+        "gold": [
+          "2020.acl-main.12",
+          "P17-1163"
+        ],
+        "control": "2021.findings-emnlp.362"
+      },
+      {
+        "seed": "P19-1193",
+        "gold": [
+          "D18-1462",
+          "D18-1075"
+        ],
+        "control": "2021.findings-emnlp.127"
+      },
+      {
+        "seed": "2021.emnlp-main.743",
+        "gold": [
+          "N19-1357",
+          "D17-1042"
+        ],
+        "control": "2020.emnlp-main.579"
+      },
+      {
+        "seed": "2020.emnlp-main.111",
+        "gold": [
+          "D19-1282",
+          "P17-1132"
+        ],
+        "control": "2021.findings-emnlp.71"
+      },
+      {
+        "seed": "2020.acl-main.706",
+        "gold": [
+          "2020.acl-main.18",
+          "N18-1020"
+        ],
+        "control": "D19-1403"
+      },
+      {
+        "seed": "2021.emnlp-main.689",
+        "gold": [
+          "2020.emnlp-main.635",
+          "2020.acl-main.467"
+        ],
+        "control": "2021.acl-long.301"
+      },
+      {
+        "seed": "2020.emnlp-main.13",
+        "gold": [
+          "D19-1445",
+          "P19-1580"
+        ],
+        "control": "2021.findings-emnlp.362"
+      },
+      {
+        "seed": "2020.findings-emnlp.203",
+        "gold": [
+          "D19-1051",
+          "D18-1089"
+        ],
+        "control": "2021.acl-long.301"
+      },
+      {
+        "seed": "2020.acl-main.481",
+        "gold": [
+          "N18-2007",
+          "D17-1197"
+        ],
+        "control": "2020.emnlp-main.66"
+      }
+    ]
+  },
+  "test": {
+    "sha256": "ffa8e2c677296d17535052a129fd5f3121ebc8d43dd043ecb87680587f1ac106",
+    "papers": 3129,
+    "citations": 6843,
+    "tasks": [
+      {
+        "seed": "2021.acl-long.236",
+        "gold": [
+          "2020.findings-emnlp.372",
+          "2020.acl-main.195"
+        ],
+        "control": "2021.acl-demo.18"
+      },
+      {
+        "seed": "2021.findings-emnlp.89",
+        "gold": [
+          "P19-1332",
+          "N18-1170"
+        ],
+        "control": "2021.emnlp-main.804"
+      },
+      {
+        "seed": "2020.acl-main.542",
+        "gold": [
+          "P19-1486",
+          "P17-1099"
+        ],
+        "control": "2020.emnlp-main.468"
+      },
+      {
+        "seed": "2020.acl-main.750",
+        "gold": [
+          "2020.acl-main.680",
+          "P19-1403"
+        ],
+        "control": "2021.emnlp-main.600"
+      },
+      {
+        "seed": "2020.findings-emnlp.261",
+        "gold": [
+          "D19-1628",
+          "P18-1031"
+        ],
+        "control": "2020.acl-main.542"
+      },
+      {
+        "seed": "2020.emnlp-main.304",
+        "gold": [
+          "D19-1035",
+          "P18-1199"
+        ],
+        "control": "2020.acl-main.457"
+      },
+      {
+        "seed": "2021.emnlp-main.248",
+        "gold": [
+          "2020.acl-main.503",
+          "P18-2124"
+        ],
+        "control": "2020.emnlp-main.475"
+      },
+      {
+        "seed": "2021.emnlp-main.765",
+        "gold": [
+          "D18-1179",
+          "P17-1080"
+        ],
+        "control": "2021.emnlp-main.144"
+      },
+      {
+        "seed": "D19-6003",
+        "gold": [
+          "D18-1006",
+          "D17-1160"
+        ],
+        "control": "2021.acl-long.380"
+      },
+      {
+        "seed": "2020.emnlp-main.151",
+        "gold": [
+          "P19-1078",
+          "P18-1133"
+        ],
+        "control": "2021.acl-long.125"
+      },
+      {
+        "seed": "2021.emnlp-main.179",
+        "gold": [
+          "2020.acl-main.423",
+          "N18-1202"
+        ],
+        "control": "2021.findings-emnlp.89"
+      },
+      {
+        "seed": "2021.emnlp-main.804",
+        "gold": [
+          "2020.acl-main.771",
+          "P19-1348"
+        ],
+        "control": "2020.emnlp-main.711"
+      },
+      {
+        "seed": "2020.emnlp-main.348",
+        "gold": [
+          "P19-1146",
+          "P18-2059"
+        ],
+        "control": "2020.acl-main.750"
+      },
+      {
+        "seed": "D19-1549",
+        "gold": [
+          "N19-1242",
+          "P18-2094"
+        ],
+        "control": "2020.emnlp-main.500"
+      },
+      {
+        "seed": "2021.emnlp-main.529",
+        "gold": [
+          "2020.acl-main.455",
+          "D19-1116"
+        ],
+        "control": "N19-1231"
+      },
+      {
+        "seed": "2020.emnlp-main.500",
+        "gold": [
+          "D19-1221",
+          "P18-1079"
+        ],
+        "control": "2021.findings-emnlp.390"
+      },
+      {
+        "seed": "2021.acl-long.315",
+        "gold": [
+          "2020.findings-emnlp.91",
+          "D19-1242"
+        ],
+        "control": "2020.emnlp-main.118"
+      },
+      {
+        "seed": "2020.acl-main.148",
+        "gold": [
+          "N19-1388",
+          "D17-1268"
+        ],
+        "control": "2021.emnlp-main.199"
+      },
+      {
+        "seed": "2021.emnlp-main.16",
+        "gold": [
+          "2020.findings-emnlp.309",
+          "D18-1260"
+        ],
+        "control": "2021.acl-long.125"
+      },
+      {
+        "seed": "2021.findings-emnlp.257",
+        "gold": [
+          "P19-1054",
+          "P18-1023"
+        ],
+        "control": "2021.naacl-main.122"
+      },
+      {
+        "seed": "N19-1231",
+        "gold": [
+          "D18-1226",
+          "D17-1312"
+        ],
+        "control": "D19-6003"
+      },
+      {
+        "seed": "2021.naacl-main.122",
+        "gold": [
+          "D19-1011",
+          "P17-1046"
+        ],
+        "control": "2020.acl-main.332"
+      },
+      {
+        "seed": "D19-1313",
+        "gold": [
+          "D18-1421",
+          "D17-1062"
+        ],
+        "control": "2020.emnlp-main.269"
+      },
+      {
+        "seed": "2021.emnlp-main.534",
+        "gold": [
+          "2020.emnlp-main.382",
+          "2020.acl-main.536"
+        ],
+        "control": "2021.emnlp-main.697"
+      },
+      {
+        "seed": "2021.emnlp-main.19",
+        "gold": [
+          "2020.acl-main.338",
+          "N18-2043"
+        ],
+        "control": "2021.acl-long.127"
+      },
+      {
+        "seed": "2021.acl-long.211",
+        "gold": [
+          "2020.emnlp-main.742",
+          "P17-1061"
+        ],
+        "control": "2021.acl-long.127"
+      },
+      {
+        "seed": "2020.emnlp-main.238",
+        "gold": [
+          "N19-1386",
+          "P17-1179"
+        ],
+        "control": "2021.emnlp-main.16"
+      },
+      {
+        "seed": "2021.emnlp-main.808",
+        "gold": [
+          "2020.acl-main.492",
+          "N18-2017"
+        ],
+        "control": "2021.emnlp-main.754"
+      },
+      {
+        "seed": "2021.naacl-main.455",
+        "gold": [
+          "2020.acl-main.103",
+          "P19-1208"
+        ],
+        "control": "2020.findings-emnlp.400"
+      },
+      {
+        "seed": "2021.findings-emnlp.265",
+        "gold": [
+          "2020.emnlp-main.384",
+          "P18-1196"
+        ],
+        "control": "2021.emnlp-main.272"
+      },
+      {
+        "seed": "2021.emnlp-main.333",
+        "gold": [
+          "N19-1397",
+          "D18-1443"
+        ],
+        "control": "2020.emnlp-main.38"
+      },
+      {
+        "seed": "2021.findings-emnlp.231",
+        "gold": [
+          "2020.emnlp-main.549",
+          "D19-1609"
+        ],
+        "control": "P19-1239"
+      },
+      {
+        "seed": "2020.findings-emnlp.194",
+        "gold": [
+          "D19-1308",
+          "P17-1101"
+        ],
+        "control": "2020.acl-main.604"
+      },
+      {
+        "seed": "2020.emnlp-main.38",
+        "gold": [
+          "2020.findings-emnlp.405",
+          "D17-1120"
+        ],
+        "control": "2021.emnlp-main.526"
+      },
+      {
+        "seed": "2021.acl-long.351",
+        "gold": [
+          "2020.acl-main.747",
+          "P19-1493"
+        ],
+        "control": "2021.emnlp-main.529"
+      },
+      {
+        "seed": "2021.emnlp-main.600",
+        "gold": [
+          "2020.findings-emnlp.27",
+          "D19-1534"
+        ],
+        "control": "2021.acl-long.211"
+      },
+      {
+        "seed": "2020.emnlp-main.617",
+        "gold": [
+          "2020.acl-main.421",
+          "N19-1162"
+        ],
+        "control": "D19-1313"
+      },
+      {
+        "seed": "2020.emnlp-main.711",
+        "gold": [
+          "2020.emnlp-main.710",
+          "N19-1240"
+        ],
+        "control": "2021.emnlp-main.808"
+      },
+      {
+        "seed": "2020.acl-main.740",
+        "gold": [
+          "2020.acl-main.692",
+          "P17-2089"
+        ],
+        "control": "2020.emnlp-main.38"
+      },
+      {
+        "seed": "2021.emnlp-main.205",
+        "gold": [
+          "2020.findings-emnlp.228",
+          "N19-1423"
+        ],
+        "control": "2021.acl-long.187"
+      },
+      {
+        "seed": "2020.findings-emnlp.327",
+        "gold": [
+          "D19-1454",
+          "N19-1421"
+        ],
+        "control": "2020.acl-main.14"
+      },
+      {
+        "seed": "P19-1629",
+        "gold": [
+          "P18-1040",
+          "P17-1041"
+        ],
+        "control": "D19-1313"
+      },
+      {
+        "seed": "2020.acl-main.604",
+        "gold": [
+          "P18-1078",
+          "P17-2081"
+        ],
+        "control": "2021.emnlp-main.205"
+      },
+      {
+        "seed": "2021.emnlp-main.526",
+        "gold": [
+          "P19-1425",
+          "D18-1050"
+        ],
+        "control": "2020.emnlp-main.38"
+      },
+      {
+        "seed": "2020.acl-main.289",
+        "gold": [
+          "P19-1096",
+          "D18-1066"
+        ],
+        "control": "2020.acl-main.332"
+      },
+      {
+        "seed": "2020.emnlp-main.269",
+        "gold": [
+          "P19-1648",
+          "P17-1172"
+        ],
+        "control": "2021.emnlp-main.16"
+      },
+      {
+        "seed": "2021.emnlp-main.754",
+        "gold": [
+          "P19-1611",
+          "P18-1160"
+        ],
+        "control": "2021.findings-emnlp.257"
+      },
+      {
+        "seed": "2021.acl-long.208",
+        "gold": [
+          "N19-1114",
+          "N18-1086"
+        ],
+        "control": "2021.acl-long.315"
+      },
+      {
+        "seed": "P19-1239",
+        "gold": [
+          "P18-1093",
+          "D17-1169"
+        ],
+        "control": "2020.emnlp-main.348"
+      },
+      {
+        "seed": "2021.naacl-main.291",
+        "gold": [
+          "2020.emnlp-main.256",
+          "D19-6615"
+        ],
+        "control": "2020.findings-emnlp.327"
+      },
+      {
+        "seed": "2020.acl-main.456",
+        "gold": [
+          "D19-1303",
+          "N18-1150"
+        ],
+        "control": "2021.emnlp-main.682"
+      },
+      {
+        "seed": "2021.acl-long.535",
+        "gold": [
+          "2020.emnlp-main.336",
+          "P18-1062"
+        ],
+        "control": "2021.emnlp-main.19"
+      },
+      {
+        "seed": "P19-1023",
+        "gold": [
+          "P18-2065",
+          "P17-2050"
+        ],
+        "control": "2021.emnlp-main.115"
+      },
+      {
+        "seed": "D19-1307",
+        "gold": [
+          "N18-2102",
+          "D17-1103"
+        ],
+        "control": "2020.emnlp-main.468"
+      },
+      {
+        "seed": "2020.findings-emnlp.308",
+        "gold": [
+          "D19-1425",
+          "D18-1395"
+        ],
+        "control": "P19-1023"
+      },
+      {
+        "seed": "P19-1194",
+        "gold": [
+          "D18-1420",
+          "D17-1298"
+        ],
+        "control": "2021.acl-long.356"
+      },
+      {
+        "seed": "2021.acl-long.187",
+        "gold": [
+          "P19-1041",
+          "P18-1080"
+        ],
+        "control": "P19-1023"
+      },
+      {
+        "seed": "2021.acl-long.477",
+        "gold": [
+          "2020.emnlp-main.550",
+          "P19-1436"
+        ],
+        "control": "2021.emnlp-main.529"
+      },
+      {
+        "seed": "2021.acl-long.127",
+        "gold": [
+          "2021.naacl-main.148",
+          "D19-1670"
+        ],
+        "control": "2021.emnlp-main.248"
+      },
+      {
+        "seed": "2020.emnlp-main.258",
+        "gold": [
+          "2020.acl-main.752",
+          "D19-1025"
+        ],
+        "control": "2020.emnlp-main.617"
+      },
+      {
+        "seed": "2021.emnlp-main.199",
+        "gold": [
+          "2020.acl-main.535",
+          "P19-1599"
+        ],
+        "control": "2020.findings-emnlp.400"
+      },
+      {
+        "seed": "2020.emnlp-main.475",
+        "gold": [
+          "P19-1123",
+          "P18-2048"
+        ],
+        "control": "P19-1333"
+      },
+      {
+        "seed": "2020.findings-emnlp.400",
+        "gold": [
+          "P19-1375",
+          "P18-5002"
+        ],
+        "control": "2021.acl-long.125"
+      },
+      {
+        "seed": "2021.acl-long.151",
+        "gold": [
+          "2021.acl-long.416",
+          "N19-1062"
+        ],
+        "control": "2021.acl-long.187"
+      },
+      {
+        "seed": "N19-1380",
+        "gold": [
+          "D18-1034",
+          "P17-1135"
+        ],
+        "control": "2020.findings-emnlp.261"
+      },
+      {
+        "seed": "2021.findings-emnlp.107",
+        "gold": [
+          "2020.emnlp-main.89",
+          "P19-1483"
+        ],
+        "control": "2020.acl-main.153"
+      },
+      {
+        "seed": "2021.acl-long.216",
+        "gold": [
+          "2020.acl-main.525",
+          "D17-1276"
+        ],
+        "control": "P19-1629"
+      },
+      {
+        "seed": "2021.acl-long.125",
+        "gold": [
+          "2020.emnlp-main.378",
+          "2020.acl-main.23"
+        ],
+        "control": "2020.emnlp-main.38"
+      },
+      {
+        "seed": "2021.findings-emnlp.390",
+        "gold": [
+          "P19-1345",
+          "D17-1217"
+        ],
+        "control": "2020.acl-main.604"
+      },
+      {
+        "seed": "2020.emnlp-main.486",
+        "gold": [
+          "D19-1034",
+          "D18-1309"
+        ],
+        "control": "P19-1194"
+      },
+      {
+        "seed": "2021.acl-demo.18",
+        "gold": [
+          "2020.emnlp-demos.15",
+          "P19-1073"
+        ],
+        "control": "2021.acl-long.208"
+      },
+      {
+        "seed": "2021.acl-long.265",
+        "gold": [
+          "2021.emnlp-main.3",
+          "D19-1077"
+        ],
+        "control": "2021.emnlp-main.600"
+      },
+      {
+        "seed": "2020.acl-main.457",
+        "gold": [
+          "P18-1150",
+          "P17-2002"
+        ],
+        "control": "2021.findings-emnlp.231"
+      },
+      {
+        "seed": "2021.acl-long.356",
+        "gold": [
+          "P19-1102",
+          "D18-1446"
+        ],
+        "control": "2020.acl-main.67"
+      },
+      {
+        "seed": "2021.findings-emnlp.166",
+        "gold": [
+          "2020.emnlp-main.351",
+          "P18-1082"
+        ],
+        "control": "2021.findings-emnlp.390"
+      },
+      {
+        "seed": "2020.acl-main.226",
+        "gold": [
+          "P19-1200",
+          "P18-1101"
+        ],
+        "control": "2021.acl-demo.18"
+      },
+      {
+        "seed": "2021.acl-long.380",
+        "gold": [
+          "2021.acl-long.207",
+          "D18-1217"
+        ],
+        "control": "P19-1333"
+      },
+      {
+        "seed": "2020.acl-main.153",
+        "gold": [
+          "P19-1354",
+          "D18-1503"
+        ],
+        "control": "2021.emnlp-main.209"
+      },
+      {
+        "seed": "2021.emnlp-main.697",
+        "gold": [
+          "2020.acl-main.698",
+          "P19-1470"
+        ],
+        "control": "2020.emnlp-main.269"
+      },
+      {
+        "seed": "2020.acl-main.14",
+        "gold": [
+          "P19-1058",
+          "P17-2040"
+        ],
+        "control": "2020.emnlp-main.38"
+      },
+      {
+        "seed": "2020.emnlp-main.118",
+        "gold": [
+          "N19-1047",
+          "N18-1106"
+        ],
+        "control": "2021.findings-emnlp.231"
+      },
+      {
+        "seed": "2020.acl-main.332",
+        "gold": [
+          "D19-1250",
+          "D18-1151"
+        ],
+        "control": "2021.emnlp-main.765"
+      },
+      {
+        "seed": "P19-1333",
+        "gold": [
+          "P18-1016",
+          "P17-2014"
+        ],
+        "control": "2020.emnlp-main.118"
+      },
+      {
+        "seed": "2021.acl-long.462",
+        "gold": [
+          "D19-1510",
+          "P19-1331"
+        ],
+        "control": "2021.findings-emnlp.166"
+      },
+      {
+        "seed": "2021.emnlp-main.682",
+        "gold": [
+          "2020.acl-main.396",
+          "N16-2013"
+        ],
+        "control": "2021.acl-long.462"
+      },
+      {
+        "seed": "2021.emnlp-main.209",
+        "gold": [
+          "N19-1292",
+          "D18-1439"
+        ],
+        "control": "2021.acl-long.356"
+      },
+      {
+        "seed": "2020.acl-main.555",
+        "gold": [
+          "D19-1428",
+          "P17-1147"
+        ],
+        "control": "2021.emnlp-main.682"
+      },
+      {
+        "seed": "2021.emnlp-main.144",
+        "gold": [
+          "2021.emnlp-main.109",
+          "2021.acl-long.72"
+        ],
+        "control": "2021.emnlp-main.209"
+      },
+      {
+        "seed": "2020.emnlp-main.468",
+        "gold": [
+          "P19-1415",
+          "N19-1270"
+        ],
+        "control": "2021.emnlp-main.534"
+      },
+      {
+        "seed": "2021.acl-srw.21",
+        "gold": [
+          "2020.acl-main.20",
+          "N18-1058"
+        ],
+        "control": "2021.acl-long.187"
+      },
+      {
+        "seed": "2020.emnlp-main.86",
+        "gold": [
+          "P19-1416",
+          "N19-1405"
+        ],
+        "control": "2021.acl-long.127"
+      },
+      {
+        "seed": "2021.emnlp-main.272",
+        "gold": [
+          "2020.acl-main.362",
+          "P19-1619"
+        ],
+        "control": "2021.naacl-main.455"
+      },
+      {
+        "seed": "2020.emnlp-main.561",
+        "gold": [
+          "P18-1124",
+          "P17-1089"
+        ],
+        "control": "2021.acl-long.477"
+      },
+      {
+        "seed": "2020.emnlp-main.280",
+        "gold": [
+          "D19-1187",
+          "N18-1186"
+        ],
+        "control": "2021.emnlp-main.209"
+      },
+      {
+        "seed": "2020.acl-main.67",
+        "gold": [
+          "D19-1314",
+          "N19-1366"
+        ],
+        "control": "P19-1023"
+      },
+      {
+        "seed": "2021.emnlp-main.115",
+        "gold": [
+          "D19-1496",
+          "D18-1316"
+        ],
+        "control": "2020.emnlp-main.304"
+      }
+    ]
+  }
+}
