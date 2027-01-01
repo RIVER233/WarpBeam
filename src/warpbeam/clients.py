@@ -332,7 +332,14 @@ def inspect_config(home, key, target, path=None):
     if not isinstance(args, list) or not all(isinstance(a, str) for a in args):
         return {"state": "invalid_config", "target": target, "name": name, "path": str(cfg), "command": None}
     configured = [entry["command"], *args]
-    state = "registered" if configured == command(home, key) else "outdated"
+    # The owner also inspects entries immediately after revocation to remove them.
+    try:
+        expected = command(home, key)
+    except SourceError as exc:
+        if str(exc) not in ("unauthorized", "invalid_profile"):
+            raise
+        expected = None
+    state = "registered" if configured == expected else "outdated"
     return {"state": state, "target": target, "name": name, "path": str(cfg), "command": configured}
 
 
