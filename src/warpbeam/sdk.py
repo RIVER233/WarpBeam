@@ -318,11 +318,13 @@ class ScopedReader:
 
     def trace_candidates(self, ref: str, query: str, provider: Any = None, *, limit: int = 5,
                          path_limit: int = 2, depth: int = 2, direction: str = "outgoing",
-                         ranking: str = "text") -> dict[str, Any]:
+                         ranking: str = "text", read_budget: int | None = None) -> dict[str, Any]:
         """Return separate query matches and unreviewed citation paths of exactly one or two steps.
 
         Set either limit to zero to omit that output. Direction is outgoing or incoming.
         Use ranking="linked" to prioritize matches on query-related paths, even with path_limit=0.
+        With ranking="adaptive", weak alignment falls back to text without proposing paths.
+        read_budget (0..50) adds a plan of distinct refs for the reader. It does not limit search.
         Resolve the document ref for relevance and both refs of every step for provenance.
         The search is bounded. Absence of a path does not establish absence of a citation.
         """
@@ -330,7 +332,8 @@ class ScopedReader:
         try:
             return candidate_paths.trace(self._home, self._token, ref, query, provider,
                                          limit=limit, path_limit=path_limit, depth=depth,
-                                         direction=direction, ranking=ranking, session=self._service)
+                                         direction=direction, ranking=ranking, read_budget=read_budget,
+                                         session=self._service)
         except SourceError as exc:
             _raise_source_error(exc)
 

@@ -93,9 +93,66 @@ class CandidatePaths(unittest.TestCase):
             with self.assertRaisesRegex(WarpBeamError, "index_integrity"):
                 self.trace()
 
+    def test_budget_counts_distinct_refs_and_never_changes_the_rankings(self):
+        original = self.trace(ranking="linked")
+        self.assertNotIn("review", original)
+        self.assertNotIn("seed_signal", original)
+        for budget in (*range(14), 50):
+            result = self.trace(ranking="linked", read_budget=budget)
+            plan = result["review"]
+            self.assertEqual(result["documents"], original["documents"])
+            self.assertEqual(result["paths"], original["paths"])
+            self.assertLessEqual(len(plan["refs"]), budget)
+            selected = set(plan["refs"])
+            self.assertEqual(len(selected), len(plan["refs"]))
+            expected = [i for i, h in enumerate(result["documents"]) if h["ref"] in selected]
+            self.assertEqual(plan["documents"], expected)
+            covered = {result["documents"][i]["ref"] for i in expected}
+            for i, path in enumerate(result["paths"]):
+                ends = {step[k] for step in path["steps"] for k in ("from_ref", "to_ref")}
+                self.assertEqual(i in plan["paths"], ends <= selected)
+                if i in plan["paths"]:
+                    covered.update(ends)
+            self.assertEqual(selected, covered)
+        self.assertEqual(self.trace(limit=0, read_budget=3)["review"]["refs"], [])
+        self.assertEqual(self.trace(limit=0, read_budget=4)["review"]["paths"], [0])
+        self.assertEqual(self.trace(path_limit=0, read_budget=1)["review"]["documents"], [0])
+        self.assertEqual(self.trace(path_limit=0, read_budget=1)["seed_signal"], "not_checked")
+
+    def test_weak_seed_falls_back_without_suppressing_text(self):
+        # Both chain endpoints are below the unrelated top hits.
+        for i in range(6):
+            self.wb.ingest_text("papers", f"extra{i}", 1, "purple indigo purple indigo")
+        self.wb.sync_candidates("papers")
+        self.assertTrue(self.trace(ranking="linked")["paths"])
+        result = self.trace(ranking="adaptive", read_budget=7)
+        self.assertEqual(result["seed_signal"], "weak")
+        self.assertEqual(result["paths"], [])
+        self.assertEqual(result["documents"], self.trace()["documents"])
+        self.assertEqual(result["review"]["documents"], list(range(5)))
+        self.assertEqual(self.trace(ranking="adaptive", path_limit=0)["documents"], result["documents"])
+        # Adding hidden documents cannot affect either the cutoff or the ranks.
+        narrow = self.wb.reader(self.wb.grant("small", "papers", documents=list("abcde"))["token"])
+        hidden = narrow.trace_candidates(self.ref, self.q, ranking="adaptive", read_budget=7)
+        self.wb.ingest_text("papers", "secret", 1, "purple indigo")
+        self.assertEqual(narrow.trace_candidates(self.ref, self.q, ranking="adaptive", read_budget=7), hidden)
+
+    def test_seed_signal_and_no_path(self):
+        from warpbeam.candidate_paths import _seed_signal
+        paths = [[dict(to_doc="b"), dict(to_doc="c")]]
+        self.assertEqual(_seed_signal(paths, {"b": 5, "c": 20}, 100), "aligned")
+        self.assertEqual(_seed_signal(paths, {"b": 5, "c": 21}, 100), "weak")
+        self.assertEqual(_seed_signal(paths, {"c": 1}, 5000), "aligned")
+        self.assertEqual(_seed_signal(paths, {"c": 2}, 5000), "weak")
+        self.assertEqual(_seed_signal([paths[0][:1]], {"b": 11}, 100), "weak")
+        none = self.reader.trace_candidates(self.ref, "molybdenum", ranking="adaptive", read_budget=9)
+        self.assertEqual(none["seed_signal"], "no_path")
+        self.assertEqual(none["review"]["refs"], [])
+
     def test_input_limits(self):
         for opts in (dict(path_limit=True), dict(limit=11), dict(limit=0, path_limit=0),
-                     dict(path_limit=-1), dict(depth=0), dict(direction=[]), dict(ranking="maybe")):
+                     dict(path_limit=-1), dict(depth=0), dict(direction=[]), dict(ranking="maybe"),
+                     dict(read_budget=-1), dict(read_budget=51), dict(read_budget=True), dict(read_budget=1.5)):
             with self.assertRaisesRegex(WarpBeamError, "invalid_arguments"):
                 self.trace(**opts)
         for q in ("", "t " * 257, None):

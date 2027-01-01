@@ -85,12 +85,58 @@ def _verify(db, domain, heads, docs, paths):
                     raise SourceError("index_integrity")
 
 
-def trace(home, token, ref, query, provider, *, limit, path_limit, depth, direction, ranking, session):
+def _seed_signal(routes, ranks, population):
+    """Require joint textual support. This is a ranking heuristic, never a truth label."""
+    if not routes:
+        return "no_path"
+    # A pair of moderate ranks is more informative in a large collection.
+    # Charge a missing endpoint the full visible population, so only
+    # a first-ranked partner can carry it. This is not a p-value.
+    for route in routes:
+        first = ranks.get(route[0]["to_doc"], population)
+        last = ranks.get(route[-1]["to_doc"], population)
+        if first * last <= population:
+            return "aligned"
+    return "weak"
+
+
+def _review(docs, paths, budget):
+    """Allocate a finite reading list without slicing an edge or overwriting a query match."""
+    refs = {}
+
+    def add(group):
+        missing = dict.fromkeys(ref for ref in group if ref not in refs)
+        if len(refs) + len(missing) > budget:
+            return False
+        refs.update(missing)
+        return True
+
+    bundles = [list(dict.fromkeys(s[k] for s in p["steps"] for k in ("from_ref", "to_ref")))
+               for p in paths]
+    for i, (path, witnesses) in enumerate(zip(paths, bundles, strict=True)):
+        nodes = {s["to_doc"] for s in path["steps"]}
+        matches = [d["ref"] for d in docs if d["doc_id"] in nodes]
+        if not add(witnesses + matches) and i == 0 and add(witnesses):
+            for ref in matches:
+                add([ref])
+    # Cross-check the two strongest original text matches, which may have
+    # moved down under graph reranking. Do not fill spare slots by default.
+    checks = sorted(docs, key=lambda d: d["match_rank"])[:2] if refs else docs
+    for d in checks:
+        add([d["ref"]])
+    return dict(budget=budget, refs=list(refs),
+                documents=[i for i, d in enumerate(docs) if d["ref"] in refs],
+                paths=[i for i, group in enumerate(bundles) if all(r in refs for r in group)])
+
+
+def trace(home, token, ref, query, provider, *, limit, path_limit, depth, direction, ranking,
+          read_budget, session):
     if (type(limit) is not int or not 0 <= limit <= 10
             or type(path_limit) is not int or not 0 <= path_limit <= 10 or not (limit or path_limit)
             or type(depth) is not int or depth not in (1, 2)
             or not isinstance(direction, str) or direction not in ("outgoing", "incoming")
-            or not isinstance(ranking, str) or ranking not in ("text", "linked")
+            or not isinstance(ranking, str) or ranking not in ("text", "linked", "adaptive")
+            or (read_budget is not None and (type(read_budget) is not int or not 0 <= read_budget <= 50))
             or not isinstance(query, str) or len(query) > 4096 or not 1 <= len(base._tokens(query)) <= 256):
         raise SourceError("invalid_arguments")
 
@@ -115,8 +161,11 @@ def trace(home, token, ref, query, provider, *, limit, path_limit, depth, direct
         if current != domain or live != heads:
             raise SourceError("conflict")
         routes = []
-        if hits and (path_limit or ranking == "linked"):
+        if hits and (path_limit or ranking != "text"):
             routes = _paths(db, domain, live, ref, ranks, depth, direction, bounds)
+        signal = _seed_signal(routes, ranks, len(live)-1) if path_limit or ranking != "text" else "not_checked"
+        if ranking == "adaptive" and signal != "aligned":
+            routes = []
         docs = [dict(doc_id=h["doc_id"], ref=h["ref"], match_rank=ranks[h["doc_id"]])
                 for h in _documents(hits, routes, ranking)[:limit]]
         chosen = routes[:path_limit]
@@ -124,6 +173,11 @@ def trace(home, token, ref, query, provider, *, limit, path_limit, depth, direct
     keys = ("from_doc", "from_ref", "to_doc", "to_ref", "direction", "bridge", "signal")
     paths = [dict(status="needs_review", steps=[{k: step[k] for k in keys} for step in path])
              for path in chosen]
-    return dict(schema="candidate-paths/1", status="unverified_candidate", snapshot=found["snapshot"],
-                ref=ref, mode=mode, ranking=ranking, depth=depth, direction=direction,
-                documents=docs, paths=paths, bounds=dict(**bounds, more_paths=len(routes) > path_limit))
+    result = dict(schema="candidate-paths/1", status="unverified_candidate", snapshot=found["snapshot"],
+                  ref=ref, mode=mode, ranking=ranking, depth=depth, direction=direction,
+                  documents=docs, paths=paths, bounds=dict(**bounds, more_paths=len(routes) > path_limit))
+    if ranking == "adaptive" or read_budget is not None:
+        result["seed_signal"] = signal
+    if read_budget is not None:
+        result["review"] = _review(docs, paths, read_budget)
+    return result
