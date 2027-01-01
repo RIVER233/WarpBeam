@@ -3,7 +3,7 @@ import hashlib
 import json
 import re
 
-from . import access, audit, inplace, ranges, report
+from . import access, audit, impact, inplace, ranges, report
 from .contracts import SourceError, identity
 from .contracts.evidence import Reference
 from .store import SourceStore
@@ -265,14 +265,12 @@ def _scope(grant, items):
 def _review(asset, order, states):
     ancestors, basis = order
     items = asset["items"]
-    claims = [row["id"] for row in asset["claims"]]
     broken = {i for i, state in enumerate(states) if state != "current"}
     causes = {i: inputs & broken for i, inputs in ancestors.items()}
-    affected = {key: broken.intersection(inputs) for key, inputs in basis.items()}
     result = dict(schema="asset-audit/1", sha256=asset["sha256"], status="needs_review" if broken else "current",
                   current=[i for i in range(len(items)) if not causes[i]],
                   issues=[dict(index=i, status=states[i]) for i in sorted(broken)],
-                  review=[dict(id=k, indexes=sorted(affected[k])) for k in claims if affected[k]],
+                  review=impact.review(asset["claims"], basis, broken),
                   unchecked_selectors=[i for i, item in enumerate(items) if "selector" in item])
     if asset["schema"] in ("knowledge/2", "knowledge/3"):
         result.update(schema=asset["schema"].replace("knowledge/", "asset-audit/"),

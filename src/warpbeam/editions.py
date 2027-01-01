@@ -4,7 +4,7 @@ import json
 import re
 import secrets
 
-from . import access, audit, clauses, ranges, report, retrieval
+from . import access, audit, clauses, impact, ranges, report, retrieval
 from .contracts import SourceError, identity
 from .contracts.evidence import Reference
 from .store import SourceStore
@@ -200,11 +200,9 @@ def _compare(db, args, events, grant):
             urgent.add(i)
         details.append(entry)
     review = []
-    for row in data["claims"]:
-        indexes = [i for i in basis[row["id"]] if i in affected]
-        if indexes:
-            review.append(dict(id=row["id"], indexes=indexes, requires=row["requires"],
-                               priority="first" if urgent.intersection(indexes) else "verify"))
+    for row, indexes in impact.affected(data["claims"], basis, affected):
+        review.append(dict(id=row["id"], indexes=indexes, requires=row["requires"],
+                           priority="first" if urgent.intersection(indexes) else "verify"))
     review.sort(key=lambda row: row["priority"])
     extended = bool(anchors) or any("depends_on" in row for row in data["claims"])
     out = dict(schema="edition/2" if extended else "edition/1", project=args["project"], seq=len(events), as_of=args["as_of"],

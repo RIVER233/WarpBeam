@@ -4,7 +4,7 @@ import hashlib
 import json
 import re
 
-from . import audit
+from . import audit, impact
 from .contracts import SourceError
 
 TOOL = "audit_report"
@@ -89,10 +89,7 @@ def check(home, token, args, *, session=None):
     if extended:
         result["basis"] = basis
     broken = {i["index"] for i in result["issues"]}
-    review = []
-    for row in args["claims"]:
-        if affected := [i for i in basis[row["id"]] if i in broken]:
-            review.append({"id": row["id"], "indexes": affected})
+    review = impact.review(args["claims"], basis, broken)
     payload = json.dumps(args, sort_keys=True, separators=(",", ":")).encode()
     return {**result, "schema": "report/2" if extended else "report/1", "claim_count": len(args["claims"]), "review": review,
             "report_sha256": hashlib.sha256(payload).hexdigest()}
