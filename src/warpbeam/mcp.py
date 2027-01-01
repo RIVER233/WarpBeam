@@ -5,10 +5,10 @@ import sys
 
 from . import candidates, graph_tools, paper_tools, passage_index, audit, editions, pursuit, report, suggestions
 from .contracts import SourceError
-from . import assets, findings, maintenance, memory, ranges, retrieval_tools
+from . import assets, calls as call_tools, findings, maintenance, memory, ranges, retrieval_tools
 
 from . import __version__
-from .service import LEXICAL_HELP, MAX_FRAME, OPERATIONS, decode, tools
+from .service import LEXICAL_HELP, MAX_FRAME, OPERATIONS, SearchHistory, decode, tools
 
 VERSION = "2025-11-25"
 
@@ -35,7 +35,7 @@ def error(code, message, request_id=None):
 
 class Session:
     def __init__(self, service, token=None, *, discovery=False, scorer=None, graph=False, manager=None,
-                 retrieval=None, reader_profile=False, continuous=False):
+                 retrieval=None, reader_profile=False, continuous=False, calls=False):
         if retrieval and (retrieval.home != service.store.home or retrieval.token != token):
             raise SourceError("denied")
         self.retrieval = retrieval
@@ -44,6 +44,8 @@ class Session:
         self.graph = graph
         self.reader_profile = reader_profile
         self.continuous = continuous
+        self.calls = calls
+        self.search_history = SearchHistory()
         self.discovery = discovery
         self.token = token
         self.service = service
@@ -89,7 +91,9 @@ class Session:
             info, _, code = self.service.agent_call(self.token, "describe", {})
             if code:
                 return error(-32001, "Access unavailable", request_id)
-            result = {"tools": tools(info["operations"])}
+            result = {"tools": tools(info["operations"], code_search=self.reader_profile and not info.get("in_place"))}
+            if self.calls and info.get('read_only') and not info.get('in_place'):
+                result["tools"].extend((call_tools.SCHEMA, call_tools.VERIFY_SCHEMA))
             if self.continuous and info.get("read_only"):
                 result["tools"].extend(ranges.SCHEMAS)
             if self.retrieval and info.get("read_only"):
@@ -155,11 +159,17 @@ class Session:
         elif method == "tools/call":
             name = params.get("name")
             args = params.get("arguments", {})
-            if self.continuous and name in ranges.NAMES:
+            if ((self.calls and name in (call_tools.TOOL, call_tools.VERIFY))
+                    or (self.continuous and name in ranges.NAMES)):
                 try:
                     def fits(result):
                         return len(encode_reply(tool_reply(request_id, result))) + 1 <= MAX_FRAME
-                    body = ranges.call(self.service, self.token, name, args, fits=fits)
+                    if name == call_tools.VERIFY:
+                        body = call_tools.verify_chain(self.service, self.token, args)
+                    elif name == call_tools.TOOL:
+                        body = call_tools.trace(self.service, self.token, args)
+                    else:
+                        body = ranges.call(self.service, self.token, name, args, fits=fits)
                     if not fits(body):
                         raise SourceError("response_too_large")
                     code = 0
@@ -241,7 +251,12 @@ class Session:
                     body, code = {"error": "storage_error"}, 3
             elif isinstance(name, str) and name in OPERATIONS and (
                     not self.discovery or name in ("search", "resolve", "read", "describe", "explore")):
-                body, _, code = self.service.agent_call(self.token, name, args)
+                if self.reader_profile and name == "search":
+                    body, _, code = self.search_history.search(self.service, self.token, args)
+                elif self.reader_profile and name == "describe":
+                    body, _, code = self.service.agent_call(self.token, name, args, code_search=True)
+                else:
+                    body, _, code = self.service.agent_call(self.token, name, args)
             else:
                 return invalid
             return tool_reply(request_id, body, bool(code))
@@ -251,9 +266,9 @@ class Session:
 
 
 def serve(service, token, *, paired=None, discovery=False, scorer=None, graph=False, manager=None,
-          retrieval=None, reader_profile=False, continuous=False):
+          retrieval=None, reader_profile=False, continuous=False, calls=False):
     session = Session(service, token, discovery=discovery, scorer=scorer, graph=graph,
-                      manager=manager, retrieval=retrieval, reader_profile=reader_profile, continuous=continuous)
+                      manager=manager, retrieval=retrieval, reader_profile=reader_profile, continuous=continuous, calls=calls)
     stream = sys.stdin.buffer
     try:
         while line := stream.readline(MAX_FRAME + 1):

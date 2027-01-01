@@ -1,4 +1,5 @@
 """The shared agent surface. Transports own framing only."""
+import hashlib
 import json
 import os
 import sqlite3
@@ -44,14 +45,27 @@ OPERATIONS.update({
 })
 
 
-def tools(allowed):
-    return [{"name": name, "description": description,
+def tools(allowed, *, code_search=False):
+    result = [{"name": name, "description": description,
              "inputSchema": {"type": "object", "properties": props, "required": required,
                              "additionalProperties": False},
              "annotations": {"readOnlyHint": name not in access.WRITES,
                              "destructiveHint": name in ("update", "withdraw"),
                              "openWorldHint": False}}
             for name, (description, props, required) in OPERATIONS.items() if name in allowed]
+    if code_search:
+        for tool in result:
+            if tool["name"] == "search":
+                schema = tool["inputSchema"]
+                schema["properties"] = dict(schema["properties"], mode=dict(type="string", enum=list(retrieval.SEARCH_MODES)))
+                schema["properties"]["incremental"] = {"type": "boolean"}
+                tool["description"] = (LEXICAL_HELP + " Default lexical. Code: use auto with a symbol or "
+                                       "path:module.py SYMBOL. Check unmatched on partial leads and diagnostic on misses. "
+                                       "Auto can return related passages and static Python calls. "
+                                       "Check expanded_terms leads against the text. Set incremental to skip previously "
+                                       "returned passages in this session. literal matches substrings. "
+                                       "Vector modes use experimental fixture vectors.")
+    return result
 
 
 def decode(raw):
@@ -82,6 +96,71 @@ def _close_pool(lock, pool):
             except sqlite3.Error:
                 pass
         pool.clear()
+
+
+class SearchHistory:
+    """Bounded, per-reader history. Reauthorize every request before filtering."""
+    def __init__(self):
+        self.seen = {}
+        self.scope = None
+        self.lock = threading.Lock()
+
+    def for_snapshot(self, token, snapshot):
+        scope = (hashlib.sha256(token.encode()).digest(), snapshot)
+        if scope != self.scope:
+            self.seen.clear()
+            self.scope = scope
+        return self.seen
+
+    def search(self, service, token, args):
+        body, status, code = self._search(service, token, args)
+        if status == 422 and body.get("error") in ("invalid_arguments", "invalid_query", "invalid_mode"):
+            from .actions import query_issue
+            reason = query_issue(args.get("query")) if isinstance(args, dict) else "invalid_object"
+            body["diagnostic"] = dict(reason=reason or body["error"],
+                                      retry="Check search parameters in tools/list. Use a nonempty query.")
+        return body, status, code
+
+    def _search(self, service, token, args):
+        if not isinstance(args, dict) or "incremental" not in args:
+            return service.agent_call(token, "search", args, code_search=True)
+        args = dict(args)
+        incremental = args.pop("incremental")
+        if type(incremental) is not bool:
+            return {"error": "invalid_arguments"}, 422, 2
+        if not incremental:
+            return service.agent_call(token, "search", args, code_search=True)
+        limit = args.get("limit", 10)
+        if type(limit) is int and 1 <= limit <= 50:
+            args["limit"] = 50
+        with self.lock:
+            body, status, code = service.agent_call(token, "search", args, code_search=True, history=self)
+            if code or status != 200:
+                return body, status, code
+            self.for_snapshot(token, body["snapshot_id"])
+            rows = body["results"]
+            if not rows:
+                return body, status, code
+            fresh = []
+            for hit in rows:
+                ref = hit["ref"]
+                entry = hit.get("static_calls", {}).get("entry")
+                if ref in self.seen and not entry:
+                    continue
+                fresh.append(hit)
+                branches = self.seen.setdefault(ref, {})
+                if entry:
+                    from .calls import branch_id
+                    branches.setdefault(entry, set()).update(branch_id(row) for row in hit["static_calls"]["rows"])
+                if len(self.seen) > 512:
+                    self.seen.pop(next(iter(self.seen)))
+                # A focused definition plus call candidates is a complete first page.
+                if entry or len(fresh) == limit:
+                    break
+            body["results"] = fresh
+            if not fresh:
+                body["diagnostic"] = dict(reason="no_new_evidence", candidates=len(rows))
+            return body, status, code
 
 
 class Service:
@@ -209,14 +288,14 @@ class Service:
                     except sqlite3.Error:
                         pass
 
-    def agent_call(self, token, name, args):
-        return self._dispatch(name, args, token=token, local=False)
+    def agent_call(self, token, name, args, *, code_search=False, history=None):
+        return self._dispatch(name, args, token=token, local=False, code_search=code_search, history=history)
 
     def call(self, name, args):
         """In-process owner reads only. Never bind this directly to a transport."""
         return self._dispatch(name, args, token=None, local=True)
 
-    def _dispatch(self, name, args, *, token, local):
+    def _dispatch(self, name, args, *, token, local, code_search=False, history=None):
         start = perf_counter_ns()
         if name not in OPERATIONS:
             return {"error": "unknown_operation"}, 404, 4
@@ -227,7 +306,7 @@ class Service:
                 validate(name, args)
                 body = self.execute(name, args)
             else:
-                body = self.agent_request(token, name, args)
+                body = self.agent_request(token, name, args, code_search=code_search, history=history)
             http = body.get("http_status", 200)
             code = EXIT.get(body.get("status"), 0)
         except SourceError as exc:
@@ -256,7 +335,7 @@ class Service:
             print(json.dumps(event), file=sys.stderr, flush=True)
         return body, http, code
 
-    def agent_request(self, token, name, args):
+    def agent_request(self, token, name, args, *, code_search=False, history=None):
         try:
             with self._read_connection() as db:
                 db.execute("BEGIN")
@@ -277,6 +356,8 @@ class Service:
                 if name not in access.WRITES:
                     if name in ("describe", "explore"):
                         body = self.execute(name, args)
+                        if code_search:
+                            body["modes"] = list(retrieval.SEARCH_MODES)
                         if grant.get("in_place"):
                             from . import inplace
                             body.update(in_place=True, modes=["lexical"], object_mib=grant["object_mib"],
@@ -298,6 +379,8 @@ class Service:
                             return {"schema": name + "/1", "status": "unresolved", "http_status": 422}
                         if ref.domain != domain or ref.doc_id not in allowed:
                             return {"schema": name + "/1", "status": "denied", "http_status": 403}
+                    if not code_search and args.get("mode") in ("literal", "auto"):
+                        raise SourceError("invalid_mode")
                     if grant.get("in_place") and args.get("mode", "lexical") != "lexical":
                         raise SourceError("invalid_mode")
                     with access.read_view(db, grant) as (view, gaps):
@@ -309,6 +392,15 @@ class Service:
                                 vec_cache = self.agent_vectors
                             result = retrieval.search(view, args["query"], domain, args.get("limit", 10),
                                                       args.get("mode", "lexical"), vec_cache, False)
+                            if code_search and args.get("mode") == "auto" and grant["role"] == "reader":
+                                from . import calls
+                                try:
+                                    seen = history.for_snapshot(token, result["snapshot_id"]) if history else None
+                                    calls.preview(view, args["query"], result["results"], seen)
+                                except SourceError as exc:
+                                    if str(exc) not in ("trace_limit", "unresolved", "unmapped",
+                                                        "unresolved_symbol", "stale"):
+                                        raise
                             if gaps is not None:
                                 result["gaps"] = gaps
                             return result

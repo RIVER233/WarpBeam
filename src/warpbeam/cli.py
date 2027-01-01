@@ -9,7 +9,7 @@ import tempfile
 from contextlib import closing
 from pathlib import Path
 
-from . import __version__, access, benchmark, hybrid, intake
+from . import __version__, access, benchmark, hybrid, intake, retrieval
 from .contracts import Event, SourceError
 from .store import SourceStore
 from .service import OPERATIONS, Service
@@ -121,8 +121,8 @@ def parser():
     ingest.add_argument("--objects", type=Path)
     search = commands.add_parser("search", help="search current passages (default FTS5, experimental fixture vectors)")
     search.add_argument("query", help="lexical AND within a passage, continuous Chinese text forms a phrase")
-    search.add_argument("--mode", choices=hybrid.MODES, default="lexical",
-                        help="default: lexical. Other modes use experimental fixture vectors")
+    search.add_argument("--mode", choices=retrieval.SEARCH_MODES, default="lexical",
+                        help="lexical (default), auto for symbols and path: filters, literal for substrings, or experimental vectors")
     search.add_argument("--domain")
     search.add_argument("--limit", type=int, default=10)
     resolve = commands.add_parser("resolve", help="verify one versioned evidence reference")
@@ -147,6 +147,7 @@ def parser():
     broker.add_argument("--library-id", help=argparse.SUPPRESS)
     commands.add_parser("gui", help="configure parsers, clients and permissions")
     mcp = commands.add_parser("mcp", help="run an MCP tools server on stdio")
+    mcp.add_argument("--calls", action="store_true", help="trace static Python calls in reader sources")
     mcp.add_argument("--continuous", action="store_true", help="enable normalized reading and text anchors")
     mcp.add_argument("--discovery", action="store_true", help="offer discovery/1 to reader grants")
     mcp.add_argument("--graph", action="store_true", help="offer evidence_paths to an opted-in reader")
@@ -302,7 +303,7 @@ def run(args):
         from .clients import load_grant
         if args.pair is not None:
             if any((args.profile is not None, args.retrieval, args.bge_dir, args.sync_budget,
-                    args.discovery, args.graph, args.continuous)):
+                    args.discovery, args.graph, args.continuous, args.calls)):
                 raise SourceError("invalid_arguments")
             from .pairing import Reader
             reader = Reader(home, args.pair)
@@ -336,7 +337,8 @@ def run(args):
                                   unavailable=bool(args.bge_dir and provider is None))
         try:
             serve(Service(home, args.trace, pool=True), token, discovery=args.discovery, graph=args.graph,
-                  manager=manager, retrieval=retrieval, reader_profile=reader_profile, continuous=args.continuous)
+                  manager=manager, retrieval=retrieval, reader_profile=reader_profile, continuous=args.continuous,
+                  calls=args.calls)
         finally:
             if retrieval:
                 retrieval.close()

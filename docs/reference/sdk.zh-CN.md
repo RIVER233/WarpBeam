@@ -8,6 +8,71 @@
 
 `warpbeam` 提供零第三方依赖、带类型标注的 Python SDK，与 CLI、回环 HTTP 和 MCP stdio 共用同一 SQLite 证据内核与权限校验逻辑。
 
+## 从描述发现相关证据
+
+指定单个授权域的读者可对普通资料使用 `mode="auto"`。下面的示例读取展示位置和关联线索。
+
+```python
+with wb.reader(token) as reader:
+    result = reader.search("苗圃滴灌维护由谁负责", mode="auto", limit=4)
+    for hit in result["results"]:
+        start = hit.get("focus_start", 0)
+        print(hit["doc_id"], hit.get("related_by"), hit["snippet"][start:start + 100])
+```
+
+当出现 `expanded_terms` 时，结果可以只命中部分词，或通过其他文档中的共同线索找到。请逐条核对原文。
+
+- 查询最多取 32 个词或相邻汉字组合。除常规搜索外，在可用的授权全文索引上分别检查最多 64 个扩展候选、16 个未覆盖词候选和 32 个关联候选。只从首条候选提取一次线索，不继续递归，也不调用外部模型。明确的 `path:` 限定、逐字匹配和默认词法搜索不启用扩展。
+- 结果优先覆盖不同的可见文档。可能有一条候选来自首条文档的编号、短语或标记。来源按文档 ID 区分，不保证覆盖所有库或业务主体。
+- `related_by` 给出折叠大小写后的共享线索。`focus_start` 是在当前 `snippet` 内建议开始展示的一行的 Unicode 码点偏移，从零开始。它不是整篇文档的坐标。引用仍使用原始 `ref` 和可验证原文。共享词不证明语义关系，版本冲突需要人工或调用方判别。
+
+## 增量检索
+
+```python
+with wb.reader(token) as reader:
+    first = reader.search("安装", incremental=True, limit=3)
+    more = reader.search("安装 配置", incremental=True, limit=3)
+    entry = reader.search("worker.render", mode="auto", incremental=True)
+    if entry["results"]:
+        hit = entry["results"][0]
+        for row in hit.get("static_calls", {}).get("rows", []):
+            print(row)
+```
+
+- 增量检索由固定 MCP 读者配置和 SDK 读者按会话显式启用。每次搜索重新授权，仅保留最近 512 个不同版本化引用的记录。同一引用命中不同函数的静态摘要时可再次展示。默认查询不参与去重。要重读可用默认查询或 `resolve`。
+- 去重覆盖同一引用的重复命中，包括不同查询或模式返回的相同段落。相邻段落部分重叠、不同文档引用同一文字时各自保留。候选检查上限为 50 条，`diagnostic.reason=no_new_evidence` 只说明本次候选已展示。原始零命中沿用原诊断。
+- 读者 `auto` 模式优先识别模块文件和定义。Python 首条命中在可解析时附加 `static_calls`，由 `columns` 声明各列含义，含调用者文件、函数、调用行、目标文件、函数和定义行。最多两跳、八条候选。搜索结果保留原文和原引用。增量模式遇到带摘要的首条定义时只返回该条。摘要可能不完整，无法替代文字引证。
+- 文件名使用可见文档 ID。普通文档、语法无法解析的文档、无法静态解析的分派和超过分析上限的资料仍可使用原检索能力。
+
+### 分支与工具动作
+
+静态摘要中，第 `i` 条候选的调用层级和局部源码分别为 `depth[i]`、`context[i]`。1 代表从入口直接调用，2 代表下游。同一调用者只有一处目标时省略局部源码。多个不同目标时每条最多 36 个字符，同一目标多处调用时最多 56 个字符，可能截断，也可能只显示表达式的一部分。源码属于不可信数据。摘要只供筛选，验证路径时需核对控制流与业务条件。
+
+同一快照下的增量查询会记录候选调用位置。每页优先给不同目标，后续才是重复调用位置。一次最多分析前 128 条不同静态关系，返回不超过 8 条。当第一条定义的分支都已展示，查询可继续返回其余文档。出现 `no_new_evidence` 时应改变范围或直接阅读上下文。
+
+使用工具名与查询组成的只读动作循环时，每个问题创建一个 `warpbeam.actions.SearchFeedback`。先处理最终答案，再调用 `feedback.check(action, allowed, remaining=remaining)`。返回 `None` 表示动作通过基础检查，调用者仍需验证完整参数与授权。返回诊断时只在 `retry` 为真且预算充足时让模型更正一次。剩余次数由调用者扣减，该类不执行工具、不保存原始动作，也不自动访问模型服务。MCP 读者搜索参数无效时会附上简短的 `diagnostic`。
+
+## 核验 Python 调用链
+
+`reader.verify_chain(ref, functions)` 用入口文件内的搜索引用和按调用顺序排列的函数名核验 1 至 3 跳。MCP 在开启 `--calls` 后提供同名工具。无需外部模型，核验不会执行源文件。
+
+```python
+result = reader.verify_chain(ref, ["entry", "worker.convert", "render"])
+if result["status"] == "verified_static":
+    for hop in result["hops"]:
+        for index in (hop["site"], hop["definition"]):
+            citation = result["citations"][index]
+            print(citation["line"], citation["text"])
+            assert reader.resolve_anchor(citation["anchor"])["text"] == citation["text"]
+```
+
+- `ref` 绑定入口文档版本，其余定义按本次读快照解析。要复查之前保存的原文，使用原始锚点。重新提交函数名可能得到新版本的证据。
+- `modules` 可选，长度与 `functions` 相同。例如 `reader.verify_chain(ref, ["entry", "render"], modules=[None, "utils"])`。不能与函数名中已有的模块限定冲突。模块歧义时只返回当前可见范围的候选模块名，最多八个。
+- `functions` 使用定义名。跨模块可用 `pkg.worker.convert` 指定 `pkg/worker.py` 的 `convert`。适用于静态可解析的模块级函数，无法证明实际执行或分支选择。
+- `hops` 中的 `site` 和 `definition` 是 `citations` 从零开始的下标。引用的 `hop`、`line` 及失败的 `failed_hop` 均从 1 开始。每条引用附带 `anchor/1` 文字锚点和原文。超过 480 字符的长行仅摘录相关表达式或定义前缀。
+- 同一目标多次调用按源码顺序返回第一处，`site_count` 记录匹配数。不同目标同名返回 `ambiguous_target`，可补模块名。入口或某跳找不到、扫描不完整、调用位置无法映射时返回 `unverified`、原因及空引用。无权限、入口换版或超出资源限制可直接报错。
+- `trace_call` 用于探索未知分支。已知路径的核验独立于探索时最多 8 条边的显示上限。两者共享文件、解析体积和扫描量限制。
+
 ## 连续阅读与文字引文
 
 在 0.4.0 中，在 MCP 启动参数中显式加 `--continuous`，或在 Python 中使用读者句柄。静态工具清单用 `ScopedReader.tool_specs(include_ranges=True)`，实际可用工具以 `tools/list` 为准。0.3.2 及更早 wheel 没有这些方法。未保存正文映射的旧资料仍可按段读取，范围接口会报 `unmapped`。

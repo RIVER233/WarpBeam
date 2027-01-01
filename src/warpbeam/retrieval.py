@@ -395,20 +395,46 @@ def _copy_scoped(db, domain):
                   WHERE p.domain=? AND h.payload IS NOT NULL""", (domain,))
 
 
+SEARCH_MODES = (*hybrid.MODES, "auto", "literal")
+
+
 def search(db, query, domain, limit, mode, cache, strict):
-    if mode not in hybrid.MODES:
+    if mode not in SEARCH_MODES:
         raise SourceError("invalid_mode")
     if domain is not None:
         identity(domain)
     if not 1 <= limit <= 50 or not 1 <= len(query) <= 256:
         raise SourceError("invalid_query")
     words = list(terms(query))
-    if not words or len(words) > 64:
+    if mode in hybrid.MODES and (not words or len(words) > 64):
         raise SourceError("invalid_query")
     response = {"schema": "search/1", "snapshot_id": snapshot(db) if domain is None else snapshot(db, domain),
                 "requested_mode": mode, "effective_mode": mode,
                 "warnings": [], "results": []}
     ready = initialized(db)
+
+    if mode in ("auto", "literal"):
+        from . import code_search
+        source = _fts_source(db, domain) if ready and mode == "auto" else None
+        hits, diagnostic, warning, missing = code_search.search(
+            db, query, domain, mode, limit, ready, source)
+        response["results"] = checked_hits(hits)
+        for hit, omitted in zip(response["results"], missing):
+            if omitted:
+                hit["unmatched"] = omitted
+        if diagnostic:
+            response["diagnostic"] = diagnostic
+        if warning:
+            response["warnings"].append(warning)
+        if source and domain is not None and mode == "auto":
+            from . import evidence_search
+
+            def fetch(expr, count):
+                rows = code_search._rows(db, domain, None, source, expr, count)
+                return checked_hits(row[2:] for row in rows)
+
+            evidence_search.expand(response, query, limit, fetch)
+        return response
 
     def lexical(depth):
         return lexical_hits(db, words, domain, depth) if ready else []
@@ -427,15 +453,14 @@ def search(db, query, domain, limit, mode, cache, strict):
     return hybrid.rank(response, query, limit, cache, lexical, candidates, strict)
 
 
-def lexical_hits(db, words, domain, limit):
-    # Only quoted, encoded terms enter the FTS grammar.
-    match = " AND ".join(f'"{word}"' for word in words)
+def _fts_source(db, domain):
+    """Select an FTS projection with statistics confined to the reader's scope."""
     if domain is None:
         source, rank = "passages p", "passages"
     else:
         domain_tbl = _domain_fts_ready(db, domain)
         if domain_tbl == "":
-            return []
+            return None
         if domain_tbl is not None:
             # Per-domain persistent FTS5 table: strictly isolated BM25 IDF with zero copy.
             source, rank = f"{domain_tbl} JOIN passages p ON {domain_tbl}.rowid=p.rowid", domain_tbl
@@ -454,6 +479,16 @@ def lexical_hits(db, words, domain, limit):
                 if want_key is not None and hasattr(db, "wb_scoped_key"):
                     db.wb_scoped_key = want_key
                 source, rank = "scoped JOIN passages p ON scoped.rowid=p.rowid", "scoped"
+    return source, rank
+
+
+def lexical_hits(db, words, domain, limit):
+    projection = _fts_source(db, domain)
+    if projection is None:
+        return []
+    source, rank = projection
+    # Only quoted, encoded terms enter the FTS grammar.
+    match = " AND ".join(f'"{word}"' for word in words)
     rows = db.execute(f"""SELECT h.event,p.chunk_id,p.page,p.body,p.ordinal,bm25({rank})
             FROM {source} JOIN heads h ON p.domain=h.source_id
                 AND p.doc_id=h.doc_id AND p.revision=h.revision

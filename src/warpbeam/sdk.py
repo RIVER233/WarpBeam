@@ -6,7 +6,7 @@ import hashlib
 from pathlib import Path
 from typing import Any, Literal
 
-from . import access, assets, audit, editions, ranges, report, service
+from . import access, assets, audit, calls, editions, ranges, report, service
 from .contracts import Event, SourceError
 from .storage import SourceBackend
 from .store import MAX_BYTES, SourceStore
@@ -125,6 +125,7 @@ class ScopedReader:
         self._home = Path(home)
         self._token = token
         self._service = service.Service(self._home, trace=trace, pool=pool)
+        self._search_history = service.SearchHistory()
 
     def close(self) -> None:
         self._service.close()
@@ -140,15 +141,20 @@ class ScopedReader:
         return f"ScopedReader(home={str(self._home)!r})"
 
     def _call(self, operation: str, args: dict[str, Any]) -> dict[str, Any]:
-        body, status, _ = self._service.agent_call(self._token, operation, args)
+        body, status, _ = self._service.agent_call(self._token, operation, args, code_search=True)
         return _check_service_reply(body, status)
 
     def describe(self) -> dict[str, Any]:
         return self._call("describe", {})
 
-    def search(self, query: str, *, domain: str | None = None, limit: int = 5, mode: str = "lexical") -> dict[str, Any]:
-        """Lexical AND within one passage. Continuous Chinese text forms a phrase. Other modes use fixture vectors."""
-        return self._scoped(domain, "search", {"query": query, "limit": limit, "mode": mode})
+    def search(self, query: str, *, domain: str | None = None, limit: int = 5, mode: str = "lexical",
+               incremental: bool = False) -> dict[str, Any]:
+        """Use auto for symbols and incremental to skip passages seen in incremental searches."""
+        args = dict(query=query, limit=limit, mode=mode, incremental=incremental)
+        if domain is not None:
+            args["domain"] = domain
+        body, status, _ = self._search_history.search(self._service, self._token, args)
+        return _check_service_reply(body, status)
 
     def read(self, ref: str, *, domain: str | None = None, offset: int = 0, limit: int = 5) -> dict[str, Any]:
         """Read 1-20 passages starting at a zero-based document offset in the referenced revision."""
@@ -161,6 +167,36 @@ class ScopedReader:
         if domain is not None:
             args["domain"] = domain
         return self._call(op, args)
+
+    def trace_call(self, ref: str, symbol: str, *, direction: str = "callee", depth: int = 2,
+                   via: str | None = None, verify: list[str] | None = None) -> dict[str, Any]:
+        """Trace static Python calls or recheck an ordered path of hop IDs."""
+        args = dict(ref=ref, symbol=symbol, direction=direction, depth=depth)
+        if via is not None:
+            args["via"] = via
+        if verify is not None:
+            args["verify"] = verify
+        try:
+            return calls.trace(self._service, self._token, args)
+        except SourceError as exc:
+            _raise_source_error(exc)
+            raise
+
+    def verify_chain(self, ref: str, functions: Sequence[str], *,
+                     modules: Sequence[str | None] | None = None) -> dict[str, Any]:
+        """Verify an ordered Python call path and return paired, versioned citations."""
+        if isinstance(functions, (str, bytes)) or not isinstance(functions, Sequence):
+            raise ValidationError("invalid_arguments", status=422)
+        args = dict(ref=ref, functions=list(functions))
+        if modules is not None:
+            if isinstance(modules, (str, bytes)) or not isinstance(modules, Sequence):
+                raise ValidationError("invalid_arguments", status=422)
+            args["modules"] = list(modules)
+        try:
+            return calls.verify_chain(self._service, self._token, args)
+        except SourceError as exc:
+            _raise_source_error(exc)
+            raise
 
     def _range_call(self, name, **args):
         try:
@@ -526,7 +562,7 @@ class ScopedReader:
     def tool_specs(*, include_discovery: bool = True, include_graph: bool = False,
                    include_proposals: bool = False, include_ranges: bool = False) -> list[dict[str, Any]]:
         """Static schemas, read-only by default. Live MCP tools/list checks the grant."""
-        specs = list(service.tools(("describe", "search", "read", "resolve")))
+        specs = list(service.tools(("describe", "search", "read", "resolve"), code_search=True))
         if include_ranges:
             specs.extend(ranges.SCHEMAS)
         if include_discovery:
@@ -716,7 +752,7 @@ class WarpBeam:
         limit: int = 5,
         mode: str = "lexical",
     ) -> dict[str, Any]:
-        """Lexical AND within one passage. Continuous Chinese text forms a phrase. Other modes use fixture vectors."""
+        """Lexical AND by default. Use auto for symbols/path: filters, literal for substrings."""
         args: dict[str, Any] = {"query": query, "limit": limit, "mode": mode}
         if domain is not None:
             args["domain"] = domain
