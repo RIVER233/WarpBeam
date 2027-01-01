@@ -48,6 +48,15 @@ An anchor or a claim dependency selects `report/2`. It adds `basis`, the complet
 
 首次核验会读取原件并校验批准的正文。同一授权、同一只读连接可复用最近一篇正文，每次仍核对权限、版次、范围和引文摘要。更换切片或向量空间后锚点继续有效。同版重解析改变正文表示时返回 `representation_changed`。换版或撤回后须复核受影响判断。对已固定的报告，指定生效替代版后，任意范围的引文会标为 `review_anchor`，需人工核对新位置。
 
+## Trace a dependency
+
+Pass `explain={"claim": "summary", "index": 0}` to `reader.audit_report(items, claims, explain=...)`
+or include the same object as `explain` in the MCP or CLI request. In the example above,
+`explanation.path` is `["summary", "fit"]`. The last claim directly requires item 0.
+The index must belong to the selected claim's basis. Ties between shortest paths
+follow the declared dependency order. The status describes that item alone.
+The report digest and review list stay unchanged. Omit the selector when pinning.
+
 ## Capture a passage reference
 
 1. Import documents into a trusted home using the [source contract](../reference/source.md).

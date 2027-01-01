@@ -250,14 +250,16 @@ class ScopedReader:
         self,
         items: Sequence[str | Mapping[str, Any]],
         claims: Sequence[Mapping[str, Any]],
+        *,
+        explain: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
+        args: dict[str, Any] = {"items": _normalize_items(items), "claims": _normalize_claims(claims)}
+        if explain is not None:
+            if not isinstance(explain, Mapping):
+                raise ValidationError("invalid_arguments", status=422)
+            args["explain"] = dict(explain)
         try:
-            return report.check(
-                self._home,
-                self._token,
-                {"items": _normalize_items(items), "claims": _normalize_claims(claims)},
-                session=self._service,
-            )
+            return report.check(self._home, self._token, args, session=self._service)
         except SourceError as exc:
             _raise_source_error(exc)
             raise  # unreachable

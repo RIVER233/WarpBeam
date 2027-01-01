@@ -15,6 +15,8 @@
 | 画图 | [图谱 skill](../skills/warpbeam-canvas/SKILL.md) |
 | 入库 | [整理 skill](../skills/warpbeam-organize/SKILL.md)。先预览，移动和各项发布计划分别确认。 |
 
+解释复核原因时，从 `audit_report` 的 `review` 选取判断 ID 和一项证据下标，用原清单再传 `"explain":{"claim":"summary","index":0}`。返回的 `explanation.path` 从该判断指向直接使用这项证据的判断，`status` 只描述该项证据。并列最短路径按声明顺序取一条。保存清单时去掉 `explain`。
+
 固定读者可在创建时使用 `agent connect NAME --domain DOMAIN --doc DOC --continuous`。整域配置用 `agent setup NAME --domain DOMAIN --continuous`，复用时保留相同选项。改变已有 setup 需显式 `--rotate`，原配置会撤销。用 `agent capabilities PROFILE --workflow anchors` 核对。此选项不增加文档授权，动态配对不适用。
 
 可信所有者用 `warpbeam agent guide start` 查看起步步骤，用 `warpbeam --home LIB agent capabilities PROFILE --workflow read` 核对读者能力。可按需将 `start` 换成 `inventory`、`ingest`、`findings` 或 `recovery`。去掉主题或筛选参数可查看完整内容。

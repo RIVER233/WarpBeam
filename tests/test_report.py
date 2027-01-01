@@ -54,6 +54,16 @@ class Report(unittest.TestCase):
             with self.assertRaisesRegex(SourceError, "invalid_arguments"):
                 self.check(claims=claims)
 
+    def test_explanation_is_a_view(self):
+        selector = {"claim": "north", "index": 0}
+        result = self.check(explain=selector)
+        self.assertEqual(result.pop("explanation"), dict(path=["north"], index=0, status="current"))
+        self.assertEqual(result, self.check())
+        for bad in [None, {}, [], dict(selector, index=True), dict(selector, extra=1),
+                    dict(selector, index=1), dict(selector, claim="missing")]:
+            with self.assertRaisesRegex(SourceError, "invalid_arguments"):
+                self.check(explain=bad)
+
     def test_denied(self):
         demo.withdraw(self.home, "south")
         token = access.grant(self.home, "other", "lab", documents=["north", "south"])["token"]

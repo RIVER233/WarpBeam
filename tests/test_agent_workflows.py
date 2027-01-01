@@ -94,6 +94,12 @@ class LaunchMatrix(unittest.TestCase):
         self.assertEqual([r["id"] for r in changed["review"]], ["limit", "fit"])
         self.assertEqual(changed["report_sha256"], audit["report_sha256"])
         self.assertEqual(changed["status"], "needs_review")
+        selector = dict(claim="fit", index=0)
+        explained, = self.exchange(reader, ("audit_report", dict(report[1], explain=selector)))
+        with self.wb.reader(clients.load(self.home, reader["profile"])) as sdk:
+            self.assertEqual(sdk.audit_report(items, claims, explain=selector), explained)
+        self.assertEqual(explained.pop("explanation"), dict(index=0, path=["fit", "limit"], status="stale"))
+        self.assertEqual(explained, changed)
 
     def test_fixed_readers(self):
         core = {"describe", "read", "resolve", "search", "list_documents", "audit_report"}

@@ -13,10 +13,13 @@ SCHEMA = {
     "name": TOOL,
     "description": "Check refs and {anchor: anchor/1} items. Use zero-based requires and optional depends_on claim IDs. "
                    "Cover every item. Check status even on success. current validates refs only. "
-                   "For needs_review see review and issues.",
+                   "For needs_review see review and issues. Optional explain {claim, index} traces one dependency path.",
     "inputSchema": {"type": "object", "additionalProperties": False,
                     "required": ["items", "claims"], "properties": {
         **audit.SCHEMA["inputSchema"]["properties"],
+        "explain": {"type": "object", "additionalProperties": False, "required": ["claim", "index"],
+                    "properties": {"claim": {"type": "string", "pattern": "^" + ID + "$"},
+                                   "index": {"type": "integer", "minimum": 0, "maximum": audit.LIMIT - 1}}},
         "claims": {"type": "array", "minItems": 1, "maxItems": audit.LIMIT, "items": {
             "type": "object", "additionalProperties": False, "required": ["id", "requires"],
             "properties": {
@@ -83,8 +86,23 @@ def claim_basis(claims, size, *, ancestors=None, error="invalid_arguments"):
 
 
 def check(home, token, args, *, session=None):
+    # The optional view is not part of the pinned manifest or its digest.
+    selector = None
+    if isinstance(args, dict) and "explain" in args:
+        args = args.copy()
+        selector = args.pop("explain")
+        if (not isinstance(selector, dict) or selector.keys() != {"claim", "index"}
+                or not isinstance(selector["claim"], str) or type(selector["index"]) is not int):
+            raise SourceError("invalid_arguments")
     basis = validate(args)
+    if selector and selector["index"] not in basis.get(selector["claim"], ()):
+        raise SourceError("invalid_arguments")
     result = audit.check(home, token, {"items": args["items"]}, session=session)
+    if selector:
+        index = selector["index"]
+        status = next((i["status"] for i in result["issues"] if i["index"] == index), "current")
+        result["explanation"] = dict(index=index, status=status,
+                                     path=impact.path(args["claims"], selector["claim"], index))
     extended = result["schema"] == "audit/2" or any("depends_on" in c for c in args["claims"])
     if extended:
         result["basis"] = basis
