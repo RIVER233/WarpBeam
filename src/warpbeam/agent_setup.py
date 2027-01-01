@@ -5,6 +5,7 @@ import sqlite3
 from . import access, clients, graph_view, maintenance, memory
 from .contracts import SourceError
 from .store import SourceStore
+from .launch import LaunchOptions
 
 
 def configure(commands):
@@ -59,19 +60,11 @@ def inspect_reader(home, key):
         if grant["role"] != "reader":
             raise SourceError("denied")
         name, expires = db.execute("SELECT agent,expires FROM grants WHERE id=?", (key,)).fetchone()
-        graph = graph_view.enabled(db, grant)
-        notebook = memory.policy(db, key)
-    command = clients.command(home, key)
-    if notebook:
-        command.extend(["--discovery", "--retrieval"])
-    if graph:
-        command.append("--graph")
+        options = LaunchOptions.read(db, grant)
+    graph = options.graph
+    command = clients.command(home, key, options=options)
     test = clients.probe(home, key, command_override=command)
-    required = {"describe","search","resolve","read","list_documents","audit_report"}
-    if notebook:
-        required.update(memory.NAMES if notebook[1] else memory.NAMES[:2])
-    if graph:
-        required.add("evidence_paths")
+    required = options.required()
     if maintenance.intake_policy(home,key).is_file():
         required.update(maintenance.IMPORT_TOOLS)
     elif maintenance.policy(home,key).is_file():

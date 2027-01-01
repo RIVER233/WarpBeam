@@ -81,10 +81,17 @@ def load_grant(home, key):
     return token, grant
 
 
-def command(home, key, *, paired=False):
+def command(home, key, *, paired=False, options=None):
     server_name(key)
-    return [sys.executable, "-I", "-m", "warpbeam.cli", "--home", str(Path(home).resolve()),
-            "mcp", "--pair" if paired else "--profile", key]
+    cmd = [sys.executable, "-I", "-m", "warpbeam.cli", "--home", str(Path(home).resolve()), "mcp"]
+    if paired:
+        return [*cmd, "--pair", key]
+    if options is None:
+        from .launch import LaunchOptions
+        _, grant = load_grant(home, key)
+        with SourceStore(home, readonly=True).connect() as db:
+            options = LaunchOptions.read(db, grant)
+    return [*cmd, "--profile", key, *options.flags()]
 
 
 def _entry(home, key, target):
@@ -230,8 +237,8 @@ def register(home, key, target, path=None, *, graph=False, binding=None, paired=
     else:
         load(home, key)
         entry = _entry(home, key, target)
-    if graph:
-        entry["args"].append("--graph")
+    if graph and "--graph" not in entry["args"]:
+        raise SourceError("invalid_grant")
     cfg = _resolve_path(target, path)
     if target == "Codex":
         raw, before = _read_toml_config(cfg)

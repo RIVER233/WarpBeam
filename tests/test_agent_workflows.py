@@ -41,3 +41,9 @@ class LaunchMatrix(unittest.TestCase):
                 self.assertEqual(p["stdio"]["args"][-1-len(launch):], [p["profile"], *launch])
                 self.assertEqual(self.agent("check", p["profile"]), p)
                 self.assertNotIn(clients.load(self.home, p["profile"]), str(p))
+                config = self.home.parent / "config.toml"
+                key = p["profile"]
+                clients.register(self.home, key, "Codex", config)
+                status = clients.inspect_config(self.home, key, "Codex", config)
+                self.assertEqual(status["state"], "registered")
+                self.assertEqual(status["command"], [p["stdio"]["command"], *p["stdio"]["args"]])
