@@ -1,0 +1,264 @@
+{
+  "index": "d62ee0eb3a0c11442ab45f6ca291ed3c786defe0b7b9e8fb42e7edf3924b5626",
+  "chains": [
+    [
+      "rfc2727",
+      "rfc2282",
+      "rfc2027"
+    ],
+    [
+      "rfc6781",
+      "rfc4641",
+      "rfc2541"
+    ],
+    [
+      "rfc5234",
+      "rfc4234",
+      "rfc2234"
+    ],
+    [
+      "rfc9436",
+      "rfc8736",
+      "rfc6166"
+    ],
+    [
+      "rfc2700",
+      "rfc2600",
+      "rfc2500"
+    ],
+    [
+      "rfc5059",
+      "rfc2362",
+      "rfc2117"
+    ],
+    [
+      "rfc8126",
+      "rfc5226",
+      "rfc2434"
+    ],
+    [
+      "rfc9907",
+      "rfc8407",
+      "rfc6087"
+    ],
+    [
+      "rfc5125",
+      "rfc3525",
+      "rfc3015"
+    ],
+    [
+      "rfc6895",
+      "rfc6195",
+      "rfc5395"
+    ],
+    [
+      "rfc7232",
+      "rfc2616",
+      "rfc2068"
+    ],
+    [
+      "rfc8221",
+      "rfc7321",
+      "rfc4835"
+    ],
+    [
+      "rfc3700",
+      "rfc3600",
+      "rfc3300"
+    ],
+    [
+      "rfc8551",
+      "rfc5751",
+      "rfc3851"
+    ],
+    [
+      "rfc9499",
+      "rfc8499",
+      "rfc7719"
+    ],
+    [
+      "rfc8550",
+      "rfc5750",
+      "rfc3850"
+    ],
+    [
+      "rfc9904",
+      "rfc8624",
+      "rfc6944"
+    ],
+    [
+      "rfc4001",
+      "rfc3291",
+      "rfc2851"
+    ],
+    [
+      "rfc5172",
+      "rfc2472",
+      "rfc2023"
+    ],
+    [
+      "rfc9755",
+      "rfc6855",
+      "rfc5738"
+    ],
+    [
+      "rfc8728",
+      "rfc6635",
+      "rfc5620"
+    ],
+    [
+      "rfc9568",
+      "rfc5798",
+      "rfc3768"
+    ],
+    [
+      "rfc7615",
+      "rfc2617",
+      "rfc2069"
+    ],
+    [
+      "rfc3629",
+      "rfc2279",
+      "rfc2044"
+    ],
+    [
+      "rfc4760",
+      "rfc2858",
+      "rfc2283"
+    ],
+    [
+      "rfc4291",
+      "rfc3513",
+      "rfc2373"
+    ],
+    [
+      "rfc8981",
+      "rfc4941",
+      "rfc3041"
+    ],
+    [
+      "rfc7542",
+      "rfc4282",
+      "rfc2486"
+    ],
+    [
+      "rfc5944",
+      "rfc3344",
+      "rfc3220"
+    ],
+    [
+      "rfc7720",
+      "rfc2870",
+      "rfc2010"
+    ],
+    [
+      "rfc5646",
+      "rfc4646",
+      "rfc3066"
+    ],
+    [
+      "rfc2866",
+      "rfc2139",
+      "rfc2059"
+    ]
+  ],
+  "files": {
+    "rfc2010.txt": "7031dc276f2db7fc8626bb17d2a0c2e65bf0fa673d61cf17cb27fef51fe8626e",
+    "rfc2023.txt": "a17df594f4d05d0eb38225c17762baaf042abd8637bf8d81008c155c296203e1",
+    "rfc2027.txt": "fa5b6d8d0dcc07d429057027695f050697707f492f66b79d36d7b8b398c3abf9",
+    "rfc2044.txt": "c729ab5a27ab91a7408ee63ccac8e02e16bd23957f8bd500373d280fd763db07",
+    "rfc2059.txt": "e24aca6dffd780d0fdfcdfdb04867f34103b8d5b1c0919fa4bc8be97593c79de",
+    "rfc2068.txt": "d6c4e471389f2d309ab1f90881576542c742f95b115336a346447d052e0477cf",
+    "rfc2069.txt": "b5c2dc373abb3a4d7784ea4ec9a4f05b1ac1fba115ddb54d38a4a4c6b4d29e73",
+    "rfc2117.txt": "48e8bbf197744203198632c0ad3c98291fb96171f247426a7c29bf0a2ced09c4",
+    "rfc2139.txt": "ae4b68733e6c6e3ce8a96c0d18dad0991b18ec621dbf20b7f61109ba78c522bc",
+    "rfc2234.txt": "dcaf77997b83a9a0bda70bc00aa4670c084087e86b4aed57f5b705dfef6eb9ca",
+    "rfc2279.txt": "e7873c93473ef2e21db92a4702f8e743fe5b70ff9ebef1096896aafe1ab0144d",
+    "rfc2282.txt": "a05211c95c92a68c1e6f00ccd017054cd982f356167efb803d339194fcbb777b",
+    "rfc2283.txt": "779bd5d77070d1b2b5ef0852a884782577509274371b5aa21cce5479a69a94a8",
+    "rfc2362.txt": "9b6fa7209a55166ef7ee9ba721bdc307fe02af6469fb66f6898c9447c22e0057",
+    "rfc2373.txt": "ce445bc8fb3db984c050170699ba78b987ac83a9b7c5f7e027b471d6370615ae",
+    "rfc2434.txt": "98cf146c3f3335ac4b73800af30e9922b7659d4c920385d690f2a1efc093c62b",
+    "rfc2472.txt": "ffd8f86a9e4d24e2d0f27e2149e7482936551e1accfec85f6030d2e7b8f9fffd",
+    "rfc2486.txt": "d1aaceb75f0a04139d08b79aa3faf534c93ed8cb8aa297b3d67c7dbe65f32e0c",
+    "rfc2500.txt": "94affa9cbefcd3346383a8c2145fbaf5343d1131680b9d314ff3d8a8ff59f085",
+    "rfc2541.txt": "94cbc058217de9781de0c39477adc16b0378cd2d64a738ff344fe43e554f1e59",
+    "rfc2600.txt": "acf7a12ee325c25be17ce8e82fdfcec64413336887ee396fb3d174613e594f71",
+    "rfc2616.txt": "10211d2885196b97b1c78e1672f3f68ae97c294596ef2b7fd890cbd30a3427bf",
+    "rfc2617.txt": "cf5492136782d9e9fce492c254ca39e2c93328cf38c4dd006039abb5d8e27ba7",
+    "rfc2700.txt": "02b12119c20a3edbb4de4b9b9aaab1a4bbbdd8e12043877ec9766b241cd98d6e",
+    "rfc2727.txt": "49d434f855454e6d14d56a7ae3caded3268d4a8b8543b41049a446b9a8acd0f4",
+    "rfc2851.txt": "14937bf944baa790a611e57d178d35102a8642a9742b8bc4dccc868718d22d89",
+    "rfc2858.txt": "bca36a6c07900874867cde510e6f6d3a3403c4fe027578b9d7c39045cae88057",
+    "rfc2866.txt": "b8d0fbab82c0397de674274822343765ff92a441278a4ac9308d0b087a42b08c",
+    "rfc2870.txt": "0ecdb90389ba0ccc2139da118269a661f16f65987a32fa7e0fcb59c254141b83",
+    "rfc3015.txt": "a45a4db137b1f23bb5fab2cfcc527dee071529b2aeb33013e78deffd379ecef9",
+    "rfc3041.txt": "805f195c85925e5c84cee8bcda859d260b0076e5846d8e9a83f54a8f40dc0edf",
+    "rfc3066.txt": "87e4dc0a85dde4e5161bb63384a69cd43cf5e52aceab46c3a9729c0b91778b24",
+    "rfc3220.txt": "f5c5b35182e08c8d152d161ae7ec3dad22d1a39c8771a798f2693532245f5dee",
+    "rfc3291.txt": "2c6876372a9c0aa2f825b458822127b94055e4d1e774225378dd561300d1057b",
+    "rfc3300.txt": "06dff93e1cbc01da2a1ec1cec3c82569ff1993a88c8631856e600d0606dfe389",
+    "rfc3344.txt": "628fd7ccdc5eb97a093b38a224050a39d9dfc5e55ed8d19dac1c5b426e8f1b6d",
+    "rfc3513.txt": "5bb3ddde94a4699319f782fd969e42448483065be80163a4c4a20e25e68cb4be",
+    "rfc3525.txt": "571a351c7271db0ab946a5f5450396ab7f9e82b44b0db463162ae5219438a6a4",
+    "rfc3600.txt": "b2e704c0b54504b4537600ee085db2d89219a1f7ffcd638794bbdec7eb9d507e",
+    "rfc3629.txt": "a2a3a39457d30420c812f87a38cc2b9194832f6982ef17e619de7d816879d6a6",
+    "rfc3700.txt": "c0a5c88124547caf4cfcbe3232cb311b90720b1511891eb6f234c7ddb5f660fc",
+    "rfc3768.txt": "5f1571913f2d3b800f636ec7aa25c0dd3de43cdde9de570a6232e9fc882c7844",
+    "rfc3850.txt": "5a63704b855a6ad88e7838e453e1edc71f71054f54c295a01f4a1d8bbdab05bd",
+    "rfc3851.txt": "3752e48946be70f5fa7cc514a2f2d6bf013af83dd326924b3918cad2cb4d2b0f",
+    "rfc4001.txt": "b5b990cf15e632b83d4540c9f559e4a6fed87e877d130b647ae8b81e9d579b60",
+    "rfc4234.txt": "4b912796ffd6fe0a00e900ba2c2b77f2a85e468b0648f47503436eadb5af8277",
+    "rfc4282.txt": "7274047459eac68c52416cae94fbc178f786dc7153a9bac3a887fa7c92450a57",
+    "rfc4291.txt": "4d58dff6b432d5d524bf3a3b7f0337a4177fa65f92ed72f2a92e97b471de48b2",
+    "rfc4641.txt": "9d41befd1689b3f4c65874c8aec75e83516054f1861a543b08b11bdc78d6465b",
+    "rfc4646.txt": "24d7619d08e78959e763558b523d04ad4b5fb275a415992db6dd305129d72384",
+    "rfc4760.txt": "ecddcc732da523f7d6bc048b2a5e921ed505c84279b0506dff4a23d50b43633a",
+    "rfc4835.txt": "814aaa6a798b5db31e05fc7e022d04413acee1678deb3d53f20dd23291c6353d",
+    "rfc4941.txt": "8149155f2af7c2c14700dac8de6529ac404e8d62bcc94341e4237c76f4d76890",
+    "rfc5059.txt": "8a51edb20f5c2e6270e4ca672619d13a9ce4f8c1e2119db0d1990c562267dbdc",
+    "rfc5125.txt": "36261c80d448ba62600f1ea45df3d663c836c14e7dc7f0a7c5d0fef9755eb18d",
+    "rfc5172.txt": "d5c54554856ba4d89686ed2076834c11f9663d55225f18e80b5e1db52a83a8d5",
+    "rfc5226.txt": "6e0ca0a06717a202eafa995ee127054342e300ae3bac75958b8747dd4082490f",
+    "rfc5234.txt": "fc871020f53baa6b60fc6835c557b433f38d53c5cc41ab56d03622b084f53a12",
+    "rfc5395.txt": "caf342f734483354698e4892f868d52f4a3bdf721608725062be6d741b31a49f",
+    "rfc5620.txt": "3b1ddaa599e982f661c642fee16e07b748d5b465a3f113eab4ea0b9b7b987f6c",
+    "rfc5646.txt": "5d9515f053163c80e7294a84d18217dc83471acc7caa9773da2ac40deeec8228",
+    "rfc5738.txt": "d0cbbaa1941792536ef8c0bd7f479518977fa8c5ea517b06aed71541367de58c",
+    "rfc5750.txt": "7f99021775d4f75d41ff295a72d8a03c9b37d8dd1c64ddf77f8e259427237cfa",
+    "rfc5751.txt": "86d5e52ba3618a8326a7b8d4eda9038071a0e90d1d58ef35136429b402ff8998",
+    "rfc5798.txt": "8c82b43dc73bb3f0bffb3c79d9c6107b2a4549008988e2d5c1f63f2dfc1571e1",
+    "rfc5944.txt": "88a2b02b0c2223ff56f28b4bd4307da285490f17ff523e7317a385d0a7ae275e",
+    "rfc6087.txt": "b0d20cec767feba2bfeed10914e7288802882d6e8cdaa09cf014c581aa4f0061",
+    "rfc6166.txt": "e8729831cfcf0db4f8f647fbd550793cdc0c452cbb65b3620832662ee6e09567",
+    "rfc6195.txt": "8ec27504650661adda1d87f90c1095e048978d634c463cd3a121afcb3bedcaf0",
+    "rfc6635.txt": "7607a61dc2606075f70130b7357ebd6d6aa7ce0b801c6cf7464f4fb4ef40e62b",
+    "rfc6781.txt": "ca64c97f753bc68bba1e78048bafa37d4f86dd2432bdd40ebff7b9758a54cf04",
+    "rfc6855.txt": "d9b7eba828f5ec10b3d1d89a4ced437fbc4dd7813aacde08b8addbf8d351a1ed",
+    "rfc6895.txt": "99114ac181572371b14d285ed354863514f5ab7a265e89b49ea5604c7e074759",
+    "rfc6944.txt": "c50aced0d789a8d5b397540ccb5c6d57b36dc09b14d0498d67d465fd1cc55c8f",
+    "rfc7232.txt": "3788e183becfbdaf93121082cd90ac7c1324e871fe425438805942a10207b1b4",
+    "rfc7321.txt": "a26016b22f81da07a7a6db8d82d3b007e334ff4a5e7fe9dc9db2a5c291e3ff69",
+    "rfc7542.txt": "2044c90abd0b0db121bacdc6febbe9bfd0983d2361a25c8cca0d7bbb5ad4aceb",
+    "rfc7615.txt": "496983fa766685c2d253a6094aed1f343152f4d3ab3367264e132264cbe4c4c7",
+    "rfc7719.txt": "a29d2fc193afa4801aff7ee2cca038a746f78937d0751f72a04a05c3e837d4de",
+    "rfc7720.txt": "4257c69cb6eb49e92819d9f44b5456c3ec702aa737c5256cc9c9cf3ad89c48fd",
+    "rfc8126.txt": "b8b5cc1e61e78352b5a12c4a92fa0573b3400d49522a448913455a478dd87401",
+    "rfc8221.txt": "e070689e9b8828a2a7ac309ad4d94c1bd0e00ea2cc14bf1a2714bf4243029f1e",
+    "rfc8407.txt": "da70ce8d308c91ab18304eddb27741ae49ae4d2cc9d79a7b342c74ad91018a1a",
+    "rfc8499.txt": "61e542c24a23f0c982573a53c390b76ccfbd9a645d613b7f1a35c233f1154e16",
+    "rfc8550.txt": "adf5aa630e6fd10f75de524e4af249302548a68d6cb7254bf3bfb99b544d6c7a",
+    "rfc8551.txt": "dac39f749a08d3422bd78d4e492195067e7bc03f5fc2d0dac515f0d7ed884ae2",
+    "rfc8624.txt": "2014214b11d214fcb802da95432f7bed09fd11f2cce25f9dfcd04a0f121beff4",
+    "rfc8728.txt": "4df2c8f1ee2b036ac3f92f057dbe7f804861be2031a9d3fb674669087232a87d",
+    "rfc8736.txt": "a3ae4e84bfa5ab7b87c5b05096450bf91069f1b1c53933e98b0b73fefb678171",
+    "rfc8981.txt": "18f61209d7abc7a9aa8f758ca823de10c1c3a24b272c4262064b84dd703c9a01",
+    "rfc9436.txt": "6ed2cc057e4585bacc5c9475d9e30c934d4044daa32e8ac699b4c90535016837",
+    "rfc9499.txt": "270b62df854911dddd246f6c081952106897983a5e02dfe8b3819d72843d9ab1",
+    "rfc9568.txt": "c67e38b76eb5993be562b200facbf7ef23eebc9c8c785829d5db65e8b6785830",
+    "rfc9755.txt": "608bc3afd2a255d57c17c399e58c97e750f9f17fe892a72d74a37c694e891dd9",
+    "rfc9904.txt": "a08ff56dff85f73f1c8f23a16995570ece5aa37fc2ff06e4dd7ec00020760781",
+    "rfc9907.txt": "5dbd4eb775740eab2de4d019e25ff7dbd3472ac42eaf8406bf89651ec1494892"
+  },
+  "hotpot": "da7ec4d0c72707cf5add610a272a4f24cc999c08bd6a3429235391fba59072d0"
+}
