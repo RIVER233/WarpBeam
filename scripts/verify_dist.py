@@ -77,7 +77,7 @@ def verify_server(cli, env, tmp, ref):
 
 def verify(tmp, output, pdf_wheel):
     tree = tmp / "source"
-    for path in privacy.source():
+    for path in privacy.source(check_preview=True):
         dest = tree / path.relative_to(ROOT)
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, dest)
