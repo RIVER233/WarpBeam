@@ -33,7 +33,9 @@ jobs:
           fi
       - run: |
           . .venv/bin/activate
-          sudo unshare --net -- sh -ec '
+          # The offline wheel checks rescan history after sudo resets the environment.
+          sudo --preserve-env=GITHUB_ACTIONS,GITHUB_EVENT_NAME,GITHUB_REF,GITHUB_SHA,GITHUB_EVENT_PATH \
+            unshare --net -- sh -ec '
             ip link set lo up
             exec setpriv --reuid="$1" --regid="$2" --clear-groups env HOME="$3" sh -ec "
               # verify_dist runs the full suite against every installed wheel.
