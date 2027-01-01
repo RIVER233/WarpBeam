@@ -1,0 +1,8113 @@
+{
+  "schema": "rfc-paths/1",
+  "source_sha256": "2e4399384e64afb73ebaa6d41791904d0867141ba83f31db4b5b7a8f29b7511a",
+  "tasks_sha256": "e0ab9f7a4c5a39108cb11dcc30603702d09d1a28753be2c28fa3c15dae028d07",
+  "raw_common": {
+    "tasks": 17,
+    "targets": 35,
+    "mapping": {
+      "exact": 19,
+      "substring": 2,
+      "token_f1": 2
+    },
+    "methods": {
+      "linear": {
+        "hits": 23,
+        "complete": 11,
+        "gained_vs_one": [
+          [
+            "rpki_router_2hop",
+            "rfc4271"
+          ]
+        ],
+        "lost_vs_one": [
+          [
+            "pkix_acme",
+            "rfc5280"
+          ],
+          [
+            "pkix_acme",
+            "rfc6960"
+          ],
+          [
+            "email_arc_2hop",
+            "rfc6376"
+          ],
+          [
+            "email_arc_2hop",
+            "rfc7208"
+          ],
+          [
+            "email_mtasts",
+            "rfc5280"
+          ],
+          [
+            "rpki_bgpsec_2hop",
+            "rfc6480"
+          ],
+          [
+            "rpki_bgpsec_2hop",
+            "rfc6482"
+          ],
+          [
+            "rpki_origin_val",
+            "rfc4271"
+          ],
+          [
+            "rpki_origin_val",
+            "rfc6480"
+          ],
+          [
+            "rpki_origin_val",
+            "rfc6482"
+          ],
+          [
+            "ssh_rsa_sha2_2hop",
+            "rfc4251"
+          ],
+          [
+            "ssh_rsa_sha2_2hop",
+            "rfc4252"
+          ]
+        ]
+      },
+      "one": {
+        "hits": 34,
+        "complete": 16,
+        "gained_vs_one": [],
+        "lost_vs_one": []
+      },
+      "two": {
+        "hits": 26,
+        "complete": 10,
+        "gained_vs_one": [],
+        "lost_vs_one": [
+          [
+            "email_arc_2hop",
+            "rfc7489"
+          ],
+          [
+            "webrtc_turn_2hop",
+            "rfc8489"
+          ],
+          [
+            "webrtc_ice_obsolete",
+            "rfc8489"
+          ],
+          [
+            "rpki_bgpsec_2hop",
+            "rfc6482"
+          ],
+          [
+            "rpki_origin_val",
+            "rfc6482"
+          ],
+          [
+            "rpki_router_2hop",
+            "rfc6480"
+          ],
+          [
+            "rpki_router_2hop",
+            "rfc6811"
+          ],
+          [
+            "ssh_rsa_sha2_2hop",
+            "rfc4253"
+          ]
+        ]
+      },
+      "reserve_3_1": {
+        "hits": 33,
+        "complete": 16,
+        "gained_vs_one": [],
+        "lost_vs_one": [
+          [
+            "rpki_router_2hop",
+            "rfc6811"
+          ]
+        ]
+      },
+      "reserve_3_2": {
+        "hits": 31,
+        "complete": 14,
+        "gained_vs_one": [],
+        "lost_vs_one": [
+          [
+            "webrtc_turn_2hop",
+            "rfc8489"
+          ],
+          [
+            "webrtc_ice_obsolete",
+            "rfc8489"
+          ],
+          [
+            "rpki_router_2hop",
+            "rfc6811"
+          ]
+        ]
+      },
+      "reserve_2_1": {
+        "hits": 29,
+        "complete": 12,
+        "gained_vs_one": [],
+        "lost_vs_one": [
+          [
+            "email_arc_2hop",
+            "rfc7489"
+          ],
+          [
+            "rpki_bgpsec_2hop",
+            "rfc6482"
+          ],
+          [
+            "rpki_origin_val",
+            "rfc6482"
+          ],
+          [
+            "rpki_router_2hop",
+            "rfc6480"
+          ],
+          [
+            "ssh_rsa_sha2_2hop",
+            "rfc4253"
+          ]
+        ]
+      },
+      "reverse_one": {
+        "hits": 31,
+        "complete": 14,
+        "gained_vs_one": [
+          [
+            "rpki_router_2hop",
+            "rfc4271"
+          ]
+        ],
+        "lost_vs_one": [
+          [
+            "rpki_bgpsec_2hop",
+            "rfc6480"
+          ],
+          [
+            "rpki_origin_val",
+            "rfc4271"
+          ],
+          [
+            "rpki_origin_val",
+            "rfc6480"
+          ],
+          [
+            "ssh_rsa_sha2_2hop",
+            "rfc4251"
+          ]
+        ]
+      },
+      "reverse_two": {
+        "hits": 23,
+        "complete": 10,
+        "gained_vs_one": [
+          [
+            "rpki_router_2hop",
+            "rfc4271"
+          ]
+        ],
+        "lost_vs_one": [
+          [
+            "pkix_acme",
+            "rfc5280"
+          ],
+          [
+            "email_arc_2hop",
+            "rfc6376"
+          ],
+          [
+            "rpki_bgpsec_2hop",
+            "rfc6480"
+          ],
+          [
+            "rpki_bgpsec_2hop",
+            "rfc6482"
+          ],
+          [
+            "rpki_origin_val",
+            "rfc4271"
+          ],
+          [
+            "rpki_origin_val",
+            "rfc6480"
+          ],
+          [
+            "rpki_origin_val",
+            "rfc6482"
+          ],
+          [
+            "ssh_rsa_sha2_2hop",
+            "rfc4251"
+          ],
+          [
+            "ssh_rsa_sha2_2hop",
+            "rfc4252"
+          ],
+          [
+            "ssh_ext_2hop",
+            "rfc4251"
+          ],
+          [
+            "ssh_ext_2hop",
+            "rfc4252"
+          ],
+          [
+            "ssh_conn_2hop",
+            "rfc4251"
+          ]
+        ]
+      },
+      "no_as_a": {
+        "hits": 26,
+        "complete": 10,
+        "gained_vs_one": [],
+        "lost_vs_one": [
+          [
+            "email_arc_2hop",
+            "rfc7489"
+          ],
+          [
+            "webrtc_turn_2hop",
+            "rfc8489"
+          ],
+          [
+            "webrtc_ice_obsolete",
+            "rfc8489"
+          ],
+          [
+            "rpki_bgpsec_2hop",
+            "rfc6482"
+          ],
+          [
+            "rpki_origin_val",
+            "rfc6482"
+          ],
+          [
+            "rpki_router_2hop",
+            "rfc6480"
+          ],
+          [
+            "rpki_router_2hop",
+            "rfc6811"
+          ],
+          [
+            "ssh_rsa_sha2_2hop",
+            "rfc4253"
+          ]
+        ]
+      },
+      "clean_ids_one": {
+        "hits": 30,
+        "complete": 13,
+        "gained_vs_one": [
+          [
+            "rpki_router_2hop",
+            "rfc4271"
+          ]
+        ],
+        "lost_vs_one": [
+          [
+            "pkix_acme",
+            "rfc5280"
+          ],
+          [
+            "email_mtasts",
+            "rfc5280"
+          ],
+          [
+            "rpki_origin_val",
+            "rfc4271"
+          ],
+          [
+            "ssh_rsa_sha2_2hop",
+            "rfc4251"
+          ],
+          [
+            "ssh_rsa_sha2_2hop",
+            "rfc4252"
+          ]
+        ]
+      },
+      "clean_ids_two": {
+        "hits": 29,
+        "complete": 12,
+        "gained_vs_one": [
+          [
+            "rpki_router_2hop",
+            "rfc4271"
+          ]
+        ],
+        "lost_vs_one": [
+          [
+            "pkix_acme",
+            "rfc5280"
+          ],
+          [
+            "email_arc_2hop",
+            "rfc7489"
+          ],
+          [
+            "email_mtasts",
+            "rfc5280"
+          ],
+          [
+            "rpki_origin_val",
+            "rfc4271"
+          ],
+          [
+            "ssh_rsa_sha2_2hop",
+            "rfc4251"
+          ],
+          [
+            "ssh_rsa_sha2_2hop",
+            "rfc4252"
+          ]
+        ]
+      }
+    },
+    "review_controls": [
+      "dist_icmp",
+      "dist_deflate",
+      "dist_ntp"
+    ]
+  },
+  "short": {
+    "passages": 2287,
+    "rfc_signals": {
+      "cite": 513,
+      "self": 30
+    },
+    "self_docs": [
+      "rfc4408",
+      "rfc5245",
+      "rfc5764",
+      "rfc5905",
+      "rfc6376",
+      "rfc6455",
+      "rfc6480",
+      "rfc6482",
+      "rfc6811",
+      "rfc6960",
+      "rfc6962",
+      "rfc7208",
+      "rfc7489",
+      "rfc8205",
+      "rfc8210",
+      "rfc8308",
+      "rfc8332",
+      "rfc8445",
+      "rfc8461",
+      "rfc8489",
+      "rfc8555",
+      "rfc8617",
+      "rfc8656",
+      "rfc8737",
+      "rfc9162"
+    ],
+    "unmapped": [],
+    "summary": {
+      "tasks": 18,
+      "targets": 37,
+      "mapping": {
+        "short": 24
+      },
+      "methods": {
+        "linear": {
+          "hits": 25,
+          "complete": 11,
+          "gained_vs_one": [],
+          "lost_vs_one": [
+            [
+              "pkix_acme",
+              "rfc6960"
+            ],
+            [
+              "email_arc_2hop",
+              "rfc6376"
+            ],
+            [
+              "email_arc_2hop",
+              "rfc7208"
+            ],
+            [
+              "email_arc_2hop",
+              "rfc7489"
+            ],
+            [
+              "rpki_bgpsec_2hop",
+              "rfc6480"
+            ],
+            [
+              "rpki_origin_val",
+              "rfc6480"
+            ]
+          ]
+        },
+        "one": {
+          "hits": 31,
+          "complete": 13,
+          "gained_vs_one": [],
+          "lost_vs_one": []
+        },
+        "two": {
+          "hits": 33,
+          "complete": 14,
+          "gained_vs_one": [
+            [
+              "email_dmarc",
+              "rfc6376"
+            ],
+            [
+              "rpki_bgpsec_2hop",
+              "rfc6482"
+            ]
+          ],
+          "lost_vs_one": []
+        },
+        "reserve_3_1": {
+          "hits": 33,
+          "complete": 14,
+          "gained_vs_one": [
+            [
+              "email_dmarc",
+              "rfc6376"
+            ],
+            [
+              "rpki_bgpsec_2hop",
+              "rfc6482"
+            ]
+          ],
+          "lost_vs_one": []
+        },
+        "reserve_3_2": {
+          "hits": 33,
+          "complete": 14,
+          "gained_vs_one": [
+            [
+              "email_dmarc",
+              "rfc6376"
+            ],
+            [
+              "rpki_bgpsec_2hop",
+              "rfc6482"
+            ]
+          ],
+          "lost_vs_one": []
+        },
+        "reserve_2_1": {
+          "hits": 33,
+          "complete": 14,
+          "gained_vs_one": [
+            [
+              "email_dmarc",
+              "rfc6376"
+            ],
+            [
+              "rpki_bgpsec_2hop",
+              "rfc6482"
+            ]
+          ],
+          "lost_vs_one": []
+        },
+        "reverse_one": {
+          "hits": 31,
+          "complete": 13,
+          "gained_vs_one": [],
+          "lost_vs_one": []
+        },
+        "reverse_two": {
+          "hits": 32,
+          "complete": 14,
+          "gained_vs_one": [
+            [
+              "email_dmarc",
+              "rfc6376"
+            ],
+            [
+              "rpki_bgpsec_2hop",
+              "rfc6482"
+            ]
+          ],
+          "lost_vs_one": [
+            [
+              "rpki_origin_val",
+              "rfc6480"
+            ]
+          ]
+        },
+        "no_as_a": {
+          "hits": 33,
+          "complete": 14,
+          "gained_vs_one": [
+            [
+              "email_dmarc",
+              "rfc6376"
+            ],
+            [
+              "rpki_bgpsec_2hop",
+              "rfc6482"
+            ]
+          ],
+          "lost_vs_one": []
+        }
+      },
+      "review_controls": []
+    },
+    "rows": [
+      {
+        "id": "pkix_tls_alpn_2hop",
+        "mapping": "short",
+        "ref": "wb1:rfcs:rfc8737:1:9db44a912a9e4601d79d217ebbe73ddee56c06412466745c63c9eb49a3215a7c:0a9c3fd8e6bc9d30af2e282121daa17a008a936691b09a74f5b7dbdb59b15b95",
+        "targets": [
+          "rfc8555",
+          "rfc5280"
+        ],
+        "docs": {
+          "linear": [
+            "rfc8555",
+            "rfc5280",
+            "rfc9162",
+            "rfc6962",
+            "rfc8461"
+          ],
+          "one": [
+            "rfc8555",
+            "rfc5280",
+            "rfc9162",
+            "rfc6962",
+            "rfc8461"
+          ],
+          "two": [
+            "rfc8555",
+            "rfc6960",
+            "rfc5280",
+            "rfc9162",
+            "rfc6962"
+          ],
+          "reserve_3_1": [
+            "rfc8555",
+            "rfc6960",
+            "rfc5280",
+            "rfc9162",
+            "rfc6962"
+          ],
+          "reserve_3_2": [
+            "rfc8555",
+            "rfc6960",
+            "rfc5280",
+            "rfc9162",
+            "rfc6962"
+          ],
+          "reserve_2_1": [
+            "rfc8555",
+            "rfc6960",
+            "rfc5280",
+            "rfc9162",
+            "rfc6962"
+          ],
+          "reverse_one": [
+            "rfc8555",
+            "rfc5280",
+            "rfc9162",
+            "rfc6962",
+            "rfc8461"
+          ],
+          "reverse_two": [
+            "rfc8555",
+            "rfc6960",
+            "rfc5280",
+            "rfc9162",
+            "rfc6962"
+          ],
+          "no_as_a": [
+            "rfc8555",
+            "rfc6960",
+            "rfc5280",
+            "rfc9162",
+            "rfc6962"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc8555"
+        ],
+        "second": [
+          {
+            "doc": "rfc6960",
+            "via": "rfc8555",
+            "signal": "citation",
+            "bridge": "RFC 6960"
+          }
+        ],
+        "changed_refs": []
+      },
+      {
+        "id": "pkix_ct2_obsolete",
+        "mapping": "short",
+        "ref": "wb1:rfcs:rfc9162:1:b919d22d1d289ec6536aaca9f818eda615710acdaeb49e7e61b483880be30de4:d81f94edb8de448356a15a9187b1ffb4d340a384b9371b2398775d04362da594",
+        "targets": [
+          "rfc6962",
+          "rfc5280"
+        ],
+        "docs": {
+          "linear": [
+            "rfc6962",
+            "rfc8737",
+            "rfc8461",
+            "rfc5280",
+            "rfc792"
+          ],
+          "one": [
+            "rfc6962",
+            "rfc8737",
+            "rfc8461",
+            "rfc5280",
+            "rfc792"
+          ],
+          "two": [
+            "rfc6962",
+            "rfc8737",
+            "rfc8461",
+            "rfc5280",
+            "rfc792"
+          ],
+          "reserve_3_1": [
+            "rfc6962",
+            "rfc8737",
+            "rfc8461",
+            "rfc5280",
+            "rfc792"
+          ],
+          "reserve_3_2": [
+            "rfc6962",
+            "rfc8737",
+            "rfc8461",
+            "rfc5280",
+            "rfc792"
+          ],
+          "reserve_2_1": [
+            "rfc6962",
+            "rfc8737",
+            "rfc8461",
+            "rfc5280",
+            "rfc792"
+          ],
+          "reverse_one": [
+            "rfc6962",
+            "rfc8737",
+            "rfc8461",
+            "rfc5280",
+            "rfc792"
+          ],
+          "reverse_two": [
+            "rfc6962",
+            "rfc8737",
+            "rfc8461",
+            "rfc5280",
+            "rfc792"
+          ],
+          "no_as_a": [
+            "rfc6962",
+            "rfc8737",
+            "rfc8461",
+            "rfc5280",
+            "rfc792"
+          ]
+        },
+        "one_status": "insufficient_evidence",
+        "two_status": "insufficient_evidence",
+        "first": [],
+        "second": [],
+        "changed_refs": []
+      },
+      {
+        "id": "pkix_ocsp",
+        "mapping": "short",
+        "ref": "wb1:rfcs:rfc6960:1:877598a14faaacbfb1870c1db11a7c541024d9f6385392f8acceb5decbb354ba:776056fb699e2a1b546f87cf67c23a35288f6e55fd5baf4e61a77cf49560d42c",
+        "targets": [
+          "rfc5280"
+        ],
+        "docs": {
+          "linear": [
+            "rfc8555",
+            "rfc5280",
+            "rfc8461",
+            "rfc9162",
+            "rfc8737"
+          ],
+          "one": [
+            "rfc8461",
+            "rfc8555",
+            "rfc5280",
+            "rfc9162",
+            "rfc8737"
+          ],
+          "two": [
+            "rfc8461",
+            "rfc8555",
+            "rfc8737",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "reserve_3_1": [
+            "rfc8461",
+            "rfc8555",
+            "rfc8737",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "reserve_3_2": [
+            "rfc8461",
+            "rfc8555",
+            "rfc8737",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "reserve_2_1": [
+            "rfc8461",
+            "rfc8555",
+            "rfc8737",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "reverse_one": [
+            "rfc8555",
+            "rfc8461",
+            "rfc5280",
+            "rfc9162",
+            "rfc8737"
+          ],
+          "reverse_two": [
+            "rfc8555",
+            "rfc8461",
+            "rfc8737",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "no_as_a": [
+            "rfc8461",
+            "rfc8555",
+            "rfc8737",
+            "rfc5280",
+            "rfc9162"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc8461",
+          "rfc8555"
+        ],
+        "second": [
+          {
+            "doc": "rfc8737",
+            "via": "rfc8555",
+            "signal": "citation",
+            "bridge": "RFC 8555"
+          }
+        ],
+        "changed_refs": [
+          "rfc8737"
+        ]
+      },
+      {
+        "id": "pkix_acme",
+        "mapping": "short",
+        "ref": "wb1:rfcs:rfc8555:1:6c6da604cb13e64d91259c1ec8e6c53c546dce88fe076fc54f4cb238454e3dfc:4023c8e7a37404993968de20f83fe331ee5eea1e26a0bab0170927927c6f0f78",
+        "targets": [
+          "rfc5280",
+          "rfc6960"
+        ],
+        "docs": {
+          "linear": [
+            "rfc8737",
+            "rfc5280",
+            "rfc9162",
+            "rfc6962",
+            "rfc8617"
+          ],
+          "one": [
+            "rfc6960",
+            "rfc8737",
+            "rfc5280",
+            "rfc9162",
+            "rfc6962"
+          ],
+          "two": [
+            "rfc6960",
+            "rfc8737",
+            "rfc8461",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "reserve_3_1": [
+            "rfc6960",
+            "rfc8737",
+            "rfc8461",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "reserve_3_2": [
+            "rfc6960",
+            "rfc8737",
+            "rfc8461",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "reserve_2_1": [
+            "rfc6960",
+            "rfc8737",
+            "rfc8461",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "reverse_one": [
+            "rfc8737",
+            "rfc6960",
+            "rfc5280",
+            "rfc9162",
+            "rfc6962"
+          ],
+          "reverse_two": [
+            "rfc8737",
+            "rfc6960",
+            "rfc8461",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "no_as_a": [
+            "rfc6960",
+            "rfc8737",
+            "rfc8461",
+            "rfc5280",
+            "rfc9162"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc6960",
+          "rfc8737"
+        ],
+        "second": [
+          {
+            "doc": "rfc8461",
+            "via": "rfc6960",
+            "signal": "citation",
+            "bridge": "RFC 6960"
+          }
+        ],
+        "changed_refs": []
+      },
+      {
+        "id": "email_arc_2hop",
+        "mapping": "short",
+        "ref": "wb1:rfcs:rfc8617:1:3854c1f149cc4a2d505788989d07cc7369ac898c9c9911a2c7a253f2923dd1e1:d685ff1fad94101799ba81a7ebefd0a407aea9ee949c826cad2ff2abd2bc684d",
+        "targets": [
+          "rfc7489",
+          "rfc6376",
+          "rfc7208"
+        ],
+        "docs": {
+          "linear": [
+            "rfc9162",
+            "rfc6962",
+            "rfc792",
+            "rfc5280",
+            "rfc4408"
+          ],
+          "one": [
+            "rfc6376",
+            "rfc7208",
+            "rfc7489",
+            "rfc9162",
+            "rfc6962"
+          ],
+          "two": [
+            "rfc6376",
+            "rfc7208",
+            "rfc7489",
+            "rfc9162",
+            "rfc6962"
+          ],
+          "reserve_3_1": [
+            "rfc6376",
+            "rfc7208",
+            "rfc7489",
+            "rfc9162",
+            "rfc6962"
+          ],
+          "reserve_3_2": [
+            "rfc6376",
+            "rfc7208",
+            "rfc7489",
+            "rfc9162",
+            "rfc6962"
+          ],
+          "reserve_2_1": [
+            "rfc6376",
+            "rfc7208",
+            "rfc7489",
+            "rfc9162",
+            "rfc6962"
+          ],
+          "reverse_one": [
+            "rfc7489",
+            "rfc7208",
+            "rfc6376",
+            "rfc9162",
+            "rfc6962"
+          ],
+          "reverse_two": [
+            "rfc7489",
+            "rfc7208",
+            "rfc6376",
+            "rfc9162",
+            "rfc6962"
+          ],
+          "no_as_a": [
+            "rfc6376",
+            "rfc7208",
+            "rfc7489",
+            "rfc9162",
+            "rfc6962"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc6376",
+          "rfc7208",
+          "rfc7489"
+        ],
+        "second": [],
+        "changed_refs": []
+      },
+      {
+        "id": "email_dmarc",
+        "mapping": "short",
+        "ref": "wb1:rfcs:rfc7489:1:ef2c364de646bc018d1e0b559ca4409162a3884ace978ff225c830fb8d1cd4e2:987ea4c015b0ca6df8b8613207afe4d207dc0a2db9c62b43adb575b9f27e8f05",
+        "targets": [
+          "rfc7208",
+          "rfc6376"
+        ],
+        "docs": {
+          "linear": [
+            "rfc8617",
+            "rfc7208",
+            "rfc4408",
+            "rfc6811",
+            "rfc3711"
+          ],
+          "one": [
+            "rfc8617",
+            "rfc7208",
+            "rfc4408",
+            "rfc6811",
+            "rfc3711"
+          ],
+          "two": [
+            "rfc8617",
+            "rfc6376",
+            "rfc7208",
+            "rfc4408",
+            "rfc6811"
+          ],
+          "reserve_3_1": [
+            "rfc8617",
+            "rfc6376",
+            "rfc7208",
+            "rfc4408",
+            "rfc6811"
+          ],
+          "reserve_3_2": [
+            "rfc8617",
+            "rfc6376",
+            "rfc7208",
+            "rfc4408",
+            "rfc6811"
+          ],
+          "reserve_2_1": [
+            "rfc8617",
+            "rfc6376",
+            "rfc7208",
+            "rfc4408",
+            "rfc6811"
+          ],
+          "reverse_one": [
+            "rfc8617",
+            "rfc7208",
+            "rfc4408",
+            "rfc6811",
+            "rfc3711"
+          ],
+          "reverse_two": [
+            "rfc8617",
+            "rfc7208",
+            "rfc6376",
+            "rfc4408",
+            "rfc6811"
+          ],
+          "no_as_a": [
+            "rfc8617",
+            "rfc6376",
+            "rfc7208",
+            "rfc4408",
+            "rfc6811"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc8617"
+        ],
+        "second": [
+          {
+            "doc": "rfc6376",
+            "via": "rfc8617",
+            "signal": "citation",
+            "bridge": "RFC 6376"
+          },
+          {
+            "doc": "rfc7208",
+            "via": "rfc8617",
+            "signal": "citation",
+            "bridge": "RFC 7208"
+          }
+        ],
+        "changed_refs": [
+          "rfc7208"
+        ]
+      },
+      {
+        "id": "email_spf_obsolete",
+        "mapping": "short",
+        "ref": "wb1:rfcs:rfc7208:1:158b4306d2478f073140426f796e61ab0dcbc98a41c60633b1655dc591ee3684:b5d940959391c0e126484ea2cc60b3882e6c596e5b3d9b968112d0ba20bea6c5",
+        "targets": [
+          "rfc4408"
+        ],
+        "docs": {
+          "linear": [
+            "rfc4408",
+            "rfc7489",
+            "rfc8617",
+            "rfc8461",
+            "rfc6376"
+          ],
+          "one": [
+            "rfc8617",
+            "rfc4408",
+            "rfc7489",
+            "rfc8461",
+            "rfc6376"
+          ],
+          "two": [
+            "rfc8617",
+            "rfc6376",
+            "rfc7489",
+            "rfc4408",
+            "rfc8461"
+          ],
+          "reserve_3_1": [
+            "rfc8617",
+            "rfc6376",
+            "rfc4408",
+            "rfc7489",
+            "rfc8461"
+          ],
+          "reserve_3_2": [
+            "rfc8617",
+            "rfc6376",
+            "rfc7489",
+            "rfc4408",
+            "rfc8461"
+          ],
+          "reserve_2_1": [
+            "rfc8617",
+            "rfc6376",
+            "rfc4408",
+            "rfc7489",
+            "rfc8461"
+          ],
+          "reverse_one": [
+            "rfc8617",
+            "rfc4408",
+            "rfc7489",
+            "rfc8461",
+            "rfc6376"
+          ],
+          "reverse_two": [
+            "rfc8617",
+            "rfc6376",
+            "rfc7489",
+            "rfc4408",
+            "rfc8461"
+          ],
+          "no_as_a": [
+            "rfc8617",
+            "rfc6376",
+            "rfc7489",
+            "rfc4408",
+            "rfc8461"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc8617"
+        ],
+        "second": [
+          {
+            "doc": "rfc6376",
+            "via": "rfc8617",
+            "signal": "citation",
+            "bridge": "RFC 6376"
+          },
+          {
+            "doc": "rfc7489",
+            "via": "rfc8617",
+            "signal": "citation",
+            "bridge": "RFC 7489"
+          }
+        ],
+        "changed_refs": [
+          "rfc7489",
+          "rfc6376"
+        ]
+      },
+      {
+        "id": "email_mtasts",
+        "mapping": "short",
+        "ref": "wb1:rfcs:rfc8461:1:aa47d9ab68e944abcdb73794fc25684b7d9aa3b8128ebb9c4aafe2ffa84b64e6:5f57604334eae4f9a30d5c129591e2d8d5308f3d07e99e56ad67552bb1e19177",
+        "targets": [
+          "rfc5280"
+        ],
+        "docs": {
+          "linear": [
+            "rfc7208",
+            "rfc4408",
+            "rfc7489",
+            "rfc8617",
+            "rfc6376"
+          ],
+          "one": [
+            "rfc6960",
+            "rfc7208",
+            "rfc4408",
+            "rfc7489",
+            "rfc8617"
+          ],
+          "two": [
+            "rfc6960",
+            "rfc8555",
+            "rfc7208",
+            "rfc4408",
+            "rfc7489"
+          ],
+          "reserve_3_1": [
+            "rfc6960",
+            "rfc8555",
+            "rfc7208",
+            "rfc4408",
+            "rfc7489"
+          ],
+          "reserve_3_2": [
+            "rfc6960",
+            "rfc8555",
+            "rfc7208",
+            "rfc4408",
+            "rfc7489"
+          ],
+          "reserve_2_1": [
+            "rfc6960",
+            "rfc8555",
+            "rfc7208",
+            "rfc4408",
+            "rfc7489"
+          ],
+          "reverse_one": [
+            "rfc6960",
+            "rfc7208",
+            "rfc4408",
+            "rfc7489",
+            "rfc8617"
+          ],
+          "reverse_two": [
+            "rfc6960",
+            "rfc8555",
+            "rfc7208",
+            "rfc4408",
+            "rfc7489"
+          ],
+          "no_as_a": [
+            "rfc6960",
+            "rfc8555",
+            "rfc7208",
+            "rfc4408",
+            "rfc7489"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc6960"
+        ],
+        "second": [
+          {
+            "doc": "rfc8555",
+            "via": "rfc6960",
+            "signal": "citation",
+            "bridge": "RFC 6960"
+          }
+        ],
+        "changed_refs": []
+      },
+      {
+        "id": "webrtc_turn_2hop",
+        "mapping": "short",
+        "ref": "wb1:rfcs:rfc8656:1:8c9359c0ad5a91cf402f2a2e98892838ede63a31f30f949f4fba72801cb08ec8:4ba0f63ba784b7237f479ca961d3b30dd8df48fdffcf7b32c774d1ab8c82e643",
+        "targets": [
+          "rfc8489",
+          "rfc8445"
+        ],
+        "docs": {
+          "linear": [
+            "rfc8445",
+            "rfc8489",
+            "rfc5245",
+            "rfc8737",
+            "rfc6811"
+          ],
+          "one": [
+            "rfc8445",
+            "rfc8489",
+            "rfc5245",
+            "rfc8737",
+            "rfc6811"
+          ],
+          "two": [
+            "rfc8445",
+            "rfc8489",
+            "rfc5245",
+            "rfc8737",
+            "rfc6811"
+          ],
+          "reserve_3_1": [
+            "rfc8445",
+            "rfc8489",
+            "rfc5245",
+            "rfc8737",
+            "rfc6811"
+          ],
+          "reserve_3_2": [
+            "rfc8445",
+            "rfc8489",
+            "rfc5245",
+            "rfc8737",
+            "rfc6811"
+          ],
+          "reserve_2_1": [
+            "rfc8445",
+            "rfc8489",
+            "rfc5245",
+            "rfc8737",
+            "rfc6811"
+          ],
+          "reverse_one": [
+            "rfc8489",
+            "rfc8445",
+            "rfc5245",
+            "rfc8737",
+            "rfc6811"
+          ],
+          "reverse_two": [
+            "rfc8489",
+            "rfc8445",
+            "rfc5245",
+            "rfc8737",
+            "rfc6811"
+          ],
+          "no_as_a": [
+            "rfc8445",
+            "rfc8489",
+            "rfc5245",
+            "rfc8737",
+            "rfc6811"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc8445",
+          "rfc8489"
+        ],
+        "second": [
+          {
+            "doc": "rfc5245",
+            "via": "rfc8445",
+            "signal": "citation",
+            "bridge": "RFC 5245"
+          }
+        ],
+        "changed_refs": [
+          "rfc5245"
+        ]
+      },
+      {
+        "id": "webrtc_ice_obsolete",
+        "mapping": "short",
+        "ref": "wb1:rfcs:rfc8445:1:e3378ef8e02c3f15e53af932401aad3ee627ffbed854ef340f7ccdc11a07da49:e2243245c0ab414afa147d00ac87ba5fdb17ee1311332635e8f3b5b4c5bf5d29",
+        "targets": [
+          "rfc5245",
+          "rfc8489"
+        ],
+        "docs": {
+          "linear": [
+            "rfc5245",
+            "rfc8656",
+            "rfc8489",
+            "rfc6811",
+            "rfc4271"
+          ],
+          "one": [
+            "rfc5245",
+            "rfc8489",
+            "rfc8656",
+            "rfc6811",
+            "rfc4271"
+          ],
+          "two": [
+            "rfc5245",
+            "rfc8489",
+            "rfc8656",
+            "rfc6811",
+            "rfc4271"
+          ],
+          "reserve_3_1": [
+            "rfc5245",
+            "rfc8489",
+            "rfc8656",
+            "rfc6811",
+            "rfc4271"
+          ],
+          "reserve_3_2": [
+            "rfc5245",
+            "rfc8489",
+            "rfc8656",
+            "rfc6811",
+            "rfc4271"
+          ],
+          "reserve_2_1": [
+            "rfc5245",
+            "rfc8489",
+            "rfc8656",
+            "rfc6811",
+            "rfc4271"
+          ],
+          "reverse_one": [
+            "rfc8656",
+            "rfc8489",
+            "rfc5245",
+            "rfc6811",
+            "rfc4271"
+          ],
+          "reverse_two": [
+            "rfc8656",
+            "rfc8489",
+            "rfc5245",
+            "rfc6811",
+            "rfc4271"
+          ],
+          "no_as_a": [
+            "rfc5245",
+            "rfc8489",
+            "rfc8656",
+            "rfc6811",
+            "rfc4271"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc5245",
+          "rfc8489",
+          "rfc8656"
+        ],
+        "second": [],
+        "changed_refs": []
+      },
+      {
+        "id": "webrtc_dtls_srtp",
+        "mapping": "short",
+        "ref": "wb1:rfcs:rfc5764:1:3aa9eb5553534ba50791526d074441716bcf52e23c8c821887f28ef5aaef1210:122a646a1d93fbbdf9a305d9c3850577e330c8c4ce5a2c259e9c5c77822fdf62",
+        "targets": [
+          "rfc3711"
+        ],
+        "docs": {
+          "linear": [
+            "rfc5245",
+            "rfc8617",
+            "rfc8656",
+            "rfc8445",
+            "rfc6455"
+          ],
+          "one": [
+            "rfc5245",
+            "rfc8617",
+            "rfc8656",
+            "rfc8445",
+            "rfc6455"
+          ],
+          "two": [
+            "rfc5245",
+            "rfc8617",
+            "rfc8656",
+            "rfc8445",
+            "rfc6455"
+          ],
+          "reserve_3_1": [
+            "rfc5245",
+            "rfc8617",
+            "rfc8656",
+            "rfc8445",
+            "rfc6455"
+          ],
+          "reserve_3_2": [
+            "rfc5245",
+            "rfc8617",
+            "rfc8656",
+            "rfc8445",
+            "rfc6455"
+          ],
+          "reserve_2_1": [
+            "rfc5245",
+            "rfc8617",
+            "rfc8656",
+            "rfc8445",
+            "rfc6455"
+          ],
+          "reverse_one": [
+            "rfc5245",
+            "rfc8617",
+            "rfc8656",
+            "rfc8445",
+            "rfc6455"
+          ],
+          "reverse_two": [
+            "rfc5245",
+            "rfc8617",
+            "rfc8656",
+            "rfc8445",
+            "rfc6455"
+          ],
+          "no_as_a": [
+            "rfc5245",
+            "rfc8617",
+            "rfc8656",
+            "rfc8445",
+            "rfc6455"
+          ]
+        },
+        "one_status": "insufficient_evidence",
+        "two_status": "insufficient_evidence",
+        "first": [],
+        "second": [],
+        "changed_refs": []
+      },
+      {
+        "id": "rpki_bgpsec_2hop",
+        "mapping": "short",
+        "ref": "wb1:rfcs:rfc8205:1:75f9ba45b20e29958e159fc9da2ff2eecf90623e4bd3fceedff51c77a9f049a0:cd394ed432bf2b0d693708bbe81da1fbf2af61a039fe5261ef39c12dde798be3",
+        "targets": [
+          "rfc4271",
+          "rfc6480",
+          "rfc6482"
+        ],
+        "docs": {
+          "linear": [
+            "rfc8445",
+            "rfc5245",
+            "rfc8210",
+            "rfc6811",
+            "rfc8737"
+          ],
+          "one": [
+            "rfc6480",
+            "rfc6811",
+            "rfc8445",
+            "rfc5245",
+            "rfc8210"
+          ],
+          "two": [
+            "rfc6480",
+            "rfc6811",
+            "rfc6482",
+            "rfc8210",
+            "rfc8445"
+          ],
+          "reserve_3_1": [
+            "rfc6480",
+            "rfc6811",
+            "rfc6482",
+            "rfc8445",
+            "rfc5245"
+          ],
+          "reserve_3_2": [
+            "rfc6480",
+            "rfc6811",
+            "rfc6482",
+            "rfc8210",
+            "rfc8445"
+          ],
+          "reserve_2_1": [
+            "rfc6480",
+            "rfc6811",
+            "rfc6482",
+            "rfc8445",
+            "rfc5245"
+          ],
+          "reverse_one": [
+            "rfc6811",
+            "rfc6480",
+            "rfc8445",
+            "rfc5245",
+            "rfc8210"
+          ],
+          "reverse_two": [
+            "rfc6811",
+            "rfc6480",
+            "rfc6482",
+            "rfc8210",
+            "rfc8445"
+          ],
+          "no_as_a": [
+            "rfc6480",
+            "rfc6811",
+            "rfc6482",
+            "rfc8210",
+            "rfc8445"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc6480",
+          "rfc6811"
+        ],
+        "second": [
+          {
+            "doc": "rfc6482",
+            "via": "rfc6480",
+            "signal": "citation",
+            "bridge": "RFC 6480"
+          },
+          {
+            "doc": "rfc8210",
+            "via": "rfc6480",
+            "signal": "citation",
+            "bridge": "RFC 6480"
+          }
+        ],
+        "changed_refs": [
+          "rfc8210"
+        ]
+      },
+      {
+        "id": "rpki_origin_val",
+        "mapping": "short",
+        "ref": "wb1:rfcs:rfc6811:1:711bc392b6f80066d46026570d708cfe1880f8e4a43dedbc11b73ea6d4536fc9:4f2cb318eedf725b262583022f36cbade3c05146384b922b9f350f313c2c7459",
+        "targets": [
+          "rfc4271",
+          "rfc6480",
+          "rfc6482"
+        ],
+        "docs": {
+          "linear": [
+            "rfc8210",
+            "rfc5764",
+            "rfc6960",
+            "rfc6482",
+            "rfc8555"
+          ],
+          "one": [
+            "rfc6480",
+            "rfc6482",
+            "rfc8205",
+            "rfc8210",
+            "rfc5764"
+          ],
+          "two": [
+            "rfc6480",
+            "rfc6482",
+            "rfc8210",
+            "rfc5764",
+            "rfc6960"
+          ],
+          "reserve_3_1": [
+            "rfc6480",
+            "rfc6482",
+            "rfc8205",
+            "rfc8210",
+            "rfc5764"
+          ],
+          "reserve_3_2": [
+            "rfc6480",
+            "rfc6482",
+            "rfc8205",
+            "rfc8210",
+            "rfc5764"
+          ],
+          "reserve_2_1": [
+            "rfc6480",
+            "rfc6482",
+            "rfc8210",
+            "rfc5764",
+            "rfc6960"
+          ],
+          "reverse_one": [
+            "rfc8205",
+            "rfc6482",
+            "rfc6480",
+            "rfc8210",
+            "rfc5764"
+          ],
+          "reverse_two": [
+            "rfc8205",
+            "rfc6482",
+            "rfc8210",
+            "rfc5764",
+            "rfc6960"
+          ],
+          "no_as_a": [
+            "rfc6480",
+            "rfc6482",
+            "rfc8210",
+            "rfc5764",
+            "rfc6960"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc6480",
+          "rfc6482",
+          "rfc8205"
+        ],
+        "second": [
+          {
+            "doc": "rfc8210",
+            "via": "rfc6480",
+            "signal": "citation",
+            "bridge": "RFC 6480"
+          }
+        ],
+        "changed_refs": [
+          "rfc8210"
+        ]
+      },
+      {
+        "id": "rpki_router_2hop",
+        "mapping": "short",
+        "ref": "wb1:rfcs:rfc8210:1:23e3c5cc57847528cd5c18b24e397a00c75f7a917b7869fe1e0fa7c362b6a228:3cd6e2eb66b4fc980896ae2d1d618e9d3d686f52cf875090cf12388be66112b5",
+        "targets": [
+          "rfc6811",
+          "rfc6480",
+          "rfc4271"
+        ],
+        "docs": {
+          "linear": [
+            "rfc6811",
+            "rfc6480",
+            "rfc8205",
+            "rfc6482",
+            "rfc4271"
+          ],
+          "one": [
+            "rfc6480",
+            "rfc6811",
+            "rfc8205",
+            "rfc6482",
+            "rfc4271"
+          ],
+          "two": [
+            "rfc6480",
+            "rfc6482",
+            "rfc6811",
+            "rfc8205",
+            "rfc4271"
+          ],
+          "reserve_3_1": [
+            "rfc6480",
+            "rfc6482",
+            "rfc6811",
+            "rfc8205",
+            "rfc4271"
+          ],
+          "reserve_3_2": [
+            "rfc6480",
+            "rfc6482",
+            "rfc6811",
+            "rfc8205",
+            "rfc4271"
+          ],
+          "reserve_2_1": [
+            "rfc6480",
+            "rfc6482",
+            "rfc6811",
+            "rfc8205",
+            "rfc4271"
+          ],
+          "reverse_one": [
+            "rfc6480",
+            "rfc6811",
+            "rfc8205",
+            "rfc6482",
+            "rfc4271"
+          ],
+          "reverse_two": [
+            "rfc6480",
+            "rfc8205",
+            "rfc6811",
+            "rfc6482",
+            "rfc4271"
+          ],
+          "no_as_a": [
+            "rfc6480",
+            "rfc6482",
+            "rfc6811",
+            "rfc8205",
+            "rfc4271"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc6480"
+        ],
+        "second": [
+          {
+            "doc": "rfc6482",
+            "via": "rfc6480",
+            "signal": "citation",
+            "bridge": "RFC 6480"
+          },
+          {
+            "doc": "rfc6811",
+            "via": "rfc6480",
+            "signal": "citation",
+            "bridge": "RFC 6480"
+          },
+          {
+            "doc": "rfc8205",
+            "via": "rfc6480",
+            "signal": "citation",
+            "bridge": "RFC 6480"
+          }
+        ],
+        "changed_refs": [
+          "rfc6811"
+        ]
+      },
+      {
+        "id": "rpki_roa",
+        "mapping": "short",
+        "ref": "wb1:rfcs:rfc6482:1:3ba3991d3671e98f4848deeb8fdafcfc37cc0ef72875c0d26f7775ba16724766:80de92ce133ff4cbf5e52070ea8a6da6b3c023c55f8d7741565d974732c30a72",
+        "targets": [
+          "rfc6480"
+        ],
+        "docs": {
+          "linear": [
+            "rfc6811",
+            "rfc6480",
+            "rfc8210",
+            "rfc4271",
+            "rfc8205"
+          ],
+          "one": [
+            "rfc6480",
+            "rfc6811",
+            "rfc8210",
+            "rfc4271",
+            "rfc8205"
+          ],
+          "two": [
+            "rfc6480",
+            "rfc6811",
+            "rfc8205",
+            "rfc8210",
+            "rfc4271"
+          ],
+          "reserve_3_1": [
+            "rfc6480",
+            "rfc6811",
+            "rfc8205",
+            "rfc8210",
+            "rfc4271"
+          ],
+          "reserve_3_2": [
+            "rfc6480",
+            "rfc6811",
+            "rfc8205",
+            "rfc8210",
+            "rfc4271"
+          ],
+          "reserve_2_1": [
+            "rfc6480",
+            "rfc6811",
+            "rfc8205",
+            "rfc8210",
+            "rfc4271"
+          ],
+          "reverse_one": [
+            "rfc6811",
+            "rfc6480",
+            "rfc8210",
+            "rfc4271",
+            "rfc8205"
+          ],
+          "reverse_two": [
+            "rfc6811",
+            "rfc6480",
+            "rfc8205",
+            "rfc8210",
+            "rfc4271"
+          ],
+          "no_as_a": [
+            "rfc6480",
+            "rfc6811",
+            "rfc8205",
+            "rfc8210",
+            "rfc4271"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc6480",
+          "rfc6811"
+        ],
+        "second": [
+          {
+            "doc": "rfc8205",
+            "via": "rfc6480",
+            "signal": "citation",
+            "bridge": "RFC 6480"
+          },
+          {
+            "doc": "rfc8210",
+            "via": "rfc6480",
+            "signal": "citation",
+            "bridge": "RFC 6480"
+          }
+        ],
+        "changed_refs": [
+          "rfc8210",
+          "rfc8205"
+        ]
+      },
+      {
+        "id": "ssh_rsa_sha2_2hop",
+        "mapping": "short",
+        "ref": "wb1:rfcs:rfc8332:1:c7e5d3bd6e445ad3472fdcab4d9c59bf22e0da383370ccc88782ebf7c5409e1c:791c8175defc254125a19b439a739015dcf35bd9a69e0f15957817237e00729e",
+        "targets": [
+          "rfc4253",
+          "rfc4252",
+          "rfc4251"
+        ],
+        "docs": {
+          "linear": [
+            "rfc8308",
+            "rfc4253",
+            "rfc4251",
+            "rfc4252",
+            "rfc4254"
+          ],
+          "one": [
+            "rfc8308",
+            "rfc4253",
+            "rfc4251",
+            "rfc4252",
+            "rfc4254"
+          ],
+          "two": [
+            "rfc8308",
+            "rfc4253",
+            "rfc4251",
+            "rfc4252",
+            "rfc4254"
+          ],
+          "reserve_3_1": [
+            "rfc8308",
+            "rfc4253",
+            "rfc4251",
+            "rfc4252",
+            "rfc4254"
+          ],
+          "reserve_3_2": [
+            "rfc8308",
+            "rfc4253",
+            "rfc4251",
+            "rfc4252",
+            "rfc4254"
+          ],
+          "reserve_2_1": [
+            "rfc8308",
+            "rfc4253",
+            "rfc4251",
+            "rfc4252",
+            "rfc4254"
+          ],
+          "reverse_one": [
+            "rfc8308",
+            "rfc4253",
+            "rfc4251",
+            "rfc4252",
+            "rfc4254"
+          ],
+          "reverse_two": [
+            "rfc8308",
+            "rfc4253",
+            "rfc4251",
+            "rfc4252",
+            "rfc4254"
+          ],
+          "no_as_a": [
+            "rfc8308",
+            "rfc4253",
+            "rfc4251",
+            "rfc4252",
+            "rfc4254"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc8308"
+        ],
+        "second": [],
+        "changed_refs": []
+      },
+      {
+        "id": "ssh_ext_2hop",
+        "mapping": "short",
+        "ref": "wb1:rfcs:rfc8308:1:b64b124bae6e27f277d2692118b8b7d65889fefee63abf85a91a9f2f71e24b4d:234fec01cf8a181ddc942d351109ff08192c725a2e30fad316426981802bcfae",
+        "targets": [
+          "rfc4253",
+          "rfc4252",
+          "rfc4251"
+        ],
+        "docs": {
+          "linear": [
+            "rfc4252",
+            "rfc8332",
+            "rfc4254",
+            "rfc4253",
+            "rfc4251"
+          ],
+          "one": [
+            "rfc8332",
+            "rfc4252",
+            "rfc4254",
+            "rfc4253",
+            "rfc4251"
+          ],
+          "two": [
+            "rfc8332",
+            "rfc4252",
+            "rfc4254",
+            "rfc4253",
+            "rfc4251"
+          ],
+          "reserve_3_1": [
+            "rfc8332",
+            "rfc4252",
+            "rfc4254",
+            "rfc4253",
+            "rfc4251"
+          ],
+          "reserve_3_2": [
+            "rfc8332",
+            "rfc4252",
+            "rfc4254",
+            "rfc4253",
+            "rfc4251"
+          ],
+          "reserve_2_1": [
+            "rfc8332",
+            "rfc4252",
+            "rfc4254",
+            "rfc4253",
+            "rfc4251"
+          ],
+          "reverse_one": [
+            "rfc8332",
+            "rfc4252",
+            "rfc4254",
+            "rfc4253",
+            "rfc4251"
+          ],
+          "reverse_two": [
+            "rfc8332",
+            "rfc4252",
+            "rfc4254",
+            "rfc4253",
+            "rfc4251"
+          ],
+          "no_as_a": [
+            "rfc8332",
+            "rfc4252",
+            "rfc4254",
+            "rfc4253",
+            "rfc4251"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc8332"
+        ],
+        "second": [],
+        "changed_refs": []
+      },
+      {
+        "id": "ssh_conn_2hop",
+        "mapping": "short",
+        "ref": "wb1:rfcs:rfc4254:1:f2d87128e3b7fc0b083d186178b00e86c374d8d657905d96ea3d7a1918e7ace4:1312071d5a85f905c4387ac95d434d10ede73f8fcfd3ba7795637a8f84ed6961",
+        "targets": [
+          "rfc4253",
+          "rfc4251"
+        ],
+        "docs": {
+          "linear": [
+            "rfc4252",
+            "rfc4253",
+            "rfc4251",
+            "rfc8332",
+            "rfc8308"
+          ],
+          "one": [
+            "rfc4252",
+            "rfc4253",
+            "rfc4251",
+            "rfc8332",
+            "rfc8308"
+          ],
+          "two": [
+            "rfc4252",
+            "rfc4253",
+            "rfc4251",
+            "rfc8332",
+            "rfc8308"
+          ],
+          "reserve_3_1": [
+            "rfc4252",
+            "rfc4253",
+            "rfc4251",
+            "rfc8332",
+            "rfc8308"
+          ],
+          "reserve_3_2": [
+            "rfc4252",
+            "rfc4253",
+            "rfc4251",
+            "rfc8332",
+            "rfc8308"
+          ],
+          "reserve_2_1": [
+            "rfc4252",
+            "rfc4253",
+            "rfc4251",
+            "rfc8332",
+            "rfc8308"
+          ],
+          "reverse_one": [
+            "rfc4252",
+            "rfc4253",
+            "rfc4251",
+            "rfc8332",
+            "rfc8308"
+          ],
+          "reverse_two": [
+            "rfc4252",
+            "rfc4253",
+            "rfc4251",
+            "rfc8332",
+            "rfc8308"
+          ],
+          "no_as_a": [
+            "rfc4252",
+            "rfc4253",
+            "rfc4251",
+            "rfc8332",
+            "rfc8308"
+          ]
+        },
+        "one_status": "insufficient_evidence",
+        "two_status": "insufficient_evidence",
+        "first": [],
+        "second": [],
+        "changed_refs": []
+      },
+      {
+        "id": "dist_icmp",
+        "mapping": "short",
+        "ref": "wb1:rfcs:rfc792:1:f3adce8a32c4b82b69b9bb7523ef423794dfb8b42b5886ebd6117591b566b151:2b8858a1a4420a7b7fdd8b391f2a888dcfbfefa591e1f4e34578cb843485e4e5",
+        "targets": [],
+        "docs": {
+          "linear": [
+            "rfc5764",
+            "rfc4251",
+            "rfc8210",
+            "rfc7489",
+            "rfc8656"
+          ],
+          "one": [
+            "rfc5764",
+            "rfc4251",
+            "rfc8210",
+            "rfc7489",
+            "rfc8656"
+          ],
+          "two": [
+            "rfc5764",
+            "rfc4251",
+            "rfc8210",
+            "rfc7489",
+            "rfc8656"
+          ],
+          "reserve_3_1": [
+            "rfc5764",
+            "rfc4251",
+            "rfc8210",
+            "rfc7489",
+            "rfc8656"
+          ],
+          "reserve_3_2": [
+            "rfc5764",
+            "rfc4251",
+            "rfc8210",
+            "rfc7489",
+            "rfc8656"
+          ],
+          "reserve_2_1": [
+            "rfc5764",
+            "rfc4251",
+            "rfc8210",
+            "rfc7489",
+            "rfc8656"
+          ],
+          "reverse_one": [
+            "rfc5764",
+            "rfc4251",
+            "rfc8210",
+            "rfc7489",
+            "rfc8656"
+          ],
+          "reverse_two": [
+            "rfc5764",
+            "rfc4251",
+            "rfc8210",
+            "rfc7489",
+            "rfc8656"
+          ],
+          "no_as_a": [
+            "rfc5764",
+            "rfc4251",
+            "rfc8210",
+            "rfc7489",
+            "rfc8656"
+          ]
+        },
+        "one_status": "insufficient_evidence",
+        "two_status": "insufficient_evidence",
+        "first": [],
+        "second": [],
+        "changed_refs": []
+      },
+      {
+        "id": "dist_deflate",
+        "mapping": "short",
+        "ref": "wb1:rfcs:rfc1951:1:6d8aa0cee7e86952263261c13e160a727dd79d69e6385fb64459d6e794234b18:d12b14b3b4c07b47b6dacca1a80317ffad683cc4c600f3b6e8d836ff5d0a5b51",
+        "targets": [],
+        "docs": {
+          "linear": [
+            "rfc4180",
+            "rfc4253",
+            "rfc8308",
+            "rfc4251",
+            "rfc4408"
+          ],
+          "one": [
+            "rfc4180",
+            "rfc4253",
+            "rfc8308",
+            "rfc4251",
+            "rfc4408"
+          ],
+          "two": [
+            "rfc4180",
+            "rfc4253",
+            "rfc8308",
+            "rfc4251",
+            "rfc4408"
+          ],
+          "reserve_3_1": [
+            "rfc4180",
+            "rfc4253",
+            "rfc8308",
+            "rfc4251",
+            "rfc4408"
+          ],
+          "reserve_3_2": [
+            "rfc4180",
+            "rfc4253",
+            "rfc8308",
+            "rfc4251",
+            "rfc4408"
+          ],
+          "reserve_2_1": [
+            "rfc4180",
+            "rfc4253",
+            "rfc8308",
+            "rfc4251",
+            "rfc4408"
+          ],
+          "reverse_one": [
+            "rfc4180",
+            "rfc4253",
+            "rfc8308",
+            "rfc4251",
+            "rfc4408"
+          ],
+          "reverse_two": [
+            "rfc4180",
+            "rfc4253",
+            "rfc8308",
+            "rfc4251",
+            "rfc4408"
+          ],
+          "no_as_a": [
+            "rfc4180",
+            "rfc4253",
+            "rfc8308",
+            "rfc4251",
+            "rfc4408"
+          ]
+        },
+        "one_status": "insufficient_evidence",
+        "two_status": "insufficient_evidence",
+        "first": [],
+        "second": [],
+        "changed_refs": []
+      },
+      {
+        "id": "dist_htcpcp",
+        "mapping": "short",
+        "ref": "wb1:rfcs:rfc2324:1:b9c65f3463ad752f65078e6388943f77e2e43612e27d3186b746746dcea8018c:396998f8ed7b1391d2f3697979dfe5a8da3c8b4e135f46cb57cd87d672bbb305",
+        "targets": [],
+        "docs": {
+          "linear": [
+            "rfc8555",
+            "rfc4251",
+            "rfc6962",
+            "rfc5245",
+            "rfc8461"
+          ],
+          "one": [
+            "rfc8555",
+            "rfc4251",
+            "rfc6962",
+            "rfc5245",
+            "rfc8461"
+          ],
+          "two": [
+            "rfc8555",
+            "rfc4251",
+            "rfc6962",
+            "rfc5245",
+            "rfc8461"
+          ],
+          "reserve_3_1": [
+            "rfc8555",
+            "rfc4251",
+            "rfc6962",
+            "rfc5245",
+            "rfc8461"
+          ],
+          "reserve_3_2": [
+            "rfc8555",
+            "rfc4251",
+            "rfc6962",
+            "rfc5245",
+            "rfc8461"
+          ],
+          "reserve_2_1": [
+            "rfc8555",
+            "rfc4251",
+            "rfc6962",
+            "rfc5245",
+            "rfc8461"
+          ],
+          "reverse_one": [
+            "rfc8555",
+            "rfc4251",
+            "rfc6962",
+            "rfc5245",
+            "rfc8461"
+          ],
+          "reverse_two": [
+            "rfc8555",
+            "rfc4251",
+            "rfc6962",
+            "rfc5245",
+            "rfc8461"
+          ],
+          "no_as_a": [
+            "rfc8555",
+            "rfc4251",
+            "rfc6962",
+            "rfc5245",
+            "rfc8461"
+          ]
+        },
+        "one_status": "insufficient_evidence",
+        "two_status": "insufficient_evidence",
+        "first": [],
+        "second": [],
+        "changed_refs": []
+      },
+      {
+        "id": "dist_csv",
+        "mapping": "short",
+        "ref": "wb1:rfcs:rfc4180:1:848122c820b6a30b7ee8894d055a968509fb3c5d7c4a46f38df2f3ad08aff767:08624eefe4f6291483af96c20d5a4b8126d93f6f42a4a10f6534cd3b699a40b9",
+        "targets": [],
+        "docs": {
+          "linear": [
+            "rfc8308",
+            "rfc4253",
+            "rfc8737",
+            "rfc6376",
+            "rfc4252"
+          ],
+          "one": [
+            "rfc8308",
+            "rfc4253",
+            "rfc8737",
+            "rfc6376",
+            "rfc4252"
+          ],
+          "two": [
+            "rfc8308",
+            "rfc4253",
+            "rfc8737",
+            "rfc6376",
+            "rfc4252"
+          ],
+          "reserve_3_1": [
+            "rfc8308",
+            "rfc4253",
+            "rfc8737",
+            "rfc6376",
+            "rfc4252"
+          ],
+          "reserve_3_2": [
+            "rfc8308",
+            "rfc4253",
+            "rfc8737",
+            "rfc6376",
+            "rfc4252"
+          ],
+          "reserve_2_1": [
+            "rfc8308",
+            "rfc4253",
+            "rfc8737",
+            "rfc6376",
+            "rfc4252"
+          ],
+          "reverse_one": [
+            "rfc8308",
+            "rfc4253",
+            "rfc8737",
+            "rfc6376",
+            "rfc4252"
+          ],
+          "reverse_two": [
+            "rfc8308",
+            "rfc4253",
+            "rfc8737",
+            "rfc6376",
+            "rfc4252"
+          ],
+          "no_as_a": [
+            "rfc8308",
+            "rfc4253",
+            "rfc8737",
+            "rfc6376",
+            "rfc4252"
+          ]
+        },
+        "one_status": "insufficient_evidence",
+        "two_status": "insufficient_evidence",
+        "first": [],
+        "second": [],
+        "changed_refs": []
+      },
+      {
+        "id": "dist_ntp",
+        "mapping": "short",
+        "ref": "wb1:rfcs:rfc5905:1:7e44e85a9d957418c1cbfa7ecc519b62bb756e5793ef5baf52b695ed5795e734:07d85c40366fba881d2d1643b235b84797b5343486388a6fc3b2118dfab7569c",
+        "targets": [],
+        "docs": {
+          "linear": [
+            "rfc2324",
+            "rfc4271",
+            "rfc5280",
+            "rfc4251",
+            "rfc8210"
+          ],
+          "one": [
+            "rfc2324",
+            "rfc4271",
+            "rfc5280",
+            "rfc4251",
+            "rfc8210"
+          ],
+          "two": [
+            "rfc2324",
+            "rfc4271",
+            "rfc5280",
+            "rfc4251",
+            "rfc8210"
+          ],
+          "reserve_3_1": [
+            "rfc2324",
+            "rfc4271",
+            "rfc5280",
+            "rfc4251",
+            "rfc8210"
+          ],
+          "reserve_3_2": [
+            "rfc2324",
+            "rfc4271",
+            "rfc5280",
+            "rfc4251",
+            "rfc8210"
+          ],
+          "reserve_2_1": [
+            "rfc2324",
+            "rfc4271",
+            "rfc5280",
+            "rfc4251",
+            "rfc8210"
+          ],
+          "reverse_one": [
+            "rfc2324",
+            "rfc4271",
+            "rfc5280",
+            "rfc4251",
+            "rfc8210"
+          ],
+          "reverse_two": [
+            "rfc2324",
+            "rfc4271",
+            "rfc5280",
+            "rfc4251",
+            "rfc8210"
+          ],
+          "no_as_a": [
+            "rfc2324",
+            "rfc4271",
+            "rfc5280",
+            "rfc4251",
+            "rfc8210"
+          ]
+        },
+        "one_status": "insufficient_evidence",
+        "two_status": "insufficient_evidence",
+        "first": [],
+        "second": [],
+        "changed_refs": []
+      },
+      {
+        "id": "dist_ws",
+        "mapping": "short",
+        "ref": "wb1:rfcs:rfc6455:1:d52565755483e1a54d29dbdf0442f9b9d0899c29b2a269f85fcabcd639af29be:20ba20ff65605ffdc76ccd140f987808725d84b484c63d8f2baaaefc84b36538",
+        "targets": [],
+        "docs": {
+          "linear": [
+            "rfc6376",
+            "rfc5245",
+            "rfc9162",
+            "rfc8445",
+            "rfc8617"
+          ],
+          "one": [
+            "rfc6376",
+            "rfc5245",
+            "rfc9162",
+            "rfc8445",
+            "rfc8617"
+          ],
+          "two": [
+            "rfc6376",
+            "rfc5245",
+            "rfc9162",
+            "rfc8445",
+            "rfc8617"
+          ],
+          "reserve_3_1": [
+            "rfc6376",
+            "rfc5245",
+            "rfc9162",
+            "rfc8445",
+            "rfc8617"
+          ],
+          "reserve_3_2": [
+            "rfc6376",
+            "rfc5245",
+            "rfc9162",
+            "rfc8445",
+            "rfc8617"
+          ],
+          "reserve_2_1": [
+            "rfc6376",
+            "rfc5245",
+            "rfc9162",
+            "rfc8445",
+            "rfc8617"
+          ],
+          "reverse_one": [
+            "rfc6376",
+            "rfc5245",
+            "rfc9162",
+            "rfc8445",
+            "rfc8617"
+          ],
+          "reverse_two": [
+            "rfc6376",
+            "rfc5245",
+            "rfc9162",
+            "rfc8445",
+            "rfc8617"
+          ],
+          "no_as_a": [
+            "rfc6376",
+            "rfc5245",
+            "rfc9162",
+            "rfc8445",
+            "rfc8617"
+          ]
+        },
+        "one_status": "insufficient_evidence",
+        "two_status": "insufficient_evidence",
+        "first": [],
+        "second": [],
+        "changed_refs": []
+      }
+    ]
+  },
+  "clean": {
+    "passages": 13502,
+    "rfc_signals": {
+      "cite": 2383,
+      "self": 92
+    },
+    "self_docs": [
+      "rfc4408",
+      "rfc5245",
+      "rfc5764",
+      "rfc5905",
+      "rfc6376",
+      "rfc6455",
+      "rfc6480",
+      "rfc6482",
+      "rfc6811",
+      "rfc6960",
+      "rfc6962",
+      "rfc7208",
+      "rfc7489",
+      "rfc8205",
+      "rfc8210",
+      "rfc8308",
+      "rfc8332",
+      "rfc8445",
+      "rfc8461",
+      "rfc8489",
+      "rfc8555",
+      "rfc8617",
+      "rfc8656",
+      "rfc8737",
+      "rfc9162"
+    ],
+    "unmapped": [],
+    "summary": {
+      "tasks": 18,
+      "targets": 37,
+      "mapping": {
+        "exact": 24
+      },
+      "methods": {
+        "linear": {
+          "hits": 24,
+          "complete": 11,
+          "gained_vs_one": [],
+          "lost_vs_one": [
+            [
+              "pkix_acme",
+              "rfc6960"
+            ],
+            [
+              "email_arc_2hop",
+              "rfc6376"
+            ],
+            [
+              "email_arc_2hop",
+              "rfc7208"
+            ],
+            [
+              "rpki_bgpsec_2hop",
+              "rfc6480"
+            ],
+            [
+              "rpki_bgpsec_2hop",
+              "rfc6482"
+            ],
+            [
+              "rpki_origin_val",
+              "rfc6480"
+            ],
+            [
+              "rpki_origin_val",
+              "rfc6482"
+            ]
+          ]
+        },
+        "one": {
+          "hits": 31,
+          "complete": 13,
+          "gained_vs_one": [],
+          "lost_vs_one": []
+        },
+        "two": {
+          "hits": 30,
+          "complete": 12,
+          "gained_vs_one": [],
+          "lost_vs_one": [
+            [
+              "email_arc_2hop",
+              "rfc7489"
+            ]
+          ]
+        },
+        "reserve_3_1": {
+          "hits": 31,
+          "complete": 13,
+          "gained_vs_one": [],
+          "lost_vs_one": []
+        },
+        "reserve_3_2": {
+          "hits": 31,
+          "complete": 13,
+          "gained_vs_one": [],
+          "lost_vs_one": []
+        },
+        "reserve_2_1": {
+          "hits": 30,
+          "complete": 12,
+          "gained_vs_one": [],
+          "lost_vs_one": [
+            [
+              "email_arc_2hop",
+              "rfc7489"
+            ]
+          ]
+        },
+        "reverse_one": {
+          "hits": 29,
+          "complete": 12,
+          "gained_vs_one": [],
+          "lost_vs_one": [
+            [
+              "rpki_bgpsec_2hop",
+              "rfc6480"
+            ],
+            [
+              "rpki_origin_val",
+              "rfc6480"
+            ]
+          ]
+        },
+        "reverse_two": {
+          "hits": 28,
+          "complete": 11,
+          "gained_vs_one": [],
+          "lost_vs_one": [
+            [
+              "email_arc_2hop",
+              "rfc6376"
+            ],
+            [
+              "rpki_bgpsec_2hop",
+              "rfc6480"
+            ],
+            [
+              "rpki_origin_val",
+              "rfc6480"
+            ]
+          ]
+        },
+        "no_as_a": {
+          "hits": 30,
+          "complete": 12,
+          "gained_vs_one": [],
+          "lost_vs_one": [
+            [
+              "email_arc_2hop",
+              "rfc7489"
+            ]
+          ]
+        }
+      },
+      "review_controls": [
+        "dist_ntp"
+      ]
+    },
+    "rows": [
+      {
+        "id": "pkix_tls_alpn_2hop",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc8737:1:d9f43e1b57a83625804cb97ab79551d7691fe3e76b4cd109b96cf48010e252e4:0a9c3fd8e6bc9d30af2e282121daa17a008a936691b09a74f5b7dbdb59b15b95",
+        "targets": [
+          "rfc8555",
+          "rfc5280"
+        ],
+        "docs": {
+          "linear": [
+            "rfc8555",
+            "rfc8489",
+            "rfc5280",
+            "rfc9162",
+            "rfc4251"
+          ],
+          "one": [
+            "rfc8555",
+            "rfc8489",
+            "rfc5280",
+            "rfc9162",
+            "rfc4251"
+          ],
+          "two": [
+            "rfc8555",
+            "rfc6960",
+            "rfc8489",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "reserve_3_1": [
+            "rfc8555",
+            "rfc6960",
+            "rfc8489",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "reserve_3_2": [
+            "rfc8555",
+            "rfc6960",
+            "rfc8489",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "reserve_2_1": [
+            "rfc8555",
+            "rfc6960",
+            "rfc8489",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "reverse_one": [
+            "rfc8555",
+            "rfc8489",
+            "rfc5280",
+            "rfc9162",
+            "rfc4251"
+          ],
+          "reverse_two": [
+            "rfc8555",
+            "rfc6960",
+            "rfc8489",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "no_as_a": [
+            "rfc8555",
+            "rfc6960",
+            "rfc8489",
+            "rfc5280",
+            "rfc9162"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc8555"
+        ],
+        "second": [
+          {
+            "doc": "rfc6960",
+            "via": "rfc8555",
+            "signal": "citation",
+            "bridge": "RFC 6960"
+          }
+        ],
+        "changed_refs": []
+      },
+      {
+        "id": "pkix_ct2_obsolete",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc9162:1:68632de750fd10116b5cd17ef76a84387121ac3b138ad5033b2d17c75da05a5f:d81f94edb8de448356a15a9187b1ffb4d340a384b9371b2398775d04362da594",
+        "targets": [
+          "rfc6962",
+          "rfc5280"
+        ],
+        "docs": {
+          "linear": [
+            "rfc6962",
+            "rfc5280",
+            "rfc5764",
+            "rfc8737",
+            "rfc8461"
+          ],
+          "one": [
+            "rfc6960",
+            "rfc6962",
+            "rfc5280",
+            "rfc5764",
+            "rfc8737"
+          ],
+          "two": [
+            "rfc6960",
+            "rfc8461",
+            "rfc8555",
+            "rfc6962",
+            "rfc5280"
+          ],
+          "reserve_3_1": [
+            "rfc6960",
+            "rfc8461",
+            "rfc6962",
+            "rfc5280",
+            "rfc5764"
+          ],
+          "reserve_3_2": [
+            "rfc6960",
+            "rfc8461",
+            "rfc8555",
+            "rfc6962",
+            "rfc5280"
+          ],
+          "reserve_2_1": [
+            "rfc6960",
+            "rfc8461",
+            "rfc6962",
+            "rfc5280",
+            "rfc5764"
+          ],
+          "reverse_one": [
+            "rfc6960",
+            "rfc6962",
+            "rfc5280",
+            "rfc5764",
+            "rfc8737"
+          ],
+          "reverse_two": [
+            "rfc6960",
+            "rfc8555",
+            "rfc8461",
+            "rfc6962",
+            "rfc5280"
+          ],
+          "no_as_a": [
+            "rfc6960",
+            "rfc8461",
+            "rfc8555",
+            "rfc6962",
+            "rfc5280"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc6960"
+        ],
+        "second": [
+          {
+            "doc": "rfc8461",
+            "via": "rfc6960",
+            "signal": "citation",
+            "bridge": "RFC 6960"
+          },
+          {
+            "doc": "rfc8555",
+            "via": "rfc6960",
+            "signal": "citation",
+            "bridge": "RFC 6960"
+          }
+        ],
+        "changed_refs": []
+      },
+      {
+        "id": "pkix_ocsp",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc6960:1:30b9770b32d96a69f40c46cbd422599ea9628776fc6f4477e6b8725aeca79be1:776056fb699e2a1b546f87cf67c23a35288f6e55fd5baf4e61a77cf49560d42c",
+        "targets": [
+          "rfc5280"
+        ],
+        "docs": {
+          "linear": [
+            "rfc5280",
+            "rfc8461",
+            "rfc8555",
+            "rfc9162",
+            "rfc6962"
+          ],
+          "one": [
+            "rfc8461",
+            "rfc8555",
+            "rfc9162",
+            "rfc5280",
+            "rfc6962"
+          ],
+          "two": [
+            "rfc8461",
+            "rfc8555",
+            "rfc8737",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "reserve_3_1": [
+            "rfc8461",
+            "rfc8555",
+            "rfc9162",
+            "rfc8737",
+            "rfc5280"
+          ],
+          "reserve_3_2": [
+            "rfc8461",
+            "rfc8555",
+            "rfc9162",
+            "rfc8737",
+            "rfc5280"
+          ],
+          "reserve_2_1": [
+            "rfc8461",
+            "rfc8555",
+            "rfc8737",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "reverse_one": [
+            "rfc9162",
+            "rfc8555",
+            "rfc8461",
+            "rfc5280",
+            "rfc6962"
+          ],
+          "reverse_two": [
+            "rfc9162",
+            "rfc8555",
+            "rfc8737",
+            "rfc5280",
+            "rfc8461"
+          ],
+          "no_as_a": [
+            "rfc8461",
+            "rfc8555",
+            "rfc8737",
+            "rfc5280",
+            "rfc9162"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc8461",
+          "rfc8555",
+          "rfc9162"
+        ],
+        "second": [
+          {
+            "doc": "rfc8737",
+            "via": "rfc8555",
+            "signal": "citation",
+            "bridge": "RFC 8555"
+          }
+        ],
+        "changed_refs": []
+      },
+      {
+        "id": "pkix_acme",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc8555:1:6d57208191c68738116c324f1574f636f173e7904bc16df4871fde5ad35a7d29:4023c8e7a37404993968de20f83fe331ee5eea1e26a0bab0170927927c6f0f78",
+        "targets": [
+          "rfc5280",
+          "rfc6960"
+        ],
+        "docs": {
+          "linear": [
+            "rfc8737",
+            "rfc8489",
+            "rfc1951",
+            "rfc4251",
+            "rfc5905"
+          ],
+          "one": [
+            "rfc6960",
+            "rfc8737",
+            "rfc8489",
+            "rfc1951",
+            "rfc4251"
+          ],
+          "two": [
+            "rfc6960",
+            "rfc8737",
+            "rfc8461",
+            "rfc9162",
+            "rfc8489"
+          ],
+          "reserve_3_1": [
+            "rfc6960",
+            "rfc8737",
+            "rfc8461",
+            "rfc8489",
+            "rfc1951"
+          ],
+          "reserve_3_2": [
+            "rfc6960",
+            "rfc8737",
+            "rfc8461",
+            "rfc9162",
+            "rfc8489"
+          ],
+          "reserve_2_1": [
+            "rfc6960",
+            "rfc8737",
+            "rfc8461",
+            "rfc8489",
+            "rfc1951"
+          ],
+          "reverse_one": [
+            "rfc8737",
+            "rfc6960",
+            "rfc8489",
+            "rfc1951",
+            "rfc4251"
+          ],
+          "reverse_two": [
+            "rfc8737",
+            "rfc6960",
+            "rfc9162",
+            "rfc8461",
+            "rfc8489"
+          ],
+          "no_as_a": [
+            "rfc6960",
+            "rfc8737",
+            "rfc8461",
+            "rfc9162",
+            "rfc8489"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc6960",
+          "rfc8737"
+        ],
+        "second": [
+          {
+            "doc": "rfc8461",
+            "via": "rfc6960",
+            "signal": "citation",
+            "bridge": "RFC 6960"
+          },
+          {
+            "doc": "rfc9162",
+            "via": "rfc6960",
+            "signal": "citation",
+            "bridge": "RFC 6960"
+          }
+        ],
+        "changed_refs": []
+      },
+      {
+        "id": "email_arc_2hop",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc8617:1:0ad9039b8d862a76deffd5adaf6b325512217b890aef5f3f5ddb474c27071f82:d685ff1fad94101799ba81a7ebefd0a407aea9ee949c826cad2ff2abd2bc684d",
+        "targets": [
+          "rfc7489",
+          "rfc6376",
+          "rfc7208"
+        ],
+        "docs": {
+          "linear": [
+            "rfc5280",
+            "rfc9162",
+            "rfc7489",
+            "rfc4271",
+            "rfc8205"
+          ],
+          "one": [
+            "rfc6376",
+            "rfc7208",
+            "rfc7489",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "two": [
+            "rfc6376",
+            "rfc7208",
+            "rfc4408",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "reserve_3_1": [
+            "rfc6376",
+            "rfc7208",
+            "rfc7489",
+            "rfc4408",
+            "rfc5280"
+          ],
+          "reserve_3_2": [
+            "rfc6376",
+            "rfc7208",
+            "rfc7489",
+            "rfc4408",
+            "rfc5280"
+          ],
+          "reserve_2_1": [
+            "rfc6376",
+            "rfc7208",
+            "rfc4408",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "reverse_one": [
+            "rfc7489",
+            "rfc7208",
+            "rfc6376",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "reverse_two": [
+            "rfc7489",
+            "rfc7208",
+            "rfc4408",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "no_as_a": [
+            "rfc6376",
+            "rfc7208",
+            "rfc4408",
+            "rfc5280",
+            "rfc9162"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc6376",
+          "rfc7208",
+          "rfc7489"
+        ],
+        "second": [
+          {
+            "doc": "rfc4408",
+            "via": "rfc7208",
+            "signal": "citation",
+            "bridge": "RFC 4408"
+          }
+        ],
+        "changed_refs": []
+      },
+      {
+        "id": "email_dmarc",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc7489:1:ee01adf0de27637c7a972720358fe6be964bda298b9dc1ea45f3870e68d24a61:987ea4c015b0ca6df8b8613207afe4d207dc0a2db9c62b43adb575b9f27e8f05",
+        "targets": [
+          "rfc7208",
+          "rfc6376"
+        ],
+        "docs": {
+          "linear": [
+            "rfc8617",
+            "rfc6376",
+            "rfc8445",
+            "rfc4408",
+            "rfc7208"
+          ],
+          "one": [
+            "rfc6376",
+            "rfc7208",
+            "rfc8617",
+            "rfc8445",
+            "rfc4408"
+          ],
+          "two": [
+            "rfc6376",
+            "rfc7208",
+            "rfc4408",
+            "rfc8617",
+            "rfc8445"
+          ],
+          "reserve_3_1": [
+            "rfc6376",
+            "rfc7208",
+            "rfc8617",
+            "rfc4408",
+            "rfc8445"
+          ],
+          "reserve_3_2": [
+            "rfc6376",
+            "rfc7208",
+            "rfc8617",
+            "rfc4408",
+            "rfc8445"
+          ],
+          "reserve_2_1": [
+            "rfc6376",
+            "rfc7208",
+            "rfc4408",
+            "rfc8617",
+            "rfc8445"
+          ],
+          "reverse_one": [
+            "rfc8617",
+            "rfc7208",
+            "rfc6376",
+            "rfc8445",
+            "rfc4408"
+          ],
+          "reverse_two": [
+            "rfc8617",
+            "rfc7208",
+            "rfc4408",
+            "rfc6376",
+            "rfc8445"
+          ],
+          "no_as_a": [
+            "rfc6376",
+            "rfc7208",
+            "rfc4408",
+            "rfc8617",
+            "rfc8445"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc6376",
+          "rfc7208",
+          "rfc8617"
+        ],
+        "second": [
+          {
+            "doc": "rfc4408",
+            "via": "rfc7208",
+            "signal": "citation",
+            "bridge": "RFC 4408"
+          }
+        ],
+        "changed_refs": [
+          "rfc4408"
+        ]
+      },
+      {
+        "id": "email_spf_obsolete",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc7208:1:ca53f77d7df14d34d076de8694517c5d1f2428d56f15d5b97ec203ff8e190c3d:b5d940959391c0e126484ea2cc60b3882e6c596e5b3d9b968112d0ba20bea6c5",
+        "targets": [
+          "rfc4408"
+        ],
+        "docs": {
+          "linear": [
+            "rfc4408",
+            "rfc8617",
+            "rfc7489",
+            "rfc6376",
+            "rfc8461"
+          ],
+          "one": [
+            "rfc4408",
+            "rfc7489",
+            "rfc8617",
+            "rfc6376",
+            "rfc8461"
+          ],
+          "two": [
+            "rfc4408",
+            "rfc7489",
+            "rfc6376",
+            "rfc8617",
+            "rfc8461"
+          ],
+          "reserve_3_1": [
+            "rfc4408",
+            "rfc7489",
+            "rfc8617",
+            "rfc6376",
+            "rfc8461"
+          ],
+          "reserve_3_2": [
+            "rfc4408",
+            "rfc7489",
+            "rfc8617",
+            "rfc6376",
+            "rfc8461"
+          ],
+          "reserve_2_1": [
+            "rfc4408",
+            "rfc7489",
+            "rfc6376",
+            "rfc8617",
+            "rfc8461"
+          ],
+          "reverse_one": [
+            "rfc8617",
+            "rfc7489",
+            "rfc4408",
+            "rfc6376",
+            "rfc8461"
+          ],
+          "reverse_two": [
+            "rfc8617",
+            "rfc7489",
+            "rfc6376",
+            "rfc4408",
+            "rfc8461"
+          ],
+          "no_as_a": [
+            "rfc4408",
+            "rfc7489",
+            "rfc6376",
+            "rfc8617",
+            "rfc8461"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc4408",
+          "rfc7489",
+          "rfc8617"
+        ],
+        "second": [
+          {
+            "doc": "rfc6376",
+            "via": "rfc7489",
+            "signal": "citation",
+            "bridge": "RFC 6376"
+          }
+        ],
+        "changed_refs": [
+          "rfc6376"
+        ]
+      },
+      {
+        "id": "email_mtasts",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc8461:1:8c4c6f5312b11321a565a7d25087e555c48e782283ca8efd1a613b42bd725010:5f57604334eae4f9a30d5c129591e2d8d5308f3d07e99e56ad67552bb1e19177",
+        "targets": [
+          "rfc5280"
+        ],
+        "docs": {
+          "linear": [
+            "rfc6376",
+            "rfc7208",
+            "rfc4408",
+            "rfc7489",
+            "rfc8617"
+          ],
+          "one": [
+            "rfc6960",
+            "rfc6376",
+            "rfc7208",
+            "rfc4408",
+            "rfc7489"
+          ],
+          "two": [
+            "rfc6960",
+            "rfc8555",
+            "rfc9162",
+            "rfc6376",
+            "rfc7208"
+          ],
+          "reserve_3_1": [
+            "rfc6960",
+            "rfc8555",
+            "rfc6376",
+            "rfc7208",
+            "rfc4408"
+          ],
+          "reserve_3_2": [
+            "rfc6960",
+            "rfc8555",
+            "rfc9162",
+            "rfc6376",
+            "rfc7208"
+          ],
+          "reserve_2_1": [
+            "rfc6960",
+            "rfc8555",
+            "rfc6376",
+            "rfc7208",
+            "rfc4408"
+          ],
+          "reverse_one": [
+            "rfc6960",
+            "rfc6376",
+            "rfc7208",
+            "rfc4408",
+            "rfc7489"
+          ],
+          "reverse_two": [
+            "rfc6960",
+            "rfc9162",
+            "rfc8555",
+            "rfc6376",
+            "rfc7208"
+          ],
+          "no_as_a": [
+            "rfc6960",
+            "rfc8555",
+            "rfc9162",
+            "rfc6376",
+            "rfc7208"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc6960"
+        ],
+        "second": [
+          {
+            "doc": "rfc8555",
+            "via": "rfc6960",
+            "signal": "citation",
+            "bridge": "RFC 6960"
+          },
+          {
+            "doc": "rfc9162",
+            "via": "rfc6960",
+            "signal": "citation",
+            "bridge": "RFC 6960"
+          }
+        ],
+        "changed_refs": []
+      },
+      {
+        "id": "webrtc_turn_2hop",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc8656:1:63fbb05f68ec10e91cb764548a776ac999f81d388d50464753ff74fe783daeee:4ba0f63ba784b7237f479ca961d3b30dd8df48fdffcf7b32c774d1ab8c82e643",
+        "targets": [
+          "rfc8489",
+          "rfc8445"
+        ],
+        "docs": {
+          "linear": [
+            "rfc8445",
+            "rfc8489",
+            "rfc5245",
+            "rfc5764",
+            "rfc7208"
+          ],
+          "one": [
+            "rfc8445",
+            "rfc8489",
+            "rfc5245",
+            "rfc5764",
+            "rfc7208"
+          ],
+          "two": [
+            "rfc8445",
+            "rfc8489",
+            "rfc5245",
+            "rfc5764",
+            "rfc7208"
+          ],
+          "reserve_3_1": [
+            "rfc8445",
+            "rfc8489",
+            "rfc5245",
+            "rfc5764",
+            "rfc7208"
+          ],
+          "reserve_3_2": [
+            "rfc8445",
+            "rfc8489",
+            "rfc5245",
+            "rfc5764",
+            "rfc7208"
+          ],
+          "reserve_2_1": [
+            "rfc8445",
+            "rfc8489",
+            "rfc5245",
+            "rfc5764",
+            "rfc7208"
+          ],
+          "reverse_one": [
+            "rfc8489",
+            "rfc8445",
+            "rfc5245",
+            "rfc5764",
+            "rfc7208"
+          ],
+          "reverse_two": [
+            "rfc8489",
+            "rfc8445",
+            "rfc5245",
+            "rfc5764",
+            "rfc7208"
+          ],
+          "no_as_a": [
+            "rfc8445",
+            "rfc8489",
+            "rfc5245",
+            "rfc5764",
+            "rfc7208"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc8445",
+          "rfc8489"
+        ],
+        "second": [
+          {
+            "doc": "rfc5245",
+            "via": "rfc8445",
+            "signal": "citation",
+            "bridge": "RFC 5245"
+          }
+        ],
+        "changed_refs": [
+          "rfc5245"
+        ]
+      },
+      {
+        "id": "webrtc_ice_obsolete",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc8445:1:72c8f9ce459f030a19dbcd78d3b0ceb4e8c4e84fdc974373d89286defbe15dd4:e2243245c0ab414afa147d00ac87ba5fdb17ee1311332635e8f3b5b4c5bf5d29",
+        "targets": [
+          "rfc5245",
+          "rfc8489"
+        ],
+        "docs": {
+          "linear": [
+            "rfc5245",
+            "rfc8656",
+            "rfc8489",
+            "rfc5764",
+            "rfc4271"
+          ],
+          "one": [
+            "rfc5245",
+            "rfc8656",
+            "rfc8489",
+            "rfc5764",
+            "rfc4271"
+          ],
+          "two": [
+            "rfc5245",
+            "rfc8656",
+            "rfc8489",
+            "rfc5764",
+            "rfc4271"
+          ],
+          "reserve_3_1": [
+            "rfc5245",
+            "rfc8656",
+            "rfc8489",
+            "rfc5764",
+            "rfc4271"
+          ],
+          "reserve_3_2": [
+            "rfc5245",
+            "rfc8656",
+            "rfc8489",
+            "rfc5764",
+            "rfc4271"
+          ],
+          "reserve_2_1": [
+            "rfc5245",
+            "rfc8656",
+            "rfc8489",
+            "rfc5764",
+            "rfc4271"
+          ],
+          "reverse_one": [
+            "rfc8656",
+            "rfc5245",
+            "rfc8489",
+            "rfc5764",
+            "rfc4271"
+          ],
+          "reverse_two": [
+            "rfc8656",
+            "rfc5245",
+            "rfc8489",
+            "rfc5764",
+            "rfc4271"
+          ],
+          "no_as_a": [
+            "rfc5245",
+            "rfc8656",
+            "rfc8489",
+            "rfc5764",
+            "rfc4271"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc5245",
+          "rfc8656"
+        ],
+        "second": [
+          {
+            "doc": "rfc8489",
+            "via": "rfc8656",
+            "signal": "citation",
+            "bridge": "RFC 8489"
+          }
+        ],
+        "changed_refs": [
+          "rfc8489"
+        ]
+      },
+      {
+        "id": "webrtc_dtls_srtp",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc5764:1:6231efd46cce66bb3efd8111ce553bede84ac6fe480bc7285917dc79b555539e:122a646a1d93fbbdf9a305d9c3850577e330c8c4ce5a2c259e9c5c77822fdf62",
+        "targets": [
+          "rfc3711"
+        ],
+        "docs": {
+          "linear": [
+            "rfc8489",
+            "rfc8656",
+            "rfc8461",
+            "rfc5245",
+            "rfc9162"
+          ],
+          "one": [
+            "rfc8489",
+            "rfc8656",
+            "rfc8461",
+            "rfc5245",
+            "rfc9162"
+          ],
+          "two": [
+            "rfc8489",
+            "rfc8656",
+            "rfc8461",
+            "rfc5245",
+            "rfc9162"
+          ],
+          "reserve_3_1": [
+            "rfc8489",
+            "rfc8656",
+            "rfc8461",
+            "rfc5245",
+            "rfc9162"
+          ],
+          "reserve_3_2": [
+            "rfc8489",
+            "rfc8656",
+            "rfc8461",
+            "rfc5245",
+            "rfc9162"
+          ],
+          "reserve_2_1": [
+            "rfc8489",
+            "rfc8656",
+            "rfc8461",
+            "rfc5245",
+            "rfc9162"
+          ],
+          "reverse_one": [
+            "rfc8489",
+            "rfc8656",
+            "rfc8461",
+            "rfc5245",
+            "rfc9162"
+          ],
+          "reverse_two": [
+            "rfc8489",
+            "rfc8656",
+            "rfc8461",
+            "rfc5245",
+            "rfc9162"
+          ],
+          "no_as_a": [
+            "rfc8489",
+            "rfc8656",
+            "rfc8461",
+            "rfc5245",
+            "rfc9162"
+          ]
+        },
+        "one_status": "insufficient_evidence",
+        "two_status": "insufficient_evidence",
+        "first": [],
+        "second": [],
+        "changed_refs": []
+      },
+      {
+        "id": "rpki_bgpsec_2hop",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc8205:1:41d13431af1916467e5553ea6878953ca86ab8c41d364691a1d3b0900130d83a:cd394ed432bf2b0d693708bbe81da1fbf2af61a039fe5261ef39c12dde798be3",
+        "targets": [
+          "rfc4271",
+          "rfc6480",
+          "rfc6482"
+        ],
+        "docs": {
+          "linear": [
+            "rfc4271",
+            "rfc8210",
+            "rfc9162",
+            "rfc6962",
+            "rfc7208"
+          ],
+          "one": [
+            "rfc6480",
+            "rfc6482",
+            "rfc6811",
+            "rfc4271",
+            "rfc8210"
+          ],
+          "two": [
+            "rfc6480",
+            "rfc6482",
+            "rfc6811",
+            "rfc4271",
+            "rfc8210"
+          ],
+          "reserve_3_1": [
+            "rfc6480",
+            "rfc6482",
+            "rfc6811",
+            "rfc4271",
+            "rfc8210"
+          ],
+          "reserve_3_2": [
+            "rfc6480",
+            "rfc6482",
+            "rfc6811",
+            "rfc4271",
+            "rfc8210"
+          ],
+          "reserve_2_1": [
+            "rfc6480",
+            "rfc6482",
+            "rfc6811",
+            "rfc4271",
+            "rfc8210"
+          ],
+          "reverse_one": [
+            "rfc8210",
+            "rfc6811",
+            "rfc6482",
+            "rfc4271",
+            "rfc9162"
+          ],
+          "reverse_two": [
+            "rfc8210",
+            "rfc6811",
+            "rfc6482",
+            "rfc4271",
+            "rfc9162"
+          ],
+          "no_as_a": [
+            "rfc6480",
+            "rfc6482",
+            "rfc6811",
+            "rfc4271",
+            "rfc8210"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc6480",
+          "rfc6482",
+          "rfc6811",
+          "rfc8210"
+        ],
+        "second": [],
+        "changed_refs": []
+      },
+      {
+        "id": "rpki_origin_val",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc6811:1:711bc392b6f80066d46026570d708cfe1880f8e4a43dedbc11b73ea6d4536fc9:4f2cb318eedf725b262583022f36cbade3c05146384b922b9f350f313c2c7459",
+        "targets": [
+          "rfc4271",
+          "rfc6480",
+          "rfc6482"
+        ],
+        "docs": {
+          "linear": [
+            "rfc8205",
+            "rfc8210",
+            "rfc5764",
+            "rfc8555",
+            "rfc6455"
+          ],
+          "one": [
+            "rfc6480",
+            "rfc6482",
+            "rfc8205",
+            "rfc8210",
+            "rfc5764"
+          ],
+          "two": [
+            "rfc6480",
+            "rfc6482",
+            "rfc8205",
+            "rfc8210",
+            "rfc5764"
+          ],
+          "reserve_3_1": [
+            "rfc6480",
+            "rfc6482",
+            "rfc8205",
+            "rfc8210",
+            "rfc5764"
+          ],
+          "reserve_3_2": [
+            "rfc6480",
+            "rfc6482",
+            "rfc8205",
+            "rfc8210",
+            "rfc5764"
+          ],
+          "reserve_2_1": [
+            "rfc6480",
+            "rfc6482",
+            "rfc8205",
+            "rfc8210",
+            "rfc5764"
+          ],
+          "reverse_one": [
+            "rfc8210",
+            "rfc8205",
+            "rfc6482",
+            "rfc5764",
+            "rfc8555"
+          ],
+          "reverse_two": [
+            "rfc8210",
+            "rfc8205",
+            "rfc6482",
+            "rfc5764",
+            "rfc8555"
+          ],
+          "no_as_a": [
+            "rfc6480",
+            "rfc6482",
+            "rfc8205",
+            "rfc8210",
+            "rfc5764"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc6480",
+          "rfc6482",
+          "rfc8205",
+          "rfc8210"
+        ],
+        "second": [],
+        "changed_refs": []
+      },
+      {
+        "id": "rpki_router_2hop",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc8210:1:2d229c8f62c291bdc1eaf2a436703385a86337ae5bb3b75606560b81d9d4798f:3cd6e2eb66b4fc980896ae2d1d618e9d3d686f52cf875090cf12388be66112b5",
+        "targets": [
+          "rfc6811",
+          "rfc6480",
+          "rfc4271"
+        ],
+        "docs": {
+          "linear": [
+            "rfc8205",
+            "rfc6811",
+            "rfc6480",
+            "rfc6482",
+            "rfc4271"
+          ],
+          "one": [
+            "rfc6480",
+            "rfc6811",
+            "rfc8205",
+            "rfc6482",
+            "rfc4271"
+          ],
+          "two": [
+            "rfc6480",
+            "rfc6811",
+            "rfc6482",
+            "rfc8205",
+            "rfc4271"
+          ],
+          "reserve_3_1": [
+            "rfc6480",
+            "rfc6811",
+            "rfc8205",
+            "rfc6482",
+            "rfc4271"
+          ],
+          "reserve_3_2": [
+            "rfc6480",
+            "rfc6811",
+            "rfc8205",
+            "rfc6482",
+            "rfc4271"
+          ],
+          "reserve_2_1": [
+            "rfc6480",
+            "rfc6811",
+            "rfc6482",
+            "rfc8205",
+            "rfc4271"
+          ],
+          "reverse_one": [
+            "rfc8205",
+            "rfc6811",
+            "rfc6480",
+            "rfc6482",
+            "rfc4271"
+          ],
+          "reverse_two": [
+            "rfc8205",
+            "rfc6811",
+            "rfc6482",
+            "rfc6480",
+            "rfc4271"
+          ],
+          "no_as_a": [
+            "rfc6480",
+            "rfc6811",
+            "rfc6482",
+            "rfc8205",
+            "rfc4271"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc6480",
+          "rfc6811",
+          "rfc8205"
+        ],
+        "second": [
+          {
+            "doc": "rfc6482",
+            "via": "rfc6480",
+            "signal": "citation",
+            "bridge": "RFC 6480"
+          }
+        ],
+        "changed_refs": []
+      },
+      {
+        "id": "rpki_roa",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc6482:1:3ba3991d3671e98f4848deeb8fdafcfc37cc0ef72875c0d26f7775ba16724766:80de92ce133ff4cbf5e52070ea8a6da6b3c023c55f8d7741565d974732c30a72",
+        "targets": [
+          "rfc6480"
+        ],
+        "docs": {
+          "linear": [
+            "rfc6480",
+            "rfc6811",
+            "rfc8205",
+            "rfc8210",
+            "rfc4271"
+          ],
+          "one": [
+            "rfc6480",
+            "rfc6811",
+            "rfc8205",
+            "rfc8210",
+            "rfc4271"
+          ],
+          "two": [
+            "rfc6480",
+            "rfc6811",
+            "rfc8210",
+            "rfc8205",
+            "rfc4271"
+          ],
+          "reserve_3_1": [
+            "rfc6480",
+            "rfc6811",
+            "rfc8205",
+            "rfc8210",
+            "rfc4271"
+          ],
+          "reserve_3_2": [
+            "rfc6480",
+            "rfc6811",
+            "rfc8205",
+            "rfc8210",
+            "rfc4271"
+          ],
+          "reserve_2_1": [
+            "rfc6480",
+            "rfc6811",
+            "rfc8210",
+            "rfc8205",
+            "rfc4271"
+          ],
+          "reverse_one": [
+            "rfc8205",
+            "rfc6811",
+            "rfc6480",
+            "rfc8210",
+            "rfc4271"
+          ],
+          "reverse_two": [
+            "rfc8205",
+            "rfc6811",
+            "rfc8210",
+            "rfc6480",
+            "rfc4271"
+          ],
+          "no_as_a": [
+            "rfc6480",
+            "rfc6811",
+            "rfc8210",
+            "rfc8205",
+            "rfc4271"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc6480",
+          "rfc6811",
+          "rfc8205"
+        ],
+        "second": [
+          {
+            "doc": "rfc8210",
+            "via": "rfc6480",
+            "signal": "citation",
+            "bridge": "RFC 6480"
+          }
+        ],
+        "changed_refs": [
+          "rfc8210"
+        ]
+      },
+      {
+        "id": "ssh_rsa_sha2_2hop",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc8332:1:c7e5d3bd6e445ad3472fdcab4d9c59bf22e0da383370ccc88782ebf7c5409e1c:791c8175defc254125a19b439a739015dcf35bd9a69e0f15957817237e00729e",
+        "targets": [
+          "rfc4253",
+          "rfc4252",
+          "rfc4251"
+        ],
+        "docs": {
+          "linear": [
+            "rfc8308",
+            "rfc6376",
+            "rfc4254",
+            "rfc4253",
+            "rfc6960"
+          ],
+          "one": [
+            "rfc8308",
+            "rfc6376",
+            "rfc4254",
+            "rfc4253",
+            "rfc6960"
+          ],
+          "two": [
+            "rfc8308",
+            "rfc6376",
+            "rfc4254",
+            "rfc4253",
+            "rfc6960"
+          ],
+          "reserve_3_1": [
+            "rfc8308",
+            "rfc6376",
+            "rfc4254",
+            "rfc4253",
+            "rfc6960"
+          ],
+          "reserve_3_2": [
+            "rfc8308",
+            "rfc6376",
+            "rfc4254",
+            "rfc4253",
+            "rfc6960"
+          ],
+          "reserve_2_1": [
+            "rfc8308",
+            "rfc6376",
+            "rfc4254",
+            "rfc4253",
+            "rfc6960"
+          ],
+          "reverse_one": [
+            "rfc8308",
+            "rfc6376",
+            "rfc4254",
+            "rfc4253",
+            "rfc6960"
+          ],
+          "reverse_two": [
+            "rfc8308",
+            "rfc6376",
+            "rfc4254",
+            "rfc4253",
+            "rfc6960"
+          ],
+          "no_as_a": [
+            "rfc8308",
+            "rfc6376",
+            "rfc4254",
+            "rfc4253",
+            "rfc6960"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc8308"
+        ],
+        "second": [],
+        "changed_refs": []
+      },
+      {
+        "id": "ssh_ext_2hop",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc8308:1:e1f810e9bc15e9bf774c90274b9d117e64549e1b70fa2fe9c92f273dcce5ec38:234fec01cf8a181ddc942d351109ff08192c725a2e30fad316426981802bcfae",
+        "targets": [
+          "rfc4253",
+          "rfc4252",
+          "rfc4251"
+        ],
+        "docs": {
+          "linear": [
+            "rfc4253",
+            "rfc8332",
+            "rfc4252",
+            "rfc4254",
+            "rfc4251"
+          ],
+          "one": [
+            "rfc8332",
+            "rfc4253",
+            "rfc4252",
+            "rfc4254",
+            "rfc4251"
+          ],
+          "two": [
+            "rfc8332",
+            "rfc4253",
+            "rfc4252",
+            "rfc4254",
+            "rfc4251"
+          ],
+          "reserve_3_1": [
+            "rfc8332",
+            "rfc4253",
+            "rfc4252",
+            "rfc4254",
+            "rfc4251"
+          ],
+          "reserve_3_2": [
+            "rfc8332",
+            "rfc4253",
+            "rfc4252",
+            "rfc4254",
+            "rfc4251"
+          ],
+          "reserve_2_1": [
+            "rfc8332",
+            "rfc4253",
+            "rfc4252",
+            "rfc4254",
+            "rfc4251"
+          ],
+          "reverse_one": [
+            "rfc8332",
+            "rfc4253",
+            "rfc4252",
+            "rfc4254",
+            "rfc4251"
+          ],
+          "reverse_two": [
+            "rfc8332",
+            "rfc4253",
+            "rfc4252",
+            "rfc4254",
+            "rfc4251"
+          ],
+          "no_as_a": [
+            "rfc8332",
+            "rfc4253",
+            "rfc4252",
+            "rfc4254",
+            "rfc4251"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc8332"
+        ],
+        "second": [],
+        "changed_refs": []
+      },
+      {
+        "id": "ssh_conn_2hop",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc4254:1:0054fea293cb5544ba2e256b322d162accf4e2231cca0c5e5070f50c93d16536:1312071d5a85f905c4387ac95d434d10ede73f8fcfd3ba7795637a8f84ed6961",
+        "targets": [
+          "rfc4253",
+          "rfc4251"
+        ],
+        "docs": {
+          "linear": [
+            "rfc4253",
+            "rfc4252",
+            "rfc4251",
+            "rfc8210",
+            "rfc8332"
+          ],
+          "one": [
+            "rfc4253",
+            "rfc4252",
+            "rfc4251",
+            "rfc8210",
+            "rfc8332"
+          ],
+          "two": [
+            "rfc4253",
+            "rfc4252",
+            "rfc4251",
+            "rfc8210",
+            "rfc8332"
+          ],
+          "reserve_3_1": [
+            "rfc4253",
+            "rfc4252",
+            "rfc4251",
+            "rfc8210",
+            "rfc8332"
+          ],
+          "reserve_3_2": [
+            "rfc4253",
+            "rfc4252",
+            "rfc4251",
+            "rfc8210",
+            "rfc8332"
+          ],
+          "reserve_2_1": [
+            "rfc4253",
+            "rfc4252",
+            "rfc4251",
+            "rfc8210",
+            "rfc8332"
+          ],
+          "reverse_one": [
+            "rfc4253",
+            "rfc4252",
+            "rfc4251",
+            "rfc8210",
+            "rfc8332"
+          ],
+          "reverse_two": [
+            "rfc4253",
+            "rfc4252",
+            "rfc4251",
+            "rfc8210",
+            "rfc8332"
+          ],
+          "no_as_a": [
+            "rfc4253",
+            "rfc4252",
+            "rfc4251",
+            "rfc8210",
+            "rfc8332"
+          ]
+        },
+        "one_status": "insufficient_evidence",
+        "two_status": "insufficient_evidence",
+        "first": [],
+        "second": [],
+        "changed_refs": []
+      },
+      {
+        "id": "dist_icmp",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc792:1:0b1f733f13d416ed1aa3430fc0783576bf056372ad4dd12fb5ee4802bbbde7a3:2b8858a1a4420a7b7fdd8b391f2a888dcfbfefa591e1f4e34578cb843485e4e5",
+        "targets": [],
+        "docs": {
+          "linear": [
+            "rfc5764",
+            "rfc8656",
+            "rfc4251",
+            "rfc5245",
+            "rfc5905"
+          ],
+          "one": [
+            "rfc5764",
+            "rfc8656",
+            "rfc4251",
+            "rfc5245",
+            "rfc5905"
+          ],
+          "two": [
+            "rfc5764",
+            "rfc8656",
+            "rfc4251",
+            "rfc5245",
+            "rfc5905"
+          ],
+          "reserve_3_1": [
+            "rfc5764",
+            "rfc8656",
+            "rfc4251",
+            "rfc5245",
+            "rfc5905"
+          ],
+          "reserve_3_2": [
+            "rfc5764",
+            "rfc8656",
+            "rfc4251",
+            "rfc5245",
+            "rfc5905"
+          ],
+          "reserve_2_1": [
+            "rfc5764",
+            "rfc8656",
+            "rfc4251",
+            "rfc5245",
+            "rfc5905"
+          ],
+          "reverse_one": [
+            "rfc5764",
+            "rfc8656",
+            "rfc4251",
+            "rfc5245",
+            "rfc5905"
+          ],
+          "reverse_two": [
+            "rfc5764",
+            "rfc8656",
+            "rfc4251",
+            "rfc5245",
+            "rfc5905"
+          ],
+          "no_as_a": [
+            "rfc5764",
+            "rfc8656",
+            "rfc4251",
+            "rfc5245",
+            "rfc5905"
+          ]
+        },
+        "one_status": "insufficient_evidence",
+        "two_status": "insufficient_evidence",
+        "first": [],
+        "second": [],
+        "changed_refs": []
+      },
+      {
+        "id": "dist_deflate",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc1951:1:8709f33f99e0894c5df3c47d70352894e385603f96ebbeb77c150204ce1430f1:d12b14b3b4c07b47b6dacca1a80317ffad683cc4c600f3b6e8d836ff5d0a5b51",
+        "targets": [],
+        "docs": {
+          "linear": [
+            "rfc4253",
+            "rfc6455",
+            "rfc4180",
+            "rfc7489",
+            "rfc5245"
+          ],
+          "one": [
+            "rfc4253",
+            "rfc6455",
+            "rfc4180",
+            "rfc7489",
+            "rfc5245"
+          ],
+          "two": [
+            "rfc4253",
+            "rfc6455",
+            "rfc4180",
+            "rfc7489",
+            "rfc5245"
+          ],
+          "reserve_3_1": [
+            "rfc4253",
+            "rfc6455",
+            "rfc4180",
+            "rfc7489",
+            "rfc5245"
+          ],
+          "reserve_3_2": [
+            "rfc4253",
+            "rfc6455",
+            "rfc4180",
+            "rfc7489",
+            "rfc5245"
+          ],
+          "reserve_2_1": [
+            "rfc4253",
+            "rfc6455",
+            "rfc4180",
+            "rfc7489",
+            "rfc5245"
+          ],
+          "reverse_one": [
+            "rfc4253",
+            "rfc6455",
+            "rfc4180",
+            "rfc7489",
+            "rfc5245"
+          ],
+          "reverse_two": [
+            "rfc4253",
+            "rfc6455",
+            "rfc4180",
+            "rfc7489",
+            "rfc5245"
+          ],
+          "no_as_a": [
+            "rfc4253",
+            "rfc6455",
+            "rfc4180",
+            "rfc7489",
+            "rfc5245"
+          ]
+        },
+        "one_status": "insufficient_evidence",
+        "two_status": "insufficient_evidence",
+        "first": [],
+        "second": [],
+        "changed_refs": []
+      },
+      {
+        "id": "dist_htcpcp",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc2324:1:b9c65f3463ad752f65078e6388943f77e2e43612e27d3186b746746dcea8018c:396998f8ed7b1391d2f3697979dfe5a8da3c8b4e135f46cb57cd87d672bbb305",
+        "targets": [],
+        "docs": {
+          "linear": [
+            "rfc4251",
+            "rfc6455",
+            "rfc6962",
+            "rfc8555",
+            "rfc6376"
+          ],
+          "one": [
+            "rfc4251",
+            "rfc6455",
+            "rfc6962",
+            "rfc8555",
+            "rfc6376"
+          ],
+          "two": [
+            "rfc4251",
+            "rfc6455",
+            "rfc6962",
+            "rfc8555",
+            "rfc6376"
+          ],
+          "reserve_3_1": [
+            "rfc4251",
+            "rfc6455",
+            "rfc6962",
+            "rfc8555",
+            "rfc6376"
+          ],
+          "reserve_3_2": [
+            "rfc4251",
+            "rfc6455",
+            "rfc6962",
+            "rfc8555",
+            "rfc6376"
+          ],
+          "reserve_2_1": [
+            "rfc4251",
+            "rfc6455",
+            "rfc6962",
+            "rfc8555",
+            "rfc6376"
+          ],
+          "reverse_one": [
+            "rfc4251",
+            "rfc6455",
+            "rfc6962",
+            "rfc8555",
+            "rfc6376"
+          ],
+          "reverse_two": [
+            "rfc4251",
+            "rfc6455",
+            "rfc6962",
+            "rfc8555",
+            "rfc6376"
+          ],
+          "no_as_a": [
+            "rfc4251",
+            "rfc6455",
+            "rfc6962",
+            "rfc8555",
+            "rfc6376"
+          ]
+        },
+        "one_status": "insufficient_evidence",
+        "two_status": "insufficient_evidence",
+        "first": [],
+        "second": [],
+        "changed_refs": []
+      },
+      {
+        "id": "dist_csv",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc4180:1:848122c820b6a30b7ee8894d055a968509fb3c5d7c4a46f38df2f3ad08aff767:08624eefe4f6291483af96c20d5a4b8126d93f6f42a4a10f6534cd3b699a40b9",
+        "targets": [],
+        "docs": {
+          "linear": [
+            "rfc7489",
+            "rfc6376",
+            "rfc4251",
+            "rfc6960",
+            "rfc7208"
+          ],
+          "one": [
+            "rfc7489",
+            "rfc6376",
+            "rfc4251",
+            "rfc6960",
+            "rfc7208"
+          ],
+          "two": [
+            "rfc7489",
+            "rfc6376",
+            "rfc4251",
+            "rfc6960",
+            "rfc7208"
+          ],
+          "reserve_3_1": [
+            "rfc7489",
+            "rfc6376",
+            "rfc4251",
+            "rfc6960",
+            "rfc7208"
+          ],
+          "reserve_3_2": [
+            "rfc7489",
+            "rfc6376",
+            "rfc4251",
+            "rfc6960",
+            "rfc7208"
+          ],
+          "reserve_2_1": [
+            "rfc7489",
+            "rfc6376",
+            "rfc4251",
+            "rfc6960",
+            "rfc7208"
+          ],
+          "reverse_one": [
+            "rfc7489",
+            "rfc6376",
+            "rfc4251",
+            "rfc6960",
+            "rfc7208"
+          ],
+          "reverse_two": [
+            "rfc7489",
+            "rfc6376",
+            "rfc4251",
+            "rfc6960",
+            "rfc7208"
+          ],
+          "no_as_a": [
+            "rfc7489",
+            "rfc6376",
+            "rfc4251",
+            "rfc6960",
+            "rfc7208"
+          ]
+        },
+        "one_status": "insufficient_evidence",
+        "two_status": "insufficient_evidence",
+        "first": [],
+        "second": [],
+        "changed_refs": []
+      },
+      {
+        "id": "dist_ntp",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc5905:1:a9add1bdf9766a587cda3c050135513a979cbe50f3542656066f44b0e3b643a0:07d85c40366fba881d2d1643b235b84797b5343486388a6fc3b2118dfab7569c",
+        "targets": [],
+        "docs": {
+          "linear": [
+            "rfc2324",
+            "rfc4271",
+            "rfc6962",
+            "rfc6376",
+            "rfc8210"
+          ],
+          "one": [
+            "rfc6962",
+            "rfc2324",
+            "rfc4271",
+            "rfc6376",
+            "rfc8210"
+          ],
+          "two": [
+            "rfc6962",
+            "rfc2324",
+            "rfc4271",
+            "rfc6376",
+            "rfc8210"
+          ],
+          "reserve_3_1": [
+            "rfc6962",
+            "rfc2324",
+            "rfc4271",
+            "rfc6376",
+            "rfc8210"
+          ],
+          "reserve_3_2": [
+            "rfc6962",
+            "rfc2324",
+            "rfc4271",
+            "rfc6376",
+            "rfc8210"
+          ],
+          "reserve_2_1": [
+            "rfc6962",
+            "rfc2324",
+            "rfc4271",
+            "rfc6376",
+            "rfc8210"
+          ],
+          "reverse_one": [
+            "rfc6962",
+            "rfc2324",
+            "rfc4271",
+            "rfc6376",
+            "rfc8210"
+          ],
+          "reverse_two": [
+            "rfc6962",
+            "rfc2324",
+            "rfc4271",
+            "rfc6376",
+            "rfc8210"
+          ],
+          "no_as_a": [
+            "rfc6962",
+            "rfc2324",
+            "rfc4271",
+            "rfc6376",
+            "rfc8210"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc6962"
+        ],
+        "second": [],
+        "changed_refs": []
+      },
+      {
+        "id": "dist_ws",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc6455:1:acca49af6db8a99c799bf7fed01062cb43d8bc9face6a6bc4e6825dcb2f5442f:20ba20ff65605ffdc76ccd140f987808725d84b484c63d8f2baaaefc84b36538",
+        "targets": [],
+        "docs": {
+          "linear": [
+            "rfc6376",
+            "rfc4254",
+            "rfc5280",
+            "rfc7489",
+            "rfc5905"
+          ],
+          "one": [
+            "rfc6376",
+            "rfc4254",
+            "rfc5280",
+            "rfc7489",
+            "rfc5905"
+          ],
+          "two": [
+            "rfc6376",
+            "rfc4254",
+            "rfc5280",
+            "rfc7489",
+            "rfc5905"
+          ],
+          "reserve_3_1": [
+            "rfc6376",
+            "rfc4254",
+            "rfc5280",
+            "rfc7489",
+            "rfc5905"
+          ],
+          "reserve_3_2": [
+            "rfc6376",
+            "rfc4254",
+            "rfc5280",
+            "rfc7489",
+            "rfc5905"
+          ],
+          "reserve_2_1": [
+            "rfc6376",
+            "rfc4254",
+            "rfc5280",
+            "rfc7489",
+            "rfc5905"
+          ],
+          "reverse_one": [
+            "rfc6376",
+            "rfc4254",
+            "rfc5280",
+            "rfc7489",
+            "rfc5905"
+          ],
+          "reverse_two": [
+            "rfc6376",
+            "rfc4254",
+            "rfc5280",
+            "rfc7489",
+            "rfc5905"
+          ],
+          "no_as_a": [
+            "rfc6376",
+            "rfc4254",
+            "rfc5280",
+            "rfc7489",
+            "rfc5905"
+          ]
+        },
+        "one_status": "insufficient_evidence",
+        "two_status": "insufficient_evidence",
+        "first": [],
+        "second": [],
+        "changed_refs": []
+      }
+    ]
+  },
+  "raw": {
+    "passages": 18259,
+    "rfc_signals": {
+      "cite": 2346,
+      "self": 1644
+    },
+    "self_docs": [
+      "rfc1951",
+      "rfc2324",
+      "rfc3711",
+      "rfc4180",
+      "rfc4251",
+      "rfc4252",
+      "rfc4253",
+      "rfc4254",
+      "rfc4271",
+      "rfc4408",
+      "rfc5245",
+      "rfc5280",
+      "rfc5764",
+      "rfc5905",
+      "rfc6376",
+      "rfc6455",
+      "rfc6480",
+      "rfc6482",
+      "rfc6811",
+      "rfc6960",
+      "rfc6962",
+      "rfc7208",
+      "rfc7489",
+      "rfc792",
+      "rfc8205",
+      "rfc8210",
+      "rfc8308",
+      "rfc8332",
+      "rfc8445",
+      "rfc8461",
+      "rfc8489",
+      "rfc8555",
+      "rfc8617",
+      "rfc8656",
+      "rfc8737",
+      "rfc9162"
+    ],
+    "unmapped": [],
+    "summary": {
+      "tasks": 18,
+      "targets": 37,
+      "mapping": {
+        "exact": 19,
+        "token_f1": 3,
+        "substring": 2
+      },
+      "methods": {
+        "linear": {
+          "hits": 25,
+          "complete": 12,
+          "gained_vs_one": [
+            [
+              "rpki_router_2hop",
+              "rfc4271"
+            ]
+          ],
+          "lost_vs_one": [
+            [
+              "pkix_acme",
+              "rfc5280"
+            ],
+            [
+              "pkix_acme",
+              "rfc6960"
+            ],
+            [
+              "email_arc_2hop",
+              "rfc6376"
+            ],
+            [
+              "email_arc_2hop",
+              "rfc7208"
+            ],
+            [
+              "email_mtasts",
+              "rfc5280"
+            ],
+            [
+              "rpki_bgpsec_2hop",
+              "rfc6480"
+            ],
+            [
+              "rpki_bgpsec_2hop",
+              "rfc6482"
+            ],
+            [
+              "rpki_origin_val",
+              "rfc4271"
+            ],
+            [
+              "rpki_origin_val",
+              "rfc6480"
+            ],
+            [
+              "rpki_origin_val",
+              "rfc6482"
+            ],
+            [
+              "ssh_rsa_sha2_2hop",
+              "rfc4251"
+            ],
+            [
+              "ssh_rsa_sha2_2hop",
+              "rfc4252"
+            ]
+          ]
+        },
+        "one": {
+          "hits": 36,
+          "complete": 17,
+          "gained_vs_one": [],
+          "lost_vs_one": []
+        },
+        "two": {
+          "hits": 28,
+          "complete": 11,
+          "gained_vs_one": [],
+          "lost_vs_one": [
+            [
+              "email_arc_2hop",
+              "rfc7489"
+            ],
+            [
+              "webrtc_turn_2hop",
+              "rfc8489"
+            ],
+            [
+              "webrtc_ice_obsolete",
+              "rfc8489"
+            ],
+            [
+              "rpki_bgpsec_2hop",
+              "rfc6482"
+            ],
+            [
+              "rpki_origin_val",
+              "rfc6482"
+            ],
+            [
+              "rpki_router_2hop",
+              "rfc6480"
+            ],
+            [
+              "rpki_router_2hop",
+              "rfc6811"
+            ],
+            [
+              "ssh_rsa_sha2_2hop",
+              "rfc4253"
+            ]
+          ]
+        },
+        "reserve_3_1": {
+          "hits": 35,
+          "complete": 17,
+          "gained_vs_one": [],
+          "lost_vs_one": [
+            [
+              "rpki_router_2hop",
+              "rfc6811"
+            ]
+          ]
+        },
+        "reserve_3_2": {
+          "hits": 33,
+          "complete": 15,
+          "gained_vs_one": [],
+          "lost_vs_one": [
+            [
+              "webrtc_turn_2hop",
+              "rfc8489"
+            ],
+            [
+              "webrtc_ice_obsolete",
+              "rfc8489"
+            ],
+            [
+              "rpki_router_2hop",
+              "rfc6811"
+            ]
+          ]
+        },
+        "reserve_2_1": {
+          "hits": 31,
+          "complete": 13,
+          "gained_vs_one": [],
+          "lost_vs_one": [
+            [
+              "email_arc_2hop",
+              "rfc7489"
+            ],
+            [
+              "rpki_bgpsec_2hop",
+              "rfc6482"
+            ],
+            [
+              "rpki_origin_val",
+              "rfc6482"
+            ],
+            [
+              "rpki_router_2hop",
+              "rfc6480"
+            ],
+            [
+              "ssh_rsa_sha2_2hop",
+              "rfc4253"
+            ]
+          ]
+        },
+        "reverse_one": {
+          "hits": 33,
+          "complete": 15,
+          "gained_vs_one": [
+            [
+              "rpki_router_2hop",
+              "rfc4271"
+            ]
+          ],
+          "lost_vs_one": [
+            [
+              "rpki_bgpsec_2hop",
+              "rfc6480"
+            ],
+            [
+              "rpki_origin_val",
+              "rfc4271"
+            ],
+            [
+              "rpki_origin_val",
+              "rfc6480"
+            ],
+            [
+              "ssh_rsa_sha2_2hop",
+              "rfc4251"
+            ]
+          ]
+        },
+        "reverse_two": {
+          "hits": 25,
+          "complete": 11,
+          "gained_vs_one": [
+            [
+              "rpki_router_2hop",
+              "rfc4271"
+            ]
+          ],
+          "lost_vs_one": [
+            [
+              "pkix_acme",
+              "rfc5280"
+            ],
+            [
+              "email_arc_2hop",
+              "rfc6376"
+            ],
+            [
+              "rpki_bgpsec_2hop",
+              "rfc6480"
+            ],
+            [
+              "rpki_bgpsec_2hop",
+              "rfc6482"
+            ],
+            [
+              "rpki_origin_val",
+              "rfc4271"
+            ],
+            [
+              "rpki_origin_val",
+              "rfc6480"
+            ],
+            [
+              "rpki_origin_val",
+              "rfc6482"
+            ],
+            [
+              "ssh_rsa_sha2_2hop",
+              "rfc4251"
+            ],
+            [
+              "ssh_rsa_sha2_2hop",
+              "rfc4252"
+            ],
+            [
+              "ssh_ext_2hop",
+              "rfc4251"
+            ],
+            [
+              "ssh_ext_2hop",
+              "rfc4252"
+            ],
+            [
+              "ssh_conn_2hop",
+              "rfc4251"
+            ]
+          ]
+        },
+        "no_as_a": {
+          "hits": 28,
+          "complete": 11,
+          "gained_vs_one": [],
+          "lost_vs_one": [
+            [
+              "email_arc_2hop",
+              "rfc7489"
+            ],
+            [
+              "webrtc_turn_2hop",
+              "rfc8489"
+            ],
+            [
+              "webrtc_ice_obsolete",
+              "rfc8489"
+            ],
+            [
+              "rpki_bgpsec_2hop",
+              "rfc6482"
+            ],
+            [
+              "rpki_origin_val",
+              "rfc6482"
+            ],
+            [
+              "rpki_router_2hop",
+              "rfc6480"
+            ],
+            [
+              "rpki_router_2hop",
+              "rfc6811"
+            ],
+            [
+              "ssh_rsa_sha2_2hop",
+              "rfc4253"
+            ]
+          ]
+        },
+        "clean_ids_one": {
+          "hits": 32,
+          "complete": 14,
+          "gained_vs_one": [
+            [
+              "rpki_router_2hop",
+              "rfc4271"
+            ]
+          ],
+          "lost_vs_one": [
+            [
+              "pkix_acme",
+              "rfc5280"
+            ],
+            [
+              "email_mtasts",
+              "rfc5280"
+            ],
+            [
+              "rpki_origin_val",
+              "rfc4271"
+            ],
+            [
+              "ssh_rsa_sha2_2hop",
+              "rfc4251"
+            ],
+            [
+              "ssh_rsa_sha2_2hop",
+              "rfc4252"
+            ]
+          ]
+        },
+        "clean_ids_two": {
+          "hits": 31,
+          "complete": 13,
+          "gained_vs_one": [
+            [
+              "rpki_router_2hop",
+              "rfc4271"
+            ]
+          ],
+          "lost_vs_one": [
+            [
+              "pkix_acme",
+              "rfc5280"
+            ],
+            [
+              "email_arc_2hop",
+              "rfc7489"
+            ],
+            [
+              "email_mtasts",
+              "rfc5280"
+            ],
+            [
+              "rpki_origin_val",
+              "rfc4271"
+            ],
+            [
+              "ssh_rsa_sha2_2hop",
+              "rfc4251"
+            ],
+            [
+              "ssh_rsa_sha2_2hop",
+              "rfc4252"
+            ]
+          ]
+        }
+      },
+      "review_controls": [
+        "dist_icmp",
+        "dist_deflate",
+        "dist_ntp"
+      ]
+    },
+    "rows": [
+      {
+        "id": "pkix_tls_alpn_2hop",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc8737:1:d8b5604a01e762f4e8eb6650b05b94c5ee9646b4c2c46b6a87bfbcb64bd122bc:00c181025c399df325c8af5201354d8b50d79053704536cd80502be31b6a68cf",
+        "targets": [
+          "rfc8555",
+          "rfc5280"
+        ],
+        "docs": {
+          "linear": [
+            "rfc8555",
+            "rfc8489",
+            "rfc9162",
+            "rfc5280",
+            "rfc4251"
+          ],
+          "one": [
+            "rfc5280",
+            "rfc8555",
+            "rfc8489",
+            "rfc9162",
+            "rfc4251"
+          ],
+          "two": [
+            "rfc5280",
+            "rfc8555",
+            "rfc6480",
+            "rfc6482",
+            "rfc8489"
+          ],
+          "reserve_3_1": [
+            "rfc5280",
+            "rfc8555",
+            "rfc6480",
+            "rfc8489",
+            "rfc9162"
+          ],
+          "reserve_3_2": [
+            "rfc5280",
+            "rfc8555",
+            "rfc6480",
+            "rfc6482",
+            "rfc8489"
+          ],
+          "reserve_2_1": [
+            "rfc5280",
+            "rfc8555",
+            "rfc6480",
+            "rfc8489",
+            "rfc9162"
+          ],
+          "reverse_one": [
+            "rfc8555",
+            "rfc5280",
+            "rfc8489",
+            "rfc9162",
+            "rfc4251"
+          ],
+          "reverse_two": [
+            "rfc8555",
+            "rfc5280",
+            "rfc6960",
+            "rfc8210",
+            "rfc8489"
+          ],
+          "no_as_a": [
+            "rfc5280",
+            "rfc8555",
+            "rfc6480",
+            "rfc6482",
+            "rfc8489"
+          ],
+          "clean_ids_one": [
+            "rfc8555",
+            "rfc8489",
+            "rfc9162",
+            "rfc5280",
+            "rfc4251"
+          ],
+          "clean_ids_two": [
+            "rfc8555",
+            "rfc6960",
+            "rfc8489",
+            "rfc9162",
+            "rfc5280"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc5280",
+          "rfc8555"
+        ],
+        "second": [
+          {
+            "doc": "rfc6480",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc6482",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc6960",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc6962",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc8210",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc3711",
+            "via": "rfc5280",
+            "signal": "definition",
+            "bridge": "As a"
+          }
+        ],
+        "changed_refs": [],
+        "clean_ids_status": "needs_review"
+      },
+      {
+        "id": "pkix_ct2_obsolete",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc9162:1:a0e432ce7580c99fcc8faf0cf3f6191f9ce6b4864f949158e020d4ecb295081f:b3219765f4cfa4783c775d4bb8e9b5df21f2caa9ad98c177752b629b51e80d2a",
+        "targets": [
+          "rfc6962",
+          "rfc5280"
+        ],
+        "docs": {
+          "linear": [
+            "rfc6962",
+            "rfc5280",
+            "rfc5764",
+            "rfc6960",
+            "rfc8737"
+          ],
+          "one": [
+            "rfc5280",
+            "rfc6960",
+            "rfc6962",
+            "rfc5764",
+            "rfc8737"
+          ],
+          "two": [
+            "rfc5280",
+            "rfc6960",
+            "rfc6480",
+            "rfc6482",
+            "rfc6962"
+          ],
+          "reserve_3_1": [
+            "rfc5280",
+            "rfc6960",
+            "rfc6962",
+            "rfc6480",
+            "rfc5764"
+          ],
+          "reserve_3_2": [
+            "rfc5280",
+            "rfc6960",
+            "rfc6962",
+            "rfc6480",
+            "rfc6482"
+          ],
+          "reserve_2_1": [
+            "rfc5280",
+            "rfc6960",
+            "rfc6480",
+            "rfc6962",
+            "rfc5764"
+          ],
+          "reverse_one": [
+            "rfc6962",
+            "rfc6960",
+            "rfc5280",
+            "rfc5764",
+            "rfc8737"
+          ],
+          "reverse_two": [
+            "rfc6962",
+            "rfc6960",
+            "rfc5905",
+            "rfc8555",
+            "rfc5280"
+          ],
+          "no_as_a": [
+            "rfc5280",
+            "rfc6960",
+            "rfc6480",
+            "rfc6482",
+            "rfc6962"
+          ],
+          "clean_ids_one": [
+            "rfc6960",
+            "rfc6962",
+            "rfc5280",
+            "rfc5764",
+            "rfc8737"
+          ],
+          "clean_ids_two": [
+            "rfc6960",
+            "rfc6962",
+            "rfc8461",
+            "rfc8555",
+            "rfc5280"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc5280",
+          "rfc6960",
+          "rfc6962"
+        ],
+        "second": [
+          {
+            "doc": "rfc6480",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc6482",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc8210",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc3711",
+            "via": "rfc5280",
+            "signal": "definition",
+            "bridge": "As a"
+          },
+          {
+            "doc": "rfc8461",
+            "via": "rfc6960",
+            "signal": "citation",
+            "bridge": "RFC 6960"
+          },
+          {
+            "doc": "rfc8555",
+            "via": "rfc6960",
+            "signal": "citation",
+            "bridge": "RFC 6960"
+          },
+          {
+            "doc": "rfc5905",
+            "via": "rfc6962",
+            "signal": "citation",
+            "bridge": "RFC 5905"
+          }
+        ],
+        "changed_refs": [],
+        "clean_ids_status": "needs_review"
+      },
+      {
+        "id": "pkix_ocsp",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc6960:1:7e63ffa1ea2ce2737d9aaf895a63776e9105ddbdfc97b8ae4029e3e825b4cdea:29ba8281ed7ace13801e66f4202f557a4c61289ca77fa19f39ed3f26ed80d9bd",
+        "targets": [
+          "rfc5280"
+        ],
+        "docs": {
+          "linear": [
+            "rfc5280",
+            "rfc8461",
+            "rfc8555",
+            "rfc9162",
+            "rfc6962"
+          ],
+          "one": [
+            "rfc5280",
+            "rfc8461",
+            "rfc8555",
+            "rfc9162",
+            "rfc6962"
+          ],
+          "two": [
+            "rfc5280",
+            "rfc8461",
+            "rfc6480",
+            "rfc6482",
+            "rfc8555"
+          ],
+          "reserve_3_1": [
+            "rfc5280",
+            "rfc8461",
+            "rfc8555",
+            "rfc6480",
+            "rfc9162"
+          ],
+          "reserve_3_2": [
+            "rfc5280",
+            "rfc8461",
+            "rfc8555",
+            "rfc6480",
+            "rfc6482"
+          ],
+          "reserve_2_1": [
+            "rfc5280",
+            "rfc8461",
+            "rfc6480",
+            "rfc8555",
+            "rfc9162"
+          ],
+          "reverse_one": [
+            "rfc9162",
+            "rfc8555",
+            "rfc8461",
+            "rfc5280",
+            "rfc6962"
+          ],
+          "reverse_two": [
+            "rfc9162",
+            "rfc8555",
+            "rfc6962",
+            "rfc8737",
+            "rfc5280"
+          ],
+          "no_as_a": [
+            "rfc5280",
+            "rfc8461",
+            "rfc6480",
+            "rfc6482",
+            "rfc8555"
+          ],
+          "clean_ids_one": [
+            "rfc8461",
+            "rfc8555",
+            "rfc9162",
+            "rfc5280",
+            "rfc6962"
+          ],
+          "clean_ids_two": [
+            "rfc8461",
+            "rfc8555",
+            "rfc8737",
+            "rfc6962",
+            "rfc5280"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc5280",
+          "rfc8461",
+          "rfc8555",
+          "rfc9162"
+        ],
+        "second": [
+          {
+            "doc": "rfc6480",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc6482",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc6962",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc8210",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc3711",
+            "via": "rfc5280",
+            "signal": "definition",
+            "bridge": "As a"
+          },
+          {
+            "doc": "rfc8737",
+            "via": "rfc8555",
+            "signal": "citation",
+            "bridge": "RFC 8555"
+          }
+        ],
+        "changed_refs": [],
+        "clean_ids_status": "needs_review"
+      },
+      {
+        "id": "pkix_acme",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc8555:1:a40983bbf91f2bd3a976d1c16520aa4418c02ba6d6f1ddcaf772881f823b2497:4023c8e7a37404993968de20f83fe331ee5eea1e26a0bab0170927927c6f0f78",
+        "targets": [
+          "rfc5280",
+          "rfc6960"
+        ],
+        "docs": {
+          "linear": [
+            "rfc8737",
+            "rfc8489",
+            "rfc1951",
+            "rfc4251",
+            "rfc5905"
+          ],
+          "one": [
+            "rfc5280",
+            "rfc6960",
+            "rfc8737",
+            "rfc8489",
+            "rfc1951"
+          ],
+          "two": [
+            "rfc5280",
+            "rfc6960",
+            "rfc6480",
+            "rfc6482",
+            "rfc8737"
+          ],
+          "reserve_3_1": [
+            "rfc5280",
+            "rfc6960",
+            "rfc8737",
+            "rfc6480",
+            "rfc8489"
+          ],
+          "reserve_3_2": [
+            "rfc5280",
+            "rfc6960",
+            "rfc8737",
+            "rfc6480",
+            "rfc6482"
+          ],
+          "reserve_2_1": [
+            "rfc5280",
+            "rfc6960",
+            "rfc6480",
+            "rfc8737",
+            "rfc8489"
+          ],
+          "reverse_one": [
+            "rfc8737",
+            "rfc6960",
+            "rfc5280",
+            "rfc8489",
+            "rfc1951"
+          ],
+          "reverse_two": [
+            "rfc8737",
+            "rfc6960",
+            "rfc9162",
+            "rfc8461",
+            "rfc8489"
+          ],
+          "no_as_a": [
+            "rfc5280",
+            "rfc6960",
+            "rfc6480",
+            "rfc6482",
+            "rfc8737"
+          ],
+          "clean_ids_one": [
+            "rfc6960",
+            "rfc8737",
+            "rfc8489",
+            "rfc1951",
+            "rfc4251"
+          ],
+          "clean_ids_two": [
+            "rfc6960",
+            "rfc8737",
+            "rfc8461",
+            "rfc9162",
+            "rfc8489"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc5280",
+          "rfc6960",
+          "rfc8737"
+        ],
+        "second": [
+          {
+            "doc": "rfc6480",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc6482",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc6962",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc8210",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc3711",
+            "via": "rfc5280",
+            "signal": "definition",
+            "bridge": "As a"
+          },
+          {
+            "doc": "rfc8461",
+            "via": "rfc6960",
+            "signal": "citation",
+            "bridge": "RFC 6960"
+          },
+          {
+            "doc": "rfc9162",
+            "via": "rfc6960",
+            "signal": "citation",
+            "bridge": "RFC 6960"
+          }
+        ],
+        "changed_refs": [],
+        "clean_ids_status": "needs_review"
+      },
+      {
+        "id": "email_arc_2hop",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc8617:1:8eca988e695d12350ce1f5bf79c6ebf62037a26832a9c95c39d89b8779e43304:96d28f4da40e1340b637f293a4d169db6ae731ffce2fd0b6c7e93df39e502e09",
+        "targets": [
+          "rfc7489",
+          "rfc6376",
+          "rfc7208"
+        ],
+        "docs": {
+          "linear": [
+            "rfc5280",
+            "rfc9162",
+            "rfc7489",
+            "rfc4271",
+            "rfc8205"
+          ],
+          "one": [
+            "rfc6376",
+            "rfc7208",
+            "rfc7489",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "two": [
+            "rfc6376",
+            "rfc7208",
+            "rfc4408",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "reserve_3_1": [
+            "rfc6376",
+            "rfc7208",
+            "rfc7489",
+            "rfc4408",
+            "rfc5280"
+          ],
+          "reserve_3_2": [
+            "rfc6376",
+            "rfc7208",
+            "rfc7489",
+            "rfc4408",
+            "rfc5280"
+          ],
+          "reserve_2_1": [
+            "rfc6376",
+            "rfc7208",
+            "rfc4408",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "reverse_one": [
+            "rfc7489",
+            "rfc7208",
+            "rfc6376",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "reverse_two": [
+            "rfc7489",
+            "rfc7208",
+            "rfc4408",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "no_as_a": [
+            "rfc6376",
+            "rfc7208",
+            "rfc4408",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "clean_ids_one": [
+            "rfc6376",
+            "rfc7208",
+            "rfc7489",
+            "rfc5280",
+            "rfc9162"
+          ],
+          "clean_ids_two": [
+            "rfc6376",
+            "rfc7208",
+            "rfc4408",
+            "rfc5280",
+            "rfc9162"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc6376",
+          "rfc7208",
+          "rfc7489"
+        ],
+        "second": [
+          {
+            "doc": "rfc4408",
+            "via": "rfc7208",
+            "signal": "citation",
+            "bridge": "RFC 4408"
+          }
+        ],
+        "changed_refs": [],
+        "clean_ids_status": "needs_review"
+      },
+      {
+        "id": "email_dmarc",
+        "mapping": "token_f1",
+        "ref": "wb1:rfcs:rfc7489:1:1ac7c343cb45cad1b597a0fee05b66c80adcd0e55a2312df8c300762456d9a1b:31ce0711792c5fb93888b0951b2f6646ba38385046d6541a5cde9ebcd15088c6",
+        "targets": [
+          "rfc7208",
+          "rfc6376"
+        ],
+        "docs": {
+          "linear": [
+            "rfc8617",
+            "rfc6376",
+            "rfc8445",
+            "rfc7208",
+            "rfc4408"
+          ],
+          "one": [
+            "rfc6376",
+            "rfc7208",
+            "rfc8617",
+            "rfc8445",
+            "rfc4408"
+          ],
+          "two": [
+            "rfc6376",
+            "rfc7208",
+            "rfc4408",
+            "rfc8617",
+            "rfc8445"
+          ],
+          "reserve_3_1": [
+            "rfc6376",
+            "rfc7208",
+            "rfc8617",
+            "rfc4408",
+            "rfc8445"
+          ],
+          "reserve_3_2": [
+            "rfc6376",
+            "rfc7208",
+            "rfc8617",
+            "rfc4408",
+            "rfc8445"
+          ],
+          "reserve_2_1": [
+            "rfc6376",
+            "rfc7208",
+            "rfc4408",
+            "rfc8617",
+            "rfc8445"
+          ],
+          "reverse_one": [
+            "rfc8617",
+            "rfc7208",
+            "rfc6376",
+            "rfc8445",
+            "rfc4408"
+          ],
+          "reverse_two": [
+            "rfc8617",
+            "rfc7208",
+            "rfc4408",
+            "rfc6376",
+            "rfc8445"
+          ],
+          "no_as_a": [
+            "rfc6376",
+            "rfc7208",
+            "rfc4408",
+            "rfc8617",
+            "rfc8445"
+          ],
+          "clean_ids_one": [
+            "rfc6376",
+            "rfc7208",
+            "rfc8617",
+            "rfc8445",
+            "rfc4408"
+          ],
+          "clean_ids_two": [
+            "rfc6376",
+            "rfc7208",
+            "rfc4408",
+            "rfc8617",
+            "rfc8445"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc6376",
+          "rfc7208",
+          "rfc8617"
+        ],
+        "second": [
+          {
+            "doc": "rfc4408",
+            "via": "rfc7208",
+            "signal": "citation",
+            "bridge": "RFC 4408"
+          }
+        ],
+        "changed_refs": [
+          "rfc4408"
+        ],
+        "clean_ids_status": "needs_review"
+      },
+      {
+        "id": "email_spf_obsolete",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc7208:1:3cca3f2551f50d24a7b6423a7451d285df077863dab4bb261080ee87844f2d5b:1cacc940fe65c54ba0f234918a5735d67768b8d7a0da5bf682a356698146e58b",
+        "targets": [
+          "rfc4408"
+        ],
+        "docs": {
+          "linear": [
+            "rfc4408",
+            "rfc8617",
+            "rfc7489",
+            "rfc6376",
+            "rfc8461"
+          ],
+          "one": [
+            "rfc4408",
+            "rfc7489",
+            "rfc8617",
+            "rfc6376",
+            "rfc8461"
+          ],
+          "two": [
+            "rfc4408",
+            "rfc7489",
+            "rfc6376",
+            "rfc8617",
+            "rfc8461"
+          ],
+          "reserve_3_1": [
+            "rfc4408",
+            "rfc7489",
+            "rfc8617",
+            "rfc6376",
+            "rfc8461"
+          ],
+          "reserve_3_2": [
+            "rfc4408",
+            "rfc7489",
+            "rfc8617",
+            "rfc6376",
+            "rfc8461"
+          ],
+          "reserve_2_1": [
+            "rfc4408",
+            "rfc7489",
+            "rfc6376",
+            "rfc8617",
+            "rfc8461"
+          ],
+          "reverse_one": [
+            "rfc8617",
+            "rfc7489",
+            "rfc4408",
+            "rfc6376",
+            "rfc8461"
+          ],
+          "reverse_two": [
+            "rfc8617",
+            "rfc7489",
+            "rfc6376",
+            "rfc4408",
+            "rfc8461"
+          ],
+          "no_as_a": [
+            "rfc4408",
+            "rfc7489",
+            "rfc6376",
+            "rfc8617",
+            "rfc8461"
+          ],
+          "clean_ids_one": [
+            "rfc4408",
+            "rfc7489",
+            "rfc8617",
+            "rfc6376",
+            "rfc8461"
+          ],
+          "clean_ids_two": [
+            "rfc4408",
+            "rfc7489",
+            "rfc6376",
+            "rfc8617",
+            "rfc8461"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc4408",
+          "rfc7489",
+          "rfc8617"
+        ],
+        "second": [
+          {
+            "doc": "rfc6376",
+            "via": "rfc7489",
+            "signal": "citation",
+            "bridge": "RFC 6376"
+          }
+        ],
+        "changed_refs": [
+          "rfc6376"
+        ],
+        "clean_ids_status": "needs_review"
+      },
+      {
+        "id": "email_mtasts",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc8461:1:31296488efa6ce89fb3a8a26a17ffe3b75f9379acc709aa5f82af6c9ae71283e:77ac0b330643289e8e9ecba19a1aaa0ce0eaf429bbac088e0bfef745b679b6ac",
+        "targets": [
+          "rfc5280"
+        ],
+        "docs": {
+          "linear": [
+            "rfc6376",
+            "rfc7208",
+            "rfc4408",
+            "rfc7489",
+            "rfc8617"
+          ],
+          "one": [
+            "rfc5280",
+            "rfc6960",
+            "rfc6376",
+            "rfc7208",
+            "rfc4408"
+          ],
+          "two": [
+            "rfc5280",
+            "rfc6960",
+            "rfc6480",
+            "rfc6482",
+            "rfc6376"
+          ],
+          "reserve_3_1": [
+            "rfc5280",
+            "rfc6960",
+            "rfc6480",
+            "rfc6376",
+            "rfc7208"
+          ],
+          "reserve_3_2": [
+            "rfc5280",
+            "rfc6960",
+            "rfc6480",
+            "rfc6482",
+            "rfc6376"
+          ],
+          "reserve_2_1": [
+            "rfc5280",
+            "rfc6960",
+            "rfc6480",
+            "rfc6376",
+            "rfc7208"
+          ],
+          "reverse_one": [
+            "rfc6960",
+            "rfc5280",
+            "rfc6376",
+            "rfc7208",
+            "rfc4408"
+          ],
+          "reverse_two": [
+            "rfc6960",
+            "rfc5280",
+            "rfc9162",
+            "rfc8555",
+            "rfc6376"
+          ],
+          "no_as_a": [
+            "rfc5280",
+            "rfc6960",
+            "rfc6480",
+            "rfc6482",
+            "rfc6376"
+          ],
+          "clean_ids_one": [
+            "rfc6960",
+            "rfc6376",
+            "rfc7208",
+            "rfc4408",
+            "rfc7489"
+          ],
+          "clean_ids_two": [
+            "rfc6960",
+            "rfc8555",
+            "rfc9162",
+            "rfc6376",
+            "rfc7208"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc5280",
+          "rfc6960"
+        ],
+        "second": [
+          {
+            "doc": "rfc6480",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc6482",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc6962",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc8210",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc3711",
+            "via": "rfc5280",
+            "signal": "definition",
+            "bridge": "As a"
+          },
+          {
+            "doc": "rfc8555",
+            "via": "rfc6960",
+            "signal": "citation",
+            "bridge": "RFC 6960"
+          },
+          {
+            "doc": "rfc9162",
+            "via": "rfc6960",
+            "signal": "citation",
+            "bridge": "RFC 6960"
+          }
+        ],
+        "changed_refs": [],
+        "clean_ids_status": "needs_review"
+      },
+      {
+        "id": "webrtc_turn_2hop",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc8656:1:271f4386bcf95cf94a31710dda6816a89cefdc2557581451e6a36d79b93b12b0:242ffe900c28f4ad8fa9dc8abdbeaa2b98677ffd4a3b26ff7af87632df782386",
+        "targets": [
+          "rfc8489",
+          "rfc8445"
+        ],
+        "docs": {
+          "linear": [
+            "rfc8445",
+            "rfc8489",
+            "rfc5245",
+            "rfc5764",
+            "rfc7208"
+          ],
+          "one": [
+            "rfc3711",
+            "rfc792",
+            "rfc8445",
+            "rfc8489",
+            "rfc5245"
+          ],
+          "two": [
+            "rfc3711",
+            "rfc792",
+            "rfc5245",
+            "rfc5764",
+            "rfc8445"
+          ],
+          "reserve_3_1": [
+            "rfc3711",
+            "rfc792",
+            "rfc8445",
+            "rfc5245",
+            "rfc8489"
+          ],
+          "reserve_3_2": [
+            "rfc3711",
+            "rfc792",
+            "rfc8445",
+            "rfc5245",
+            "rfc5764"
+          ],
+          "reserve_2_1": [
+            "rfc3711",
+            "rfc792",
+            "rfc5245",
+            "rfc8445",
+            "rfc8489"
+          ],
+          "reverse_one": [
+            "rfc8489",
+            "rfc8445",
+            "rfc792",
+            "rfc5245",
+            "rfc5764"
+          ],
+          "reverse_two": [
+            "rfc8489",
+            "rfc8445",
+            "rfc5245",
+            "rfc5764",
+            "rfc7208"
+          ],
+          "no_as_a": [
+            "rfc3711",
+            "rfc792",
+            "rfc5245",
+            "rfc5764",
+            "rfc8445"
+          ],
+          "clean_ids_one": [
+            "rfc8445",
+            "rfc8489",
+            "rfc5245",
+            "rfc5764",
+            "rfc7208"
+          ],
+          "clean_ids_two": [
+            "rfc8445",
+            "rfc8489",
+            "rfc5245",
+            "rfc5764",
+            "rfc7208"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc3711",
+          "rfc792",
+          "rfc8445",
+          "rfc8489"
+        ],
+        "second": [
+          {
+            "doc": "rfc5245",
+            "via": "rfc3711",
+            "signal": "citation",
+            "bridge": "RFC 3711"
+          },
+          {
+            "doc": "rfc5764",
+            "via": "rfc3711",
+            "signal": "citation",
+            "bridge": "RFC 3711"
+          },
+          {
+            "doc": "rfc5280",
+            "via": "rfc3711",
+            "signal": "definition",
+            "bridge": "as a"
+          }
+        ],
+        "changed_refs": [
+          "rfc5245"
+        ],
+        "clean_ids_status": "needs_review"
+      },
+      {
+        "id": "webrtc_ice_obsolete",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc8445:1:60bb913e8c8b2007f284105eef2faa2ea7e359dd4b73d7992557b3b11180065e:2ed9f8c376889d88d86fa548781ed50212e6031ab40c261d1a3d8e17e60aa912",
+        "targets": [
+          "rfc5245",
+          "rfc8489"
+        ],
+        "docs": {
+          "linear": [
+            "rfc5245",
+            "rfc8656",
+            "rfc8489",
+            "rfc5764",
+            "rfc4271"
+          ],
+          "one": [
+            "rfc3711",
+            "rfc5245",
+            "rfc8656",
+            "rfc8489",
+            "rfc5764"
+          ],
+          "two": [
+            "rfc3711",
+            "rfc5245",
+            "rfc5764",
+            "rfc5280",
+            "rfc8656"
+          ],
+          "reserve_3_1": [
+            "rfc3711",
+            "rfc5245",
+            "rfc8656",
+            "rfc5764",
+            "rfc8489"
+          ],
+          "reserve_3_2": [
+            "rfc3711",
+            "rfc5245",
+            "rfc8656",
+            "rfc5764",
+            "rfc5280"
+          ],
+          "reserve_2_1": [
+            "rfc3711",
+            "rfc5245",
+            "rfc5764",
+            "rfc8656",
+            "rfc8489"
+          ],
+          "reverse_one": [
+            "rfc8656",
+            "rfc5245",
+            "rfc3711",
+            "rfc8489",
+            "rfc5764"
+          ],
+          "reverse_two": [
+            "rfc8656",
+            "rfc5245",
+            "rfc8489",
+            "rfc792",
+            "rfc5764"
+          ],
+          "no_as_a": [
+            "rfc3711",
+            "rfc5245",
+            "rfc5764",
+            "rfc792",
+            "rfc8656"
+          ],
+          "clean_ids_one": [
+            "rfc5245",
+            "rfc8656",
+            "rfc8489",
+            "rfc5764",
+            "rfc4271"
+          ],
+          "clean_ids_two": [
+            "rfc5245",
+            "rfc8656",
+            "rfc8489",
+            "rfc5764",
+            "rfc4271"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc3711",
+          "rfc5245",
+          "rfc8656"
+        ],
+        "second": [
+          {
+            "doc": "rfc5764",
+            "via": "rfc3711",
+            "signal": "citation",
+            "bridge": "RFC 3711"
+          },
+          {
+            "doc": "rfc5280",
+            "via": "rfc3711",
+            "signal": "definition",
+            "bridge": "as a"
+          },
+          {
+            "doc": "rfc792",
+            "via": "rfc8656",
+            "signal": "citation",
+            "bridge": "RFC 792"
+          },
+          {
+            "doc": "rfc8489",
+            "via": "rfc8656",
+            "signal": "citation",
+            "bridge": "RFC 8489"
+          }
+        ],
+        "changed_refs": [
+          "rfc5764"
+        ],
+        "clean_ids_status": "needs_review"
+      },
+      {
+        "id": "webrtc_dtls_srtp",
+        "mapping": "substring",
+        "ref": "wb1:rfcs:rfc5764:1:52a16add6006166ac3bff7898d46289b5e0b132843a19d09bd10edc59b1bab1c:fd46c2976daeaa37da647ab955db3f528cdbf207f969da03c7eb8f7ad935034f",
+        "targets": [
+          "rfc3711"
+        ],
+        "docs": {
+          "linear": [
+            "rfc8656",
+            "rfc3711",
+            "rfc5245",
+            "rfc8489",
+            "rfc8445"
+          ],
+          "one": [
+            "rfc3711",
+            "rfc8656",
+            "rfc5245",
+            "rfc8489",
+            "rfc8445"
+          ],
+          "two": [
+            "rfc3711",
+            "rfc5245",
+            "rfc8445",
+            "rfc8656",
+            "rfc8489"
+          ],
+          "reserve_3_1": [
+            "rfc3711",
+            "rfc5245",
+            "rfc8656",
+            "rfc8489",
+            "rfc8445"
+          ],
+          "reserve_3_2": [
+            "rfc3711",
+            "rfc5245",
+            "rfc8445",
+            "rfc8656",
+            "rfc8489"
+          ],
+          "reserve_2_1": [
+            "rfc3711",
+            "rfc5245",
+            "rfc8656",
+            "rfc8489",
+            "rfc8445"
+          ],
+          "reverse_one": [
+            "rfc3711",
+            "rfc8656",
+            "rfc5245",
+            "rfc8489",
+            "rfc8445"
+          ],
+          "reverse_two": [
+            "rfc3711",
+            "rfc8656",
+            "rfc8445",
+            "rfc5245",
+            "rfc8489"
+          ],
+          "no_as_a": [
+            "rfc3711",
+            "rfc5245",
+            "rfc8445",
+            "rfc8656",
+            "rfc8489"
+          ],
+          "clean_ids_one": [
+            "rfc8656",
+            "rfc3711",
+            "rfc5245",
+            "rfc8489",
+            "rfc8445"
+          ],
+          "clean_ids_two": [
+            "rfc8656",
+            "rfc3711",
+            "rfc5245",
+            "rfc8489",
+            "rfc8445"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc3711"
+        ],
+        "second": [
+          {
+            "doc": "rfc5245",
+            "via": "rfc3711",
+            "signal": "citation",
+            "bridge": "RFC 3711"
+          },
+          {
+            "doc": "rfc8445",
+            "via": "rfc3711",
+            "signal": "citation",
+            "bridge": "RFC 3711"
+          },
+          {
+            "doc": "rfc8656",
+            "via": "rfc3711",
+            "signal": "citation",
+            "bridge": "RFC 3711"
+          },
+          {
+            "doc": "rfc5280",
+            "via": "rfc3711",
+            "signal": "definition",
+            "bridge": "as a"
+          }
+        ],
+        "changed_refs": [
+          "rfc8656",
+          "rfc5245",
+          "rfc8445"
+        ],
+        "clean_ids_status": "insufficient_evidence"
+      },
+      {
+        "id": "rpki_bgpsec_2hop",
+        "mapping": "substring",
+        "ref": "wb1:rfcs:rfc8205:1:bb190974d0d8ea1cfa523d9ec3d20c0fa32e136b555cbe29e7c14007d40847fe:fa7f391f5265b6fddee98afb6c120bab8e35cd01baa0263e4d0720fb9aaf837c",
+        "targets": [
+          "rfc4271",
+          "rfc6480",
+          "rfc6482"
+        ],
+        "docs": {
+          "linear": [
+            "rfc4271",
+            "rfc8210",
+            "rfc9162",
+            "rfc6962",
+            "rfc7208"
+          ],
+          "one": [
+            "rfc4271",
+            "rfc6480",
+            "rfc6482",
+            "rfc8210",
+            "rfc9162"
+          ],
+          "two": [
+            "rfc4271",
+            "rfc6480",
+            "rfc5280",
+            "rfc4252",
+            "rfc8210"
+          ],
+          "reserve_3_1": [
+            "rfc4271",
+            "rfc6480",
+            "rfc6482",
+            "rfc5280",
+            "rfc8210"
+          ],
+          "reserve_3_2": [
+            "rfc4271",
+            "rfc6480",
+            "rfc6482",
+            "rfc5280",
+            "rfc4252"
+          ],
+          "reserve_2_1": [
+            "rfc4271",
+            "rfc6480",
+            "rfc5280",
+            "rfc8210",
+            "rfc9162"
+          ],
+          "reverse_one": [
+            "rfc8210",
+            "rfc6811",
+            "rfc6482",
+            "rfc4271",
+            "rfc9162"
+          ],
+          "reverse_two": [
+            "rfc8210",
+            "rfc6811",
+            "rfc5280",
+            "rfc4252",
+            "rfc4271"
+          ],
+          "no_as_a": [
+            "rfc4271",
+            "rfc6480",
+            "rfc5280",
+            "rfc4252",
+            "rfc8210"
+          ],
+          "clean_ids_one": [
+            "rfc6480",
+            "rfc6482",
+            "rfc6811",
+            "rfc4271",
+            "rfc8210"
+          ],
+          "clean_ids_two": [
+            "rfc6480",
+            "rfc6482",
+            "rfc6811",
+            "rfc4271",
+            "rfc8210"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc4271",
+          "rfc6480",
+          "rfc6482",
+          "rfc6811",
+          "rfc8210"
+        ],
+        "second": [
+          {
+            "doc": "rfc5280",
+            "via": "rfc6480",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc4252",
+            "via": "rfc8210",
+            "signal": "citation",
+            "bridge": "RFC 4252"
+          }
+        ],
+        "changed_refs": [],
+        "clean_ids_status": "needs_review"
+      },
+      {
+        "id": "rpki_origin_val",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc6811:1:05d3b68f6750fd1c6090a9132212a31bad711e513765c47ce6f8fe10fd1e68e5:202734d9e951478199f5f5488b4180dfdaf0dc6c61f482b70df2f0f432ccc24a",
+        "targets": [
+          "rfc4271",
+          "rfc6480",
+          "rfc6482"
+        ],
+        "docs": {
+          "linear": [
+            "rfc8205",
+            "rfc8210",
+            "rfc5764",
+            "rfc8555",
+            "rfc6455"
+          ],
+          "one": [
+            "rfc4271",
+            "rfc6480",
+            "rfc6482",
+            "rfc8205",
+            "rfc8210"
+          ],
+          "two": [
+            "rfc4271",
+            "rfc6480",
+            "rfc5280",
+            "rfc4252",
+            "rfc8205"
+          ],
+          "reserve_3_1": [
+            "rfc4271",
+            "rfc6480",
+            "rfc6482",
+            "rfc5280",
+            "rfc8205"
+          ],
+          "reserve_3_2": [
+            "rfc4271",
+            "rfc6480",
+            "rfc6482",
+            "rfc5280",
+            "rfc4252"
+          ],
+          "reserve_2_1": [
+            "rfc4271",
+            "rfc6480",
+            "rfc5280",
+            "rfc8205",
+            "rfc8210"
+          ],
+          "reverse_one": [
+            "rfc8210",
+            "rfc8205",
+            "rfc6482",
+            "rfc5764",
+            "rfc8555"
+          ],
+          "reverse_two": [
+            "rfc8210",
+            "rfc8205",
+            "rfc5280",
+            "rfc4252",
+            "rfc5764"
+          ],
+          "no_as_a": [
+            "rfc4271",
+            "rfc6480",
+            "rfc5280",
+            "rfc4252",
+            "rfc8205"
+          ],
+          "clean_ids_one": [
+            "rfc6480",
+            "rfc6482",
+            "rfc8205",
+            "rfc8210",
+            "rfc5764"
+          ],
+          "clean_ids_two": [
+            "rfc6480",
+            "rfc6482",
+            "rfc8205",
+            "rfc8210",
+            "rfc5764"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc4271",
+          "rfc6480",
+          "rfc6482",
+          "rfc8205",
+          "rfc8210"
+        ],
+        "second": [
+          {
+            "doc": "rfc5280",
+            "via": "rfc6480",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc4252",
+            "via": "rfc8210",
+            "signal": "citation",
+            "bridge": "RFC 4252"
+          }
+        ],
+        "changed_refs": [],
+        "clean_ids_status": "needs_review"
+      },
+      {
+        "id": "rpki_router_2hop",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc8210:1:f2d6905b6c27c81fbcec3767d17b13e8a076f9712868e3c759bcfbe7a4f2149b:917de527f60b2dbc4cf586a3866d2011d026473ec00be1d3438ee6483b5d8472",
+        "targets": [
+          "rfc6811",
+          "rfc6480",
+          "rfc4271"
+        ],
+        "docs": {
+          "linear": [
+            "rfc8205",
+            "rfc6811",
+            "rfc6480",
+            "rfc6482",
+            "rfc4271"
+          ],
+          "one": [
+            "rfc4252",
+            "rfc5280",
+            "rfc6480",
+            "rfc8205",
+            "rfc6811"
+          ],
+          "two": [
+            "rfc4252",
+            "rfc5280",
+            "rfc4251",
+            "rfc4253",
+            "rfc8205"
+          ],
+          "reserve_3_1": [
+            "rfc4252",
+            "rfc5280",
+            "rfc6480",
+            "rfc4251",
+            "rfc8205"
+          ],
+          "reserve_3_2": [
+            "rfc4252",
+            "rfc5280",
+            "rfc6480",
+            "rfc4251",
+            "rfc4253"
+          ],
+          "reserve_2_1": [
+            "rfc4252",
+            "rfc5280",
+            "rfc4251",
+            "rfc8205",
+            "rfc6811"
+          ],
+          "reverse_one": [
+            "rfc8205",
+            "rfc6811",
+            "rfc6480",
+            "rfc6482",
+            "rfc4271"
+          ],
+          "reverse_two": [
+            "rfc8205",
+            "rfc6811",
+            "rfc6482",
+            "rfc4271",
+            "rfc6480"
+          ],
+          "no_as_a": [
+            "rfc4252",
+            "rfc5280",
+            "rfc4251",
+            "rfc4253",
+            "rfc8205"
+          ],
+          "clean_ids_one": [
+            "rfc6480",
+            "rfc6811",
+            "rfc8205",
+            "rfc6482",
+            "rfc4271"
+          ],
+          "clean_ids_two": [
+            "rfc6480",
+            "rfc6811",
+            "rfc6482",
+            "rfc8205",
+            "rfc4271"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc4252",
+          "rfc5280",
+          "rfc6480",
+          "rfc6811",
+          "rfc8205"
+        ],
+        "second": [
+          {
+            "doc": "rfc4251",
+            "via": "rfc4252",
+            "signal": "citation",
+            "bridge": "RFC 4252"
+          },
+          {
+            "doc": "rfc4253",
+            "via": "rfc4252",
+            "signal": "citation",
+            "bridge": "RFC 4252"
+          },
+          {
+            "doc": "rfc4254",
+            "via": "rfc4252",
+            "signal": "citation",
+            "bridge": "RFC 4252"
+          },
+          {
+            "doc": "rfc8308",
+            "via": "rfc4252",
+            "signal": "citation",
+            "bridge": "RFC 4252"
+          },
+          {
+            "doc": "rfc6482",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc6960",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc6962",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc3711",
+            "via": "rfc5280",
+            "signal": "definition",
+            "bridge": "As a"
+          },
+          {
+            "doc": "rfc4271",
+            "via": "rfc6480",
+            "signal": "citation",
+            "bridge": "RFC 4271"
+          }
+        ],
+        "changed_refs": [],
+        "clean_ids_status": "needs_review"
+      },
+      {
+        "id": "rpki_roa",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc6482:1:c4d8f774df6a76eacd6c0c020f717314f762ed789a24015ceb843a5b3e3777d0:8957697b077f1ec66c83392584c19d2efe629aab05535fb396a5e76d60ba973c",
+        "targets": [
+          "rfc6480"
+        ],
+        "docs": {
+          "linear": [
+            "rfc6480",
+            "rfc6811",
+            "rfc8205",
+            "rfc8210",
+            "rfc4271"
+          ],
+          "one": [
+            "rfc5280",
+            "rfc6480",
+            "rfc6811",
+            "rfc8205",
+            "rfc8210"
+          ],
+          "two": [
+            "rfc5280",
+            "rfc6480",
+            "rfc6960",
+            "rfc6962",
+            "rfc6811"
+          ],
+          "reserve_3_1": [
+            "rfc5280",
+            "rfc6480",
+            "rfc6811",
+            "rfc6960",
+            "rfc8205"
+          ],
+          "reserve_3_2": [
+            "rfc5280",
+            "rfc6480",
+            "rfc6811",
+            "rfc6960",
+            "rfc6962"
+          ],
+          "reserve_2_1": [
+            "rfc5280",
+            "rfc6480",
+            "rfc6960",
+            "rfc6811",
+            "rfc8205"
+          ],
+          "reverse_one": [
+            "rfc8205",
+            "rfc6811",
+            "rfc6480",
+            "rfc8210",
+            "rfc4271"
+          ],
+          "reverse_two": [
+            "rfc8205",
+            "rfc6811",
+            "rfc8210",
+            "rfc4271",
+            "rfc6480"
+          ],
+          "no_as_a": [
+            "rfc5280",
+            "rfc6480",
+            "rfc6960",
+            "rfc6962",
+            "rfc6811"
+          ],
+          "clean_ids_one": [
+            "rfc6480",
+            "rfc6811",
+            "rfc8205",
+            "rfc8210",
+            "rfc4271"
+          ],
+          "clean_ids_two": [
+            "rfc6480",
+            "rfc6811",
+            "rfc8210",
+            "rfc8205",
+            "rfc4271"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc5280",
+          "rfc6480",
+          "rfc6811",
+          "rfc8205"
+        ],
+        "second": [
+          {
+            "doc": "rfc6960",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc6962",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc8210",
+            "via": "rfc5280",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc3711",
+            "via": "rfc5280",
+            "signal": "definition",
+            "bridge": "As a"
+          },
+          {
+            "doc": "rfc4271",
+            "via": "rfc6480",
+            "signal": "citation",
+            "bridge": "RFC 4271"
+          }
+        ],
+        "changed_refs": [],
+        "clean_ids_status": "needs_review"
+      },
+      {
+        "id": "ssh_rsa_sha2_2hop",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc8332:1:b194d8da7a5b07cf6763954b687fb2380565c8277d52c105a8eacdf00ffc44d9:d9f1c28baad846f82c4661c212b2c5f5f0d28b4452d1ac67bb4ae74aeeb8dacb",
+        "targets": [
+          "rfc4253",
+          "rfc4252",
+          "rfc4251"
+        ],
+        "docs": {
+          "linear": [
+            "rfc8308",
+            "rfc6376",
+            "rfc4254",
+            "rfc4253",
+            "rfc6960"
+          ],
+          "one": [
+            "rfc4251",
+            "rfc4252",
+            "rfc4253",
+            "rfc8308",
+            "rfc6376"
+          ],
+          "two": [
+            "rfc4251",
+            "rfc4252",
+            "rfc4254",
+            "rfc8210",
+            "rfc8308"
+          ],
+          "reserve_3_1": [
+            "rfc4251",
+            "rfc4252",
+            "rfc4253",
+            "rfc4254",
+            "rfc8308"
+          ],
+          "reserve_3_2": [
+            "rfc4251",
+            "rfc4252",
+            "rfc4253",
+            "rfc4254",
+            "rfc8210"
+          ],
+          "reserve_2_1": [
+            "rfc4251",
+            "rfc4252",
+            "rfc4254",
+            "rfc8308",
+            "rfc6376"
+          ],
+          "reverse_one": [
+            "rfc8308",
+            "rfc4253",
+            "rfc4252",
+            "rfc6376",
+            "rfc4254"
+          ],
+          "reverse_two": [
+            "rfc8308",
+            "rfc4253",
+            "rfc4254",
+            "rfc1951",
+            "rfc6376"
+          ],
+          "no_as_a": [
+            "rfc4251",
+            "rfc4252",
+            "rfc4254",
+            "rfc8210",
+            "rfc8308"
+          ],
+          "clean_ids_one": [
+            "rfc8308",
+            "rfc6376",
+            "rfc4254",
+            "rfc4253",
+            "rfc6960"
+          ],
+          "clean_ids_two": [
+            "rfc8308",
+            "rfc6376",
+            "rfc4254",
+            "rfc4253",
+            "rfc6960"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc4251",
+          "rfc4252",
+          "rfc4253",
+          "rfc8308"
+        ],
+        "second": [
+          {
+            "doc": "rfc4254",
+            "via": "rfc4251",
+            "signal": "citation",
+            "bridge": "RFC 4251"
+          },
+          {
+            "doc": "rfc8210",
+            "via": "rfc4252",
+            "signal": "citation",
+            "bridge": "RFC 4252"
+          },
+          {
+            "doc": "rfc1951",
+            "via": "rfc4253",
+            "signal": "citation",
+            "bridge": "RFC 1951"
+          }
+        ],
+        "changed_refs": [],
+        "clean_ids_status": "needs_review"
+      },
+      {
+        "id": "ssh_ext_2hop",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc8308:1:c7d36121bcd0f242af19d660a3bbafb3c829d78df6f32fbd3e5c71a408e0ce8c:333e780804771391343d72212a03ddc8853fb0b102edc269c3eee01d374ef902",
+        "targets": [
+          "rfc4253",
+          "rfc4252",
+          "rfc4251"
+        ],
+        "docs": {
+          "linear": [
+            "rfc4253",
+            "rfc8332",
+            "rfc4252",
+            "rfc4254",
+            "rfc4251"
+          ],
+          "one": [
+            "rfc4251",
+            "rfc4252",
+            "rfc4253",
+            "rfc8332",
+            "rfc4254"
+          ],
+          "two": [
+            "rfc4251",
+            "rfc4252",
+            "rfc8210",
+            "rfc1951",
+            "rfc4253"
+          ],
+          "reserve_3_1": [
+            "rfc4251",
+            "rfc4252",
+            "rfc4253",
+            "rfc8210",
+            "rfc8332"
+          ],
+          "reserve_3_2": [
+            "rfc4251",
+            "rfc4252",
+            "rfc4253",
+            "rfc8210",
+            "rfc1951"
+          ],
+          "reserve_2_1": [
+            "rfc4251",
+            "rfc4252",
+            "rfc8210",
+            "rfc4253",
+            "rfc8332"
+          ],
+          "reverse_one": [
+            "rfc8332",
+            "rfc4254",
+            "rfc4253",
+            "rfc4252",
+            "rfc4251"
+          ],
+          "reverse_two": [
+            "rfc8332",
+            "rfc4254",
+            "rfc1951",
+            "rfc8210",
+            "rfc4253"
+          ],
+          "no_as_a": [
+            "rfc4251",
+            "rfc4252",
+            "rfc8210",
+            "rfc1951",
+            "rfc4253"
+          ],
+          "clean_ids_one": [
+            "rfc8332",
+            "rfc4253",
+            "rfc4252",
+            "rfc4254",
+            "rfc4251"
+          ],
+          "clean_ids_two": [
+            "rfc8332",
+            "rfc4253",
+            "rfc4252",
+            "rfc4254",
+            "rfc4251"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc4251",
+          "rfc4252",
+          "rfc4253",
+          "rfc4254",
+          "rfc8332"
+        ],
+        "second": [
+          {
+            "doc": "rfc8210",
+            "via": "rfc4252",
+            "signal": "citation",
+            "bridge": "RFC 4252"
+          },
+          {
+            "doc": "rfc1951",
+            "via": "rfc4253",
+            "signal": "citation",
+            "bridge": "RFC 1951"
+          }
+        ],
+        "changed_refs": [],
+        "clean_ids_status": "needs_review"
+      },
+      {
+        "id": "ssh_conn_2hop",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc4254:1:bfc727e9350067eaa49edeecc3d32f1e3518dd57cf3c36ceed02177156c5703f:a772f995ee2b1499f0b3064dc4e68ca7b70dea15768f13f0b130744c98a97da6",
+        "targets": [
+          "rfc4253",
+          "rfc4251"
+        ],
+        "docs": {
+          "linear": [
+            "rfc4253",
+            "rfc4252",
+            "rfc4251",
+            "rfc8210",
+            "rfc8332"
+          ],
+          "one": [
+            "rfc4251",
+            "rfc4252",
+            "rfc4253",
+            "rfc8210",
+            "rfc8332"
+          ],
+          "two": [
+            "rfc4251",
+            "rfc4252",
+            "rfc8332",
+            "rfc8210",
+            "rfc4253"
+          ],
+          "reserve_3_1": [
+            "rfc4251",
+            "rfc4252",
+            "rfc4253",
+            "rfc8332",
+            "rfc8210"
+          ],
+          "reserve_3_2": [
+            "rfc4251",
+            "rfc4252",
+            "rfc4253",
+            "rfc8332",
+            "rfc8210"
+          ],
+          "reserve_2_1": [
+            "rfc4251",
+            "rfc4252",
+            "rfc8332",
+            "rfc4253",
+            "rfc8210"
+          ],
+          "reverse_one": [
+            "rfc8308",
+            "rfc4253",
+            "rfc4252",
+            "rfc4251",
+            "rfc8210"
+          ],
+          "reverse_two": [
+            "rfc8308",
+            "rfc4253",
+            "rfc8332",
+            "rfc1951",
+            "rfc4252"
+          ],
+          "no_as_a": [
+            "rfc4251",
+            "rfc4252",
+            "rfc8332",
+            "rfc8210",
+            "rfc4253"
+          ],
+          "clean_ids_one": [
+            "rfc4253",
+            "rfc4252",
+            "rfc4251",
+            "rfc8210",
+            "rfc8332"
+          ],
+          "clean_ids_two": [
+            "rfc4253",
+            "rfc4252",
+            "rfc4251",
+            "rfc8210",
+            "rfc8332"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc4251",
+          "rfc4252",
+          "rfc4253",
+          "rfc8308"
+        ],
+        "second": [
+          {
+            "doc": "rfc8332",
+            "via": "rfc4251",
+            "signal": "citation",
+            "bridge": "RFC 4251"
+          },
+          {
+            "doc": "rfc8210",
+            "via": "rfc4252",
+            "signal": "citation",
+            "bridge": "RFC 4252"
+          },
+          {
+            "doc": "rfc1951",
+            "via": "rfc4253",
+            "signal": "citation",
+            "bridge": "RFC 1951"
+          }
+        ],
+        "changed_refs": [
+          "rfc8210",
+          "rfc8332"
+        ],
+        "clean_ids_status": "insufficient_evidence"
+      },
+      {
+        "id": "dist_icmp",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc792:1:58714393ded142bacf188d7e8977eef98f4110c4c87ac94595f750df5664c2c6:2cf0317bb318bbfc118bf88e852117ffa32f9b481710a9149d5c742f3c384a09",
+        "targets": [],
+        "docs": {
+          "linear": [
+            "rfc5764",
+            "rfc8656",
+            "rfc4251",
+            "rfc5245",
+            "rfc3711"
+          ],
+          "one": [
+            "rfc8656",
+            "rfc5764",
+            "rfc4251",
+            "rfc5245",
+            "rfc3711"
+          ],
+          "two": [
+            "rfc8656",
+            "rfc3711",
+            "rfc8445",
+            "rfc5764",
+            "rfc4251"
+          ],
+          "reserve_3_1": [
+            "rfc8656",
+            "rfc3711",
+            "rfc5764",
+            "rfc4251",
+            "rfc5245"
+          ],
+          "reserve_3_2": [
+            "rfc8656",
+            "rfc3711",
+            "rfc8445",
+            "rfc5764",
+            "rfc4251"
+          ],
+          "reserve_2_1": [
+            "rfc8656",
+            "rfc3711",
+            "rfc5764",
+            "rfc4251",
+            "rfc5245"
+          ],
+          "reverse_one": [
+            "rfc8656",
+            "rfc5764",
+            "rfc4251",
+            "rfc5245",
+            "rfc3711"
+          ],
+          "reverse_two": [
+            "rfc8656",
+            "rfc8489",
+            "rfc8445",
+            "rfc5764",
+            "rfc4251"
+          ],
+          "no_as_a": [
+            "rfc8656",
+            "rfc3711",
+            "rfc8445",
+            "rfc5764",
+            "rfc4251"
+          ],
+          "clean_ids_one": [
+            "rfc5764",
+            "rfc8656",
+            "rfc4251",
+            "rfc5245",
+            "rfc3711"
+          ],
+          "clean_ids_two": [
+            "rfc5764",
+            "rfc8656",
+            "rfc4251",
+            "rfc5245",
+            "rfc3711"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc8656"
+        ],
+        "second": [
+          {
+            "doc": "rfc3711",
+            "via": "rfc8656",
+            "signal": "citation",
+            "bridge": "RFC 3711"
+          },
+          {
+            "doc": "rfc8445",
+            "via": "rfc8656",
+            "signal": "citation",
+            "bridge": "RFC 8445"
+          },
+          {
+            "doc": "rfc8489",
+            "via": "rfc8656",
+            "signal": "citation",
+            "bridge": "RFC 8489"
+          }
+        ],
+        "changed_refs": [
+          "rfc3711"
+        ],
+        "clean_ids_status": "insufficient_evidence"
+      },
+      {
+        "id": "dist_deflate",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc1951:1:5ebf4b5b7fe1c3a0c0ab9aa3ac8c0f3853a7dc484905e76e03b0b0f301350009:ce75c0b7ab7f234e5c859c64e8f147852ada4002fa95865761078c1391a524a1",
+        "targets": [],
+        "docs": {
+          "linear": [
+            "rfc4253",
+            "rfc6455",
+            "rfc4180",
+            "rfc7489",
+            "rfc5245"
+          ],
+          "one": [
+            "rfc4253",
+            "rfc6455",
+            "rfc4180",
+            "rfc7489",
+            "rfc5245"
+          ],
+          "two": [
+            "rfc4253",
+            "rfc4251",
+            "rfc4252",
+            "rfc6455",
+            "rfc4180"
+          ],
+          "reserve_3_1": [
+            "rfc4253",
+            "rfc4251",
+            "rfc6455",
+            "rfc4180",
+            "rfc7489"
+          ],
+          "reserve_3_2": [
+            "rfc4253",
+            "rfc4251",
+            "rfc4252",
+            "rfc6455",
+            "rfc4180"
+          ],
+          "reserve_2_1": [
+            "rfc4253",
+            "rfc4251",
+            "rfc6455",
+            "rfc4180",
+            "rfc7489"
+          ],
+          "reverse_one": [
+            "rfc4253",
+            "rfc6455",
+            "rfc4180",
+            "rfc7489",
+            "rfc5245"
+          ],
+          "reverse_two": [
+            "rfc4253",
+            "rfc8332",
+            "rfc8308",
+            "rfc6455",
+            "rfc4180"
+          ],
+          "no_as_a": [
+            "rfc4253",
+            "rfc4251",
+            "rfc4252",
+            "rfc6455",
+            "rfc4180"
+          ],
+          "clean_ids_one": [
+            "rfc4253",
+            "rfc6455",
+            "rfc4180",
+            "rfc7489",
+            "rfc5245"
+          ],
+          "clean_ids_two": [
+            "rfc4253",
+            "rfc6455",
+            "rfc4180",
+            "rfc7489",
+            "rfc5245"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc4253"
+        ],
+        "second": [
+          {
+            "doc": "rfc4251",
+            "via": "rfc4253",
+            "signal": "citation",
+            "bridge": "RFC 4251"
+          },
+          {
+            "doc": "rfc4252",
+            "via": "rfc4253",
+            "signal": "citation",
+            "bridge": "RFC 4253"
+          },
+          {
+            "doc": "rfc4254",
+            "via": "rfc4253",
+            "signal": "citation",
+            "bridge": "RFC 4254"
+          },
+          {
+            "doc": "rfc8308",
+            "via": "rfc4253",
+            "signal": "citation",
+            "bridge": "RFC 4253"
+          },
+          {
+            "doc": "rfc8332",
+            "via": "rfc4253",
+            "signal": "citation",
+            "bridge": "RFC 4253"
+          }
+        ],
+        "changed_refs": [],
+        "clean_ids_status": "insufficient_evidence"
+      },
+      {
+        "id": "dist_htcpcp",
+        "mapping": "token_f1",
+        "ref": "wb1:rfcs:rfc2324:1:b11329c3fd6dbe9dddcb8dd90f18a4bf441858a6b5bfaccae5f91e5c7d2b3596:29ba739c6a106dfb8f64158e1863cd1a191ec3aab0e90c4351b42bcc629fab36",
+        "targets": [],
+        "docs": {
+          "linear": [
+            "rfc4251",
+            "rfc6376",
+            "rfc6962",
+            "rfc8555",
+            "rfc6455"
+          ],
+          "one": [
+            "rfc4251",
+            "rfc6376",
+            "rfc6962",
+            "rfc8555",
+            "rfc6455"
+          ],
+          "two": [
+            "rfc4251",
+            "rfc6376",
+            "rfc6962",
+            "rfc8555",
+            "rfc6455"
+          ],
+          "reserve_3_1": [
+            "rfc4251",
+            "rfc6376",
+            "rfc6962",
+            "rfc8555",
+            "rfc6455"
+          ],
+          "reserve_3_2": [
+            "rfc4251",
+            "rfc6376",
+            "rfc6962",
+            "rfc8555",
+            "rfc6455"
+          ],
+          "reserve_2_1": [
+            "rfc4251",
+            "rfc6376",
+            "rfc6962",
+            "rfc8555",
+            "rfc6455"
+          ],
+          "reverse_one": [
+            "rfc4251",
+            "rfc6376",
+            "rfc6962",
+            "rfc8555",
+            "rfc6455"
+          ],
+          "reverse_two": [
+            "rfc4251",
+            "rfc6376",
+            "rfc6962",
+            "rfc8555",
+            "rfc6455"
+          ],
+          "no_as_a": [
+            "rfc4251",
+            "rfc6376",
+            "rfc6962",
+            "rfc8555",
+            "rfc6455"
+          ],
+          "clean_ids_one": [
+            "rfc4251",
+            "rfc6376",
+            "rfc6962",
+            "rfc8555",
+            "rfc6455"
+          ],
+          "clean_ids_two": [
+            "rfc4251",
+            "rfc6376",
+            "rfc6962",
+            "rfc8555",
+            "rfc6455"
+          ]
+        },
+        "one_status": "insufficient_evidence",
+        "two_status": "insufficient_evidence",
+        "first": [],
+        "second": [],
+        "changed_refs": [],
+        "clean_ids_status": "insufficient_evidence"
+      },
+      {
+        "id": "dist_csv",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc4180:1:5d9ec035aa40c0108362cb767c9e2d08c30f7225cb2a4715f484cb13c29b5f21:fcd0a21e32ca4af59ec0605ef411b574f7ef830ef508dafb06a5dcbfc892fece",
+        "targets": [],
+        "docs": {
+          "linear": [
+            "rfc7489",
+            "rfc6376",
+            "rfc6960",
+            "rfc4251",
+            "rfc7208"
+          ],
+          "one": [
+            "rfc7489",
+            "rfc6376",
+            "rfc6960",
+            "rfc4251",
+            "rfc7208"
+          ],
+          "two": [
+            "rfc7489",
+            "rfc6376",
+            "rfc6960",
+            "rfc4251",
+            "rfc7208"
+          ],
+          "reserve_3_1": [
+            "rfc7489",
+            "rfc6376",
+            "rfc6960",
+            "rfc4251",
+            "rfc7208"
+          ],
+          "reserve_3_2": [
+            "rfc7489",
+            "rfc6376",
+            "rfc6960",
+            "rfc4251",
+            "rfc7208"
+          ],
+          "reserve_2_1": [
+            "rfc7489",
+            "rfc6376",
+            "rfc6960",
+            "rfc4251",
+            "rfc7208"
+          ],
+          "reverse_one": [
+            "rfc7489",
+            "rfc6376",
+            "rfc6960",
+            "rfc4251",
+            "rfc7208"
+          ],
+          "reverse_two": [
+            "rfc7489",
+            "rfc6376",
+            "rfc6960",
+            "rfc4251",
+            "rfc7208"
+          ],
+          "no_as_a": [
+            "rfc7489",
+            "rfc6376",
+            "rfc6960",
+            "rfc4251",
+            "rfc7208"
+          ],
+          "clean_ids_one": [
+            "rfc7489",
+            "rfc6376",
+            "rfc6960",
+            "rfc4251",
+            "rfc7208"
+          ],
+          "clean_ids_two": [
+            "rfc7489",
+            "rfc6376",
+            "rfc6960",
+            "rfc4251",
+            "rfc7208"
+          ]
+        },
+        "one_status": "insufficient_evidence",
+        "two_status": "insufficient_evidence",
+        "first": [],
+        "second": [],
+        "changed_refs": [],
+        "clean_ids_status": "insufficient_evidence"
+      },
+      {
+        "id": "dist_ntp",
+        "mapping": "exact",
+        "ref": "wb1:rfcs:rfc5905:1:8b7abd903c60202e2953ee012fefa6916666c3b0c71825c748cdd262024fb268:43525e20e6767bea29cc4734394c0653d031e21c00aaa88f6f1330db7d6814c0",
+        "targets": [],
+        "docs": {
+          "linear": [
+            "rfc2324",
+            "rfc4271",
+            "rfc6962",
+            "rfc6376",
+            "rfc8210"
+          ],
+          "one": [
+            "rfc6962",
+            "rfc2324",
+            "rfc4271",
+            "rfc6376",
+            "rfc8210"
+          ],
+          "two": [
+            "rfc6962",
+            "rfc5280",
+            "rfc9162",
+            "rfc2324",
+            "rfc4271"
+          ],
+          "reserve_3_1": [
+            "rfc6962",
+            "rfc5280",
+            "rfc2324",
+            "rfc4271",
+            "rfc6376"
+          ],
+          "reserve_3_2": [
+            "rfc6962",
+            "rfc5280",
+            "rfc9162",
+            "rfc2324",
+            "rfc4271"
+          ],
+          "reserve_2_1": [
+            "rfc6962",
+            "rfc5280",
+            "rfc2324",
+            "rfc4271",
+            "rfc6376"
+          ],
+          "reverse_one": [
+            "rfc6962",
+            "rfc2324",
+            "rfc4271",
+            "rfc6376",
+            "rfc8210"
+          ],
+          "reverse_two": [
+            "rfc6962",
+            "rfc9162",
+            "rfc5280",
+            "rfc2324",
+            "rfc4271"
+          ],
+          "no_as_a": [
+            "rfc6962",
+            "rfc5280",
+            "rfc9162",
+            "rfc2324",
+            "rfc4271"
+          ],
+          "clean_ids_one": [
+            "rfc6962",
+            "rfc2324",
+            "rfc4271",
+            "rfc6376",
+            "rfc8210"
+          ],
+          "clean_ids_two": [
+            "rfc6962",
+            "rfc9162",
+            "rfc2324",
+            "rfc4271",
+            "rfc6376"
+          ]
+        },
+        "one_status": "needs_review",
+        "two_status": "needs_review",
+        "first": [
+          "rfc6962"
+        ],
+        "second": [
+          {
+            "doc": "rfc5280",
+            "via": "rfc6962",
+            "signal": "citation",
+            "bridge": "RFC 5280"
+          },
+          {
+            "doc": "rfc9162",
+            "via": "rfc6962",
+            "signal": "citation",
+            "bridge": "RFC 6962"
+          }
+        ],
+        "changed_refs": [],
+        "clean_ids_status": "needs_review"
+      },
+      {
+        "id": "dist_ws",
+        "mapping": "token_f1",
+        "ref": "wb1:rfcs:rfc6455:1:765775326aee0ecca9b04bde3fd1f52932d498e33e34e428bd61b8a24da0fa3b:4c11c187383a0abd7c4d75084bd36a6d47572efff2cf936b82e6b95b998bc814",
+        "targets": [],
+        "docs": {
+          "linear": [
+            "rfc7489",
+            "rfc6376",
+            "rfc5905",
+            "rfc8489",
+            "rfc4254"
+          ],
+          "one": [
+            "rfc7489",
+            "rfc6376",
+            "rfc5905",
+            "rfc8489",
+            "rfc4254"
+          ],
+          "two": [
+            "rfc7489",
+            "rfc6376",
+            "rfc5905",
+            "rfc8489",
+            "rfc4254"
+          ],
+          "reserve_3_1": [
+            "rfc7489",
+            "rfc6376",
+            "rfc5905",
+            "rfc8489",
+            "rfc4254"
+          ],
+          "reserve_3_2": [
+            "rfc7489",
+            "rfc6376",
+            "rfc5905",
+            "rfc8489",
+            "rfc4254"
+          ],
+          "reserve_2_1": [
+            "rfc7489",
+            "rfc6376",
+            "rfc5905",
+            "rfc8489",
+            "rfc4254"
+          ],
+          "reverse_one": [
+            "rfc7489",
+            "rfc6376",
+            "rfc5905",
+            "rfc8489",
+            "rfc4254"
+          ],
+          "reverse_two": [
+            "rfc7489",
+            "rfc6376",
+            "rfc5905",
+            "rfc8489",
+            "rfc4254"
+          ],
+          "no_as_a": [
+            "rfc7489",
+            "rfc6376",
+            "rfc5905",
+            "rfc8489",
+            "rfc4254"
+          ],
+          "clean_ids_one": [
+            "rfc7489",
+            "rfc6376",
+            "rfc5905",
+            "rfc8489",
+            "rfc4254"
+          ],
+          "clean_ids_two": [
+            "rfc7489",
+            "rfc6376",
+            "rfc5905",
+            "rfc8489",
+            "rfc4254"
+          ]
+        },
+        "one_status": "insufficient_evidence",
+        "two_status": "insufficient_evidence",
+        "first": [],
+        "second": [],
+        "changed_refs": [],
+        "clean_ids_status": "insufficient_evidence"
+      }
+    ],
+    "dedup_order_and_status_verified": true
+  }
+}
