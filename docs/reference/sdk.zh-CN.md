@@ -62,6 +62,20 @@ with wb.reader(token) as reader:
 
 工具定义 `investigate_evidence` 沿用 MCP 默认的 2 跳、5 条。Python 方法 `reader.investigate` 默认为 1 跳、3 条。映射调用时显式传入两个参数，例如 `reader.investigate(ref, hops=1, limit=3)`。逐项查看 `hops` 和 `path`。已有关系用 `reader.evidence_paths` 查询，两跳状态为 `no_path` 时仍需查看直接关系 `neighbors`。
 
+## 混合多跳检索（实验性 SDK）
+
+```python
+result = reader.retrieve("哪些实验支持该结论？", ref=ref, hops=2, restart=True)
+for lead in result["leads"]:
+    print(lead["origin"], lead["root"], lead["steps"])
+```
+
+至少给出问题或段落引用之一。仅有引用时用该段正文检索。默认 `expand=("content", "signal")`，内容扩展每跳取当前段落重新检索，默认 BM25，提供已同步段向量的 `provider` 时使用线性混合。信号扩展沿引用或匹配定义走，可在同一文档换段。显式增加 `"graph"` 需要图权限，只沿已接受的出边走，连续图边还要核对中间概念。无权限会报错。
+
+`matches` 保留问题的独立排名。每条 `leads` 线索都须复核，核查每步的 `from_ref` 和 `to_ref`。给出问题和引用时，默认也允许从全库可见范围内排名最高的至多三个命中独立出发（`origin="query"`）。它们与原起点之间没有推定关系。信任起点时传 `restart=False`，仅从引用出发。只有问题时始终从命中起步。
+
+`hops` 为 0–3，0 仅返回匹配。`width` 为 1–10，默认每轮选 5 个不同状态继续扩展。`limit` 为 1–20，默认匹配与线索各最多 5 条。`bounds` 报告邻居、搜索宽度与结果截断。期间数据库发生其他写入也可能触发 `ConflictError`，应重新查询。见[错误起点对照](../benchmarks/multihop.zh-CN.md)。
+
 ## 0.2.0a1–0.2.0a7 迁移
 
 只读句柄调用 `review_edition` 返回 403。所有者使用 `wb.review_edition(token, project, as_of=..., reviewer=..., ticket=..., claim=..., decision=...)`，仍需有效读权限和最新票据。文本导入直接在事务中写入，不额外保存 objects 副本。

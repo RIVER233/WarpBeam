@@ -298,6 +298,22 @@ class ScopedReader:
             _raise_source_error(exc)
             raise
 
+    def retrieve(self, query: str | None = None, *, ref: str | None = None, provider: Any = None,
+                 hops: int = 2, expand: tuple[str, ...] = ("content", "signal"),
+                 width: int = 5, limit: int = 5, restart: bool = True) -> dict[str, Any]:
+        """Rank query matches separately from mixed, unverified leads.
+
+        An explicit query can start independent routes even with a seed.
+        Set restart=False to restrict expansion to that seed. Graph requires opt-in.
+        """
+        from . import multihop
+        try:
+            return multihop.retrieve(self._home, self._token, self._service, ref, query, provider,
+                                     hops=hops, expand=expand, width=width, limit=limit, restart=restart)
+        except SourceError as exc:
+            _raise_source_error(exc)
+            raise
+
     def investigate(self, ref: str, provider: Any = None, *, limit: int = 3,
                     structural: bool = True, hops: int = 1, ranking: str = "explore",
                     query: str | None = None) -> dict[str, Any]:

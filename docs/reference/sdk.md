@@ -104,6 +104,32 @@ example `reader.investigate(ref, hops=1, limit=3)`. Each result has its own
 `hops` and `path`. Use `reader.evidence_paths` to inspect stored links, including
 direct `neighbors` when the two-hop status is `no_path`.
 
+## Experimental mixed retrieval in Python
+
+```python
+result = reader.retrieve("Which experiments support this finding?", ref=ref, hops=2)
+for lead in result["leads"]:
+    print(lead["origin"], lead["root"], lead["steps"])
+```
+
+Supply a query, a live passage reference, or both. The default
+`expand=("content", "signal")` searches from each passage using BM25
+(linear hybrid with a synced passage vector provider) and follows direct
+citations or matching definitions. Add `"graph"` only with graph access.
+It follows accepted outgoing links and checks consecutive concept joins.
+
+`matches` ranks the original query independently. All `leads` need review.
+Inspect each step's `from_ref` and `to_ref` since a document can have
+different entry and exit passages. With both inputs, up to three top query
+matches can start independent leads. A query root has no implied edge from
+the supplied seed. Use `restart=False` for a trusted seed. With only a ref,
+the passage provides the query and only that ref starts expansion.
+
+Use `hops=0` for matches alone (default 2, maximum 3). The beam width defaults
+to 5 (1–10). The output limit applies separately to matches and leads
+(default 5, range 1–20). Inspect `bounds` for truncation. Retry on
+`ConflictError` as even unrelated database writes may invalidate a run.
+
 ## 0.2.0a1–0.2.0a7 migration
 
 Reader calls to `review_edition` return 403. Use `wb.review_edition(token, project, as_of=..., reviewer=..., ticket=..., claim=..., decision=...)` in trusted owner code with a scoped reader token and fresh ticket. Text ingestion writes directly in the SQLite transaction without an additional objects copy.
