@@ -17,7 +17,7 @@ import release as privacy
 
 
 def verify(tmp, out=None):
-    inputs = privacy.source()
+    inputs = privacy.source(check_preview=True)
     env = dict(os.environ, PIP_NO_INDEX="1", PIP_DISABLE_PIP_VERSION_CHECK="1",
                PIP_CONFIG_FILE=os.devnull, PYTHONDONTWRITEBYTECODE="1")
     for name in ("PYTHONPATH", "PYTHONHOME", "WARPBEAM_TOKEN"):

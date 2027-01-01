@@ -83,6 +83,8 @@ class ClientProfiles(unittest.TestCase):
         self.assertEqual(updated["status"], "updated")
         # Unregister works even after revoke and preserves other entries
         access.revoke(self.home, key)
+        self.assertEqual(clients.inspect_config(self.home, key, "Codex", cfg)["state"], "outdated")
+        self.assertFalse(clients.probe(self.home, key, target="Codex", path=cfg)["ok"])
         removed = clients.unregister(key, "Codex", cfg)
         self.assertEqual(removed["status"], "removed")
         parsed_after = tomllib.loads(cfg.read_text(encoding="utf-8"))

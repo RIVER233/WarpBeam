@@ -2,6 +2,8 @@
 import argparse
 import hashlib
 import io
+import json
+import os
 from pathlib import Path
 import re
 import stat
@@ -75,12 +77,53 @@ def git(*args, data=None):
     return result.stdout
 
 
-def source():
+def preview_merge():
+    """Identify only the detached, ephemeral merge built for this Actions PR run."""
+    env = os.environ
+    if env.get("GITHUB_ACTIONS") != "true" or env.get("GITHUB_EVENT_NAME") != "pull_request":
+        return None
+    ref = env.get("GITHUB_REF", "")
+    sha = env.get("GITHUB_SHA", "")
+    if not re.fullmatch(r"refs/pull/[1-9][0-9]*/merge", ref) or not re.fullmatch("[0-9a-f]{40}", sha):
+        return None
+    if git("rev-parse", "HEAD").strip() != sha.encode():
+        return None
+    try:
+        event = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_bytes())
+        pr = event["pull_request"]
+        parents = [pr["base"]["sha"], pr["head"]["sha"]]
+        if ref != f"refs/pull/{event['number']}/merge" or any(
+                not re.fullmatch("[0-9a-f]{40}", p) for p in parents):
+            return None
+    except (KeyError, TypeError, OSError, ValueError):
+        return None
+    # Any other ref retaining the object makes it part of durable history.
+    refs = git("for-each-ref", "--contains=" + sha, "--format=%(refname)").splitlines()
+    if set(refs) - {ref.encode(), ref.replace("refs/", "refs/remotes/", 1).encode()}:
+        return None
+    return sha.encode(), [p.encode() for p in parents]
+
+
+def preview_author(oid, lines, preview):
+    if not preview or oid != preview[0]:
+        return False
+    if [line[7:] for line in lines if line.startswith(b"parent ")] != preview[1]:
+        return False
+    committers = [line for line in lines if line.startswith(b"committer ")]
+    authors = [line for line in lines if line.startswith(b"author ")]
+    return (len(committers) == len(authors) == 1
+            and re.fullmatch(rb"committer GitHub <noreply@github\.com> \d+ [+-]\d{4}", committers[0])
+            and re.fullmatch(rb"author [^<>\r\n]+ <(?:\d+\+)?[\w-]+@users\.noreply\.github\.com> \d+ [+-]\d{4}",
+                             authors[0]) is not None)
+
+
+def source(*, check_preview=False):
     require(git("rev-parse", "--is-shallow-repository").strip() == b"false",
             "full Git history required")
     require(Path(git("rev-parse", "--show-toplevel").decode().strip()).resolve() == ROOT,
             "unexpected checkout")
     content(git("for-each-ref", "--format=%(refname)"), "Git refs")
+    preview = preview_merge() if check_preview else None
     files = []
     for raw in git("ls-files", "-z", "--cached", "--others", "--exclude-standard").split(b"\0")[:-1]:
         name = raw.decode()
@@ -111,9 +154,12 @@ def source():
         elif oid not in IMAGES:
             content(data, where)
             if header[1] in (b"commit", b"tag"):
-                for line in data.partition(b"\n\n")[0].splitlines():
+                lines = data.partition(b"\n\n")[0].splitlines()
+                for line in lines:
                     field, _, value = line.partition(b" ")
                     if field in (b"author", b"committer", b"tagger"):
+                        if field == b"author" and header[1] == b"commit" and preview_author(oid, lines, preview):
+                            continue
                         require(IDENTITY.fullmatch(value), f"{where}: use public login and GitHub noreply")
     print(f"Privacy OK: {len(files)} source files, {len(ids.splitlines())} Git objects")
     return files
@@ -227,7 +273,7 @@ def main():
     args = parser.parse_args()
     if args.publish and not args.assets:
         parser.error("--publish requires --assets")
-    source()
+    source(check_preview=args.assets is None)
     if args.assets:
         tag, files = candidate(args.assets)
         if args.publish:
