@@ -1,4 +1,6 @@
 """Check real fixed-profile launches, independently of the owner's environment."""
+import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -40,6 +42,58 @@ class LaunchMatrix(unittest.TestCase):
             self.agent(*args)
         self.agent("disconnect", key)
         self.assertFalse(clients.continuous_marker(self.home, key).exists())
+
+    def exchange(self, profile, *calls):
+        launch = profile["stdio"]
+        frames = [
+            dict(jsonrpc="2.0", id=0, method="initialize", params=dict(
+                protocolVersion="2025-11-25", capabilities={},
+                clientInfo=dict(name="workflow-test", version="1"))),
+            dict(jsonrpc="2.0", method="notifications/initialized"),
+        ]
+        frames.extend(dict(jsonrpc="2.0", id=i, method="tools/call",
+                           params=dict(name=name, arguments=args))
+                      for i, (name, args) in enumerate(calls, 1))
+        payload = "".join(json.dumps(frame) + "\n" for frame in frames)
+        proc = subprocess.run([launch["command"], *launch["args"]], cwd=self.home,
+                              input=payload.encode(), capture_output=True, timeout=20)
+        self.assertEqual((proc.returncode, proc.stderr), (0, b""))
+        replies = list(map(json.loads, proc.stdout.splitlines()))
+        self.assertEqual([r["id"] for r in replies], list(range(len(calls) + 1)))
+        return [r["result"]["structuredContent"] for r in replies[1:]]
+
+    def test_reopen_notebook_after_revision_over_stdio(self):
+        flags = ("--domain", "lab", "--doc", "rule", "--doc", "trial",
+                 "--memory", "plan", "--continuous")
+        writer = self.agent("connect", "writer", *flags, "--memory-write")
+        reader = self.agent("connect", "peer", *flags)
+        self.assertNotIn("save_memory", reader["tools"])
+        hits = self.exchange(writer, ("search", {"query": "Limit"}), ("search", {"query": "Observed"}))
+        refs = [hit["results"][0]["ref"] for hit in hits]
+        quotes = ["5 ms", "4 ms"]
+        locs = self.exchange(writer, *(("locate_evidence", dict(ref=r, quote=q))
+                                       for r, q in zip(refs, quotes)))
+        items = [dict(anchor=x["anchor"]) for x in locs]
+        claims = [dict(id="limit", requires=[0]), dict(id="measurement", requires=[1]),
+                  dict(id="fit", requires=[], depends_on=["measurement", "limit"])]
+        rows = [dict(c, by="writer", text=t) for c, t in zip(claims, [*quotes, "Meets limit"])]
+        asset, = self.exchange(writer, ("pack_asset", dict(id="study", items=items, claims=rows)))
+        saved, = self.exchange(writer, ("save_memory", dict(asset=asset)))
+        self.assertEqual(saved["status"], "saved")
+        read = ("read_memory", {"id": "study"})
+        report = ("audit_report", dict(items=items, claims=claims))
+        current, resolved, audit = self.exchange(reader, read, ("resolve_anchor", items[0]), report)
+        self.assertEqual(current["asset"], asset)
+        self.assertEqual(resolved["text"], "5 ms")
+        self.assertEqual(audit["status"], "current")
+        self.wb.ingest_text("lab", "rule", 2, "Limit 3 ms")
+        stale, changed = self.exchange(reader, read, report)
+        self.assertNotIn("asset", stale)
+        self.assertEqual(stale["current_items"], [dict(index=1, item=items[1])])
+        self.assertEqual(changed["review"], stale["audit"]["review"])
+        self.assertEqual([r["id"] for r in changed["review"]], ["limit", "fit"])
+        self.assertEqual(changed["report_sha256"], audit["report_sha256"])
+        self.assertEqual(changed["status"], "needs_review")
 
     def test_fixed_readers(self):
         core = {"describe", "read", "resolve", "search", "list_documents", "audit_report"}
