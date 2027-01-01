@@ -299,16 +299,20 @@ class ScopedReader:
             raise
 
     def investigate(self, ref: str, provider: Any = None, *, limit: int = 3,
-                    structural: bool = True, hops: int = 1) -> dict[str, Any]:
+                    structural: bool = True, hops: int = 1, ranking: str = "explore",
+                    query: str | None = None) -> dict[str, Any]:
         """Find cross-document candidates. SDK defaults to hops=1, limit=3. MCP defaults to hops=2, limit=5.
 
         Use hops=0 to skip structural expansion. Verify both refs of every path step before citing.
+        With ranking="balanced", both depths share the structural budget. An explicit query
+        replaces the seed text for retrieval and in balanced mode puts its matches first.
+        Resolve match_ref for the retrieved passage. The row ref still witnesses the path.
         """
         from . import passage_index
         try:
             return passage_index.investigate(self._home, self._token, ref, provider,
                                              limit=limit, structural=structural, hops=hops,
-                                             session=self._service)
+                                             ranking=ranking, query=query, session=self._service)
         except SourceError as exc:
             _raise_source_error(exc)
 

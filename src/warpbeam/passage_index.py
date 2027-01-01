@@ -509,7 +509,7 @@ def _provenance_step(src_doc, cand):
     )
 
 
-def _provenance_neighbors(db, domain, visible, prepared, anchor_ref):
+def _provenance_neighbors(db, domain, visible, prepared, anchor_ref, *, directions=False):
     """Return ordered provenance-backed 1-hop steps (direct citation or matched definition, no homonyms)."""
     from . import candidates
 
@@ -532,6 +532,13 @@ def _provenance_neighbors(db, domain, visible, prepared, anchor_ref):
         other = step["to_doc"]
         if other == doc_id or other in blocked or other not in visible:
             continue
+        if directions:
+            direction = "undirected"
+            if c["direct_citation"]:
+                roles = incident[1][("citation", c["bridge_key"])]
+                direction = {("cite", "self"): "outgoing", ("self", "cite"): "incoming"}.get(
+                    (roles[doc_id][3], roles[other][3]), "ambiguous")
+            step["direction"] = direction
         if anchor_ref is not None and step["from_ref"] == anchor_ref:
             exact_steps.setdefault(other, step)
         else:
@@ -542,13 +549,58 @@ def _provenance_neighbors(db, domain, visible, prepared, anchor_ref):
     return ordered
 
 
-def investigate(home, token, ref, provider=None, *, owner_domain=None, limit=3, structural=True, hops=1, session=None):
+def _explore_order(limit, hops, hop1, hop2, hits):
+    """Original priority prefixes, followed by retrieval and structural backfill."""
+    first, second = list(hop1), list(hop2)
+    n1, n2 = (limit + 1) // 2, 0
+    if hops == 1 and not hits:
+        n1 = limit
+    if hops == 2 and second:
+        n1 = max(1, limit // 2)
+        n2 = max(1, limit - n1 - int(bool(hits) and limit >= 3))
+    return list(dict.fromkeys(first[:n1] + second[:n2] + list(hits) + first + second))[:limit]
+
+
+def _balanced_order(limit, hop1, hop2, hits, focused):
+    """Share the one-hop prefix across depths. A question takes priority over exploration."""
+    prefix = [] if focused else (list(hop1) + list(hop2))[:(limit + 1) // 2]
+    reasons = {}
+    for doc in prefix:
+        reasons[doc] = "direct" if doc in hop1 else "expansion"
+    for doc in hits:
+        reasons.setdefault(doc, "retrieval")
+    for doc in (*hop1, *hop2):
+        reasons.setdefault(doc, "backfill")
+    return reasons
+
+
+def _pool_paths(paths, hits):
+    """Take one endpoint per bridge before going deeper. Routes are not votes."""
+    ranks = {doc: i for i, doc in enumerate(hits)}
+
+    def key(doc):
+        return min(i for i, _ in paths[doc]), ranks.get(doc, len(ranks))
+
+    def route(pair):
+        i, path = pair
+        return ranks.get(path[0]["to_doc"], len(ranks)), i
+
+    return {doc: min(paths[doc], key=route)[1] for doc in sorted(paths, key=key)}
+
+
+def investigate(home, token, ref, provider=None, *, owner_domain=None, limit=3, structural=True, hops=1,
+                ranking="explore", query=None, session=None):
     """Pair passages for review with optional 1-hop or 2-hop provenance expansion. Never writes graph_links."""
     from . import retrieval
 
     if (type(limit) is not int or not 1 <= limit <= 10 or type(structural) is not bool
-            or type(hops) is not int or hops not in (0, 1, 2)):
+            or type(hops) is not int or hops not in (0, 1, 2)
+            or not isinstance(ranking, str) or ranking not in ("explore", "balanced")
+            or (query is not None and (not isinstance(query, str) or len(query) > 4096
+                                       or not 1 <= len(base._tokens(query)) <= 256))):
         raise SourceError("invalid_arguments")
+    focused = query is not None
+    balanced = ranking == "balanced"
     with base._view(home, token, owner_domain, session=session) as (db, _, domain, _):
         heads = base._visible_heads(db, domain)
         src = Reference.parse(ref)
@@ -557,9 +609,10 @@ def investigate(home, token, ref, provider=None, *, owner_domain=None, limit=3, 
         anchor = retrieval._resolve(db, ref, domain, "investigate")
         if anchor["status"] != "ok":
             raise SourceError("stale")
-        query = anchor["text"][:4096]
-        if len(base._tokens(query)) > 256:
-            query = " ".join(base._tokens(query)[:256])[:4096]
+        if not focused:
+            query = anchor["text"][:4096]
+            if len(base._tokens(query)) > 256:
+                query = " ".join(base._tokens(query)[:256])[:4096]
     mode = "linear" if provider is not None else "bm25"
     hits = []
     if base._tokens(query):
@@ -575,42 +628,33 @@ def investigate(home, token, ref, provider=None, *, owner_domain=None, limit=3, 
         visible = set(heads)
         hop1 = {}
         hop2 = {}
+        paths = defaultdict(list)
+        by_doc = {h["doc_id"]: h for h in hits}
         if structural and hops >= 1:
             prepared = base._working(db, current_heads)
-            hop1 = _provenance_neighbors(db, domain, visible, prepared, ref)
+            options = {"directions": True} if balanced else {}
+            hop1 = _provenance_neighbors(db, domain, visible, prepared, ref, **options)
             if hops >= 2 and hop1:
                 for step1 in list(hop1.values())[:5]:
                     b_check = retrieval._resolve(db, step1["to_ref"], domain, "investigate")
                     if b_check["status"] != "ok":
                         continue
-                    for c_doc, step2 in _provenance_neighbors(db, domain, visible, prepared, step1["to_ref"]).items():
-                        if c_doc == src.doc_id or c_doc in hop1 or c_doc in hop2:
-                            continue
-                        hop2[c_doc] = [step1, step2]
-        by_doc = {h["doc_id"]: h for h in hits}
-        order = []
-        if structural and hops == 1 and hop1:
-            h1_cap = max(1, (limit + 1) // 2) if by_doc else limit
-            for doc in list(hop1)[:h1_cap]:
-                if doc not in order:
-                    order.append(doc)
-        elif structural and hops == 2 and (hop1 or hop2):
-            h1_cap = max(1, limit // 2) if hop2 else max(1, (limit + 1) // 2)
-            h2_cap = max(1, limit - h1_cap - (1 if by_doc and limit >= 3 else 0)) if hop2 else 0
-            for doc in list(hop1)[:h1_cap]:
-                if doc not in order:
-                    order.append(doc)
-            for doc in list(hop2)[:h2_cap]:
-                if doc not in order:
-                    order.append(doc)
-        for doc in by_doc:
-            if doc not in order:
-                order.append(doc)
-        for doc in list(hop1) + list(hop2):
-            if doc not in order:
-                order.append(doc)
+                    neighbors = _provenance_neighbors(db, domain, visible, prepared, step1["to_ref"], **options)
+                    novel = (d for d in neighbors if d != src.doc_id and d not in hop1)
+                    for i, doc in enumerate(novel):
+                        paths[doc].append((i, [step1, neighbors[doc]]))
+                if balanced:
+                    hop2 = _pool_paths(paths, by_doc)
+                else:
+                    hop2 = {d: routes[0][1] for d, routes in paths.items()}
+        original = _explore_order(limit, hops, hop1, paths, by_doc)
+        if balanced:
+            reasons = _balanced_order(limit, hop1, hop2, by_doc, focused)
+            order = list(reasons)[:limit]
+        else:
+            order = original
         rows = []
-        for doc in order[:limit]:
+        for doc in order:
             if doc in hop1:
                 path = [hop1[doc]]
                 target = hop1[doc]["to_ref"]
@@ -640,9 +684,18 @@ def investigate(home, token, ref, provider=None, *, owner_domain=None, limit=3, 
             rows.append(dict(doc_id=doc, ref=target, text=item["text"],
                              signal=sig, bridge=bridge_label, hops=row_hops, path=path,
                              status="needs_review" if path else "insufficient_evidence"))
-    has_prov = bool(hop1 or hop2)
+            if balanced:
+                rows[-1]["selection"] = reasons[doc]
+            if (balanced or focused) and doc in by_doc:
+                match = by_doc[doc]["ref"]
+                if match != target and (Reference.parse(match).doc_id != doc or
+                        retrieval._resolve(db, match, domain, "investigate")["status"] != "ok"):
+                    raise SourceError("index_integrity")
+                rows[-1].update(match_ref=match, match_rank=list(by_doc).index(doc) + 1)
+    has_prov = any(row["path"] for row in rows)
     return dict(schema="investigate/1", ref=ref, text=anchor["text"], mode=mode, hops=hops if structural else 0,
                 status="needs_review" if has_prov else "insufficient_evidence",
+                **({"ranking": ranking, "displaced": [d for d in original if d not in order]} if balanced else {}),
                 snapshot=base._snapshot(domain, heads), results=rows)
 
 
