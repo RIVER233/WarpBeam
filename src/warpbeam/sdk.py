@@ -148,9 +148,11 @@ class ScopedReader:
         return self._call("describe", {})
 
     def search(self, query: str, *, domain: str | None = None, limit: int = 5, mode: str = "lexical",
-               incremental: bool = False) -> dict[str, Any]:
+               incremental: bool = False, source_groups: list[list[str]] | None = None) -> dict[str, Any]:
         """Use auto for symbols and incremental to skip passages seen in incremental searches."""
         args = dict(query=query, limit=limit, mode=mode, incremental=incremental)
+        if source_groups is not None:
+            args["source_groups"] = source_groups
         if domain is not None:
             args["domain"] = domain
         body, status, _ = self._search_history.search(self._service, self._token, args)

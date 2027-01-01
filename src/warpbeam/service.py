@@ -59,6 +59,12 @@ def tools(allowed, *, code_search=False):
                 schema = tool["inputSchema"]
                 schema["properties"] = dict(schema["properties"], mode=dict(type="string", enum=list(retrieval.SEARCH_MODES)))
                 schema["properties"]["incremental"] = {"type": "boolean"}
+                schema["properties"]["source_groups"] = {
+                    "type": "array", "minItems": 1, "maxItems": 4,
+                    "items": {"type": "array", "minItems": 1, "maxItems": 256, "items": TEXT},
+                    "description": "Auto only. Disjoint lists of doc IDs to cover. At most 256 IDs total. "
+                                   "coverage.missing_groups uses 1-based indices on this page. "
+                                   "unseen_terms are lexical hints only."}
                 tool["description"] = (LEXICAL_HELP + " Default lexical. Code: use auto with a symbol or "
                                        "path:module.py SYMBOL. Check unmatched on partial leads and diagnostic on misses. "
                                        "Auto can return related passages and static Python calls. "
@@ -122,32 +128,48 @@ class SearchHistory:
         return body, status, code
 
     def _search(self, service, token, args):
-        if not isinstance(args, dict) or "incremental" not in args:
+        if not isinstance(args, dict):
             return service.agent_call(token, "search", args, code_search=True)
         args = dict(args)
-        incremental = args.pop("incremental")
+        groups = []
+        if "source_groups" in args:
+            groups = args.pop("source_groups")
+            if (args.get("mode") != "auto" or not isinstance(groups, list) or not 1 <= len(groups) <= 4
+                    or not all(isinstance(g, list) and g for g in groups) or sum(map(len, groups)) > 256):
+                return {"error": "invalid_arguments"}, 422, 2
+            try:
+                if len({identity(doc) for g in groups for doc in g}) != sum(map(len, groups)):
+                    return {"error": "invalid_arguments"}, 422, 2
+            except SourceError:
+                return {"error": "invalid_arguments"}, 422, 2
+        incremental = args.pop("incremental", False)
         if type(incremental) is not bool:
             return {"error": "invalid_arguments"}, 422, 2
-        if not incremental:
+        if not incremental and not groups:
             return service.agent_call(token, "search", args, code_search=True)
         limit = args.get("limit", 10)
         if type(limit) is int and 1 <= limit <= 50:
             args["limit"] = 50
         with self.lock:
-            body, status, code = service.agent_call(token, "search", args, code_search=True, history=self)
+            body, status, code = service.agent_call(token, "search", args, code_search=True,
+                                                    history=self if incremental else None)
             if code or status != 200:
                 return body, status, code
-            self.for_snapshot(token, body["snapshot_id"])
+            from . import evidence_search
             rows = body["results"]
-            if not rows:
-                return body, status, code
+            candidates = rows
+            if incremental:
+                self.for_snapshot(token, body["snapshot_id"])
+                candidates = [r for r in rows if r["ref"] not in self.seen or r.get("static_calls", {}).get("entry")]
+            if groups:
+                candidates = evidence_search.select_sources(candidates, groups)
             fresh = []
-            for hit in rows:
+            for hit in candidates[:limit]:
+                fresh.append(hit)
+                if not incremental:
+                    continue
                 ref = hit["ref"]
                 entry = hit.get("static_calls", {}).get("entry")
-                if ref in self.seen and not entry:
-                    continue
-                fresh.append(hit)
                 branches = self.seen.setdefault(ref, {})
                 if entry:
                     from .calls import branch_id
@@ -155,10 +177,14 @@ class SearchHistory:
                 if len(self.seen) > 512:
                     self.seen.pop(next(iter(self.seen)))
                 # A focused definition plus call candidates is a complete first page.
-                if entry or len(fresh) == limit:
+                if entry and not groups:
                     break
             body["results"] = fresh
-            if not fresh:
+            if args.get("mode") == "auto":
+                coverage = evidence_search.coverage(args["query"], fresh, groups)
+                if coverage:
+                    body["coverage"] = coverage
+            if rows and not fresh:
                 body["diagnostic"] = dict(reason="no_new_evidence", candidates=len(rows))
             return body, status, code
 

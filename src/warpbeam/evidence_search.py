@@ -13,7 +13,7 @@ _STOP = frozenset("a an and the of to in by or with for from which that this is 
 
 def facets(query):
     """Keep whole terms and add adjacent Chinese pairs for long unsegmented queries."""
-    words = _WORD.findall(query.casefold())
+    words = _WORD.findall(_HAN.sub(r" \g<0> ", query.casefold()))
     direct, parts = [], []
     for word in words:
         if word in _STOP or len(word) < 2:
@@ -32,7 +32,7 @@ def _match(words):
     return " OR ".join(dict.fromkeys(f'"{p}"' for p in phrases if p))
 
 
-def _hints(text, words):
+def _hints(text, words, *, explicit_only=False):
     """Rank compact shared identifiers, quoted labels, and local phrases near a hit."""
     text = text[:1800]
     near = []
@@ -42,11 +42,15 @@ def _hints(text, words):
     found = {}
     for line in (near or text.splitlines())[:4]:
         for s in _LINK.findall(line):
-            if 4 <= len(s) <= 48 and s.casefold() not in words:
+            if explicit_only and not any(c.isdigit() for c in s):
+                continue
+            if 4 <= len(s) <= 48 and s.casefold() not in words and any(c.isalpha() for c in s):
                 found.setdefault(s.casefold(), 3 if any(c.isdigit() for c in s) else 2)
         for s in re.findall(r'[「“《"]([^」”》"\n]{2,32})[」”》"]', line):
             if s.casefold() not in words:
                 found.setdefault(s.casefold(), 2)
+        if explicit_only:
+            continue
         for span in _HAN.findall(line):
             for i in range(len(span)-3):
                 phrase = span[i:i+4]
@@ -98,11 +102,19 @@ def expand(response, query, limit, fetch):
         if expr:
             for hit in fetch(expr, count):
                 pool.setdefault(hit["ref"], hit)
-    recall(words, 64)
+    # A full direct hit needs no broader OR search. A shared label can
+    # still lead to another document when only one source matched.
+    complete = bool(direct) and all(w in direct[0]["snippet"].casefold() for w in words)
+    crowded = len(direct) == limit and len({x["doc_id"] for x in direct}) == 1
+    if complete and (limit == 1 or (not crowded and len(direct) == 1 and
+                                   not _hints(direct[0]["snippet"], words))):
+        return
+    if not complete or crowded:
+        recall(words, 64)
     # An OR page can be crowded by a single topic. Give unrepresented terms one pass.
     represented = " ".join(x["snippet"].casefold() for x in list(pool.values())[:8])
     absent = [w for w in words if w not in represented]
-    if absent and len(absent) != len(words):
+    if absent and len(absent) != len(words) and len(pool) >= 8:
         recall(absent[:8], 16)
     if not pool:
         return
@@ -116,7 +128,11 @@ def expand(response, query, limit, fetch):
         exact = query.casefold() in hit["snippet"].casefold()
         if found and (exact or len(found) >= 2 or any(
                 (_HAN.fullmatch(w) and len(w) >= 3) or "_" in w or "-" in w for w in found)):
-            scores[ref] = sum(weight[w] for w in found) + (100 if exact else 0)
+            # An exact identifier component (edition, locale, batch, etc.)
+            # can break ties but cannot qualify an unrelated passage.
+            labels = set(re.findall(r"[^\W_]+", hit["doc_id"].casefold()))
+            bonus = sum(weight[w] for w in words if w in labels and w not in found)
+            scores[ref] = sum(weight[w] for w in found) + min(6, bonus) + (100 if exact else 0)
     if not scores:
         return
     def key(ref):
@@ -124,7 +140,14 @@ def expand(response, query, limit, fetch):
     ranked = sorted(scores, key=key)
     top = ranked[0]
     seed = pool[top]
-    hints = _hints(seed["snippet"], words) if limit > 1 else []
+    diverse = any(pool[r]["doc_id"] != seed["doc_id"] for r in ranked)
+    # Multiple files need not cover an explicit reference. Follow an
+    # identifier or quoted label only if no other ranked source contains it.
+    hints = _hints(seed["snippet"], words, explicit_only=diverse) if limit > 1 else []
+    if diverse and hints:
+        others = "\n".join(pool[r]["snippet"] for r in ranked if pool[r]["doc_id"] != seed["doc_id"])
+        other_text = others.casefold()
+        hints = [h for h in hints if h not in other_text]
     links = {}
     if hints:
         recall(hints, 32)
@@ -168,3 +191,31 @@ def expand(response, query, limit, fetch):
     response["results"] = result
     response.pop("diagnostic", None)
     response["warnings"] = ["expanded_terms"]
+
+def select_sources(rows, groups):
+    """Promote one already-ranked passage per requested group. Never widen access."""
+    wanted = {doc: i for i, group in enumerate(groups) for doc in group}
+    chosen, rest = {}, []
+    for hit in rows:
+        group = wanted.get(hit["doc_id"])
+        if group is not None and group not in chosen:
+            chosen[group] = hit
+        else:
+            rest.append(hit)
+    return list(chosen.values()) + rest
+
+
+def coverage(query, rows, groups):
+    """Signals about this page only. Never infer truth or document existence."""
+    ids = {r["doc_id"] for r in rows}
+    gaps = {}
+    missing = [i for i, group in enumerate(groups, 1) if ids.isdisjoint(group)]
+    if missing:
+        gaps["missing_groups"] = missing
+    if rows and not query.startswith("path:") and not rows[0].get("static_calls"):
+        text = "\n".join(r["doc_id"] + "\n" + r["snippet"] for r in rows).casefold()
+        terms = dict.fromkeys(_WORD.findall(query.casefold()))
+        absent = [w for w in terms if 2 <= len(w) <= 24 and w not in _STOP and w not in text]
+        if absent and len(terms) > 1:
+            gaps["unseen_terms"] = absent[:3]
+    return gaps
