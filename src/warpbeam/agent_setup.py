@@ -2,7 +2,7 @@
 from contextlib import closing
 import sqlite3
 
-from . import access, clients, graph_view, maintenance, memory
+from . import access, clients, graph_view, maintenance, memory, ranges
 from .contracts import SourceError
 from .store import SourceStore
 from .launch import LaunchOptions
@@ -42,6 +42,7 @@ def configure(commands):
     setup.add_argument("--codex-config")
     setup.add_argument("--delegate-readers",action="store_true")
     for command in (new, setup):
+        command.add_argument("--continuous", action="store_true", help="enable text ranges and durable anchors")
         command.add_argument("--graph", action="store_true", help="include graph and extended evidence tools")
         command.add_argument("--suggest", action="store_true", help="submit quoted findings for review")
     modes.add_argument("--review-findings", action="store_true", help="review findings for the full domain")
@@ -60,7 +61,7 @@ def inspect_reader(home, key):
         if grant["role"] != "reader":
             raise SourceError("denied")
         name, expires = db.execute("SELECT agent,expires FROM grants WHERE id=?", (key,)).fetchone()
-        options = LaunchOptions.read(db, grant)
+        options = LaunchOptions.read(db, grant, continuous=clients.continuous_marker(home, key).is_file())
     graph = options.graph
     command = clients.command(home, key, options=options)
     test = clients.probe(home, key, command_override=command)
@@ -108,6 +109,7 @@ def _check(home, key):
 # launch flag alone never establishes what this server actually advertised.
 _WORKFLOWS = {
     "read": (("search", "resolve", "read"), "reader"),
+    "anchors": (ranges.NAMES, "connect or setup --continuous"),
     "inventory": (("list_documents",), "reader profile"),
     "report": (("audit_report",), "reader profile"),
     "page": (("read_page", "get_resource"), "--graph"),
@@ -153,6 +155,7 @@ def disconnect(home, key):
     result = access.revoke(home, key)
     maintenance.policy(home,key).unlink(missing_ok=True)
     maintenance.intake_policy(home,key).unlink(missing_ok=True)
+    clients.continuous_marker(home, key).unlink(missing_ok=True)
     path.unlink(missing_ok=True)
     return result
 
@@ -174,7 +177,7 @@ def dispatch(home, args, *, via_setup=False):
         return result
     if args.action == "guide":
         guide = dict(schema="agent-guide/1", prefix=["warpbeam","--home","ABSOLUTE_LIBRARY"],
-                    setup="agent setup NAME --domain papers --role reader|reviewer|imports|library [--graph] [--restore BACKUP] [--codex-config PATH]",
+                    setup="agent setup NAME --domain papers --role reader|reviewer|imports|library [--graph] [--continuous] [--restore BACKUP] [--codex-config PATH]",
                     new=["doctor","import manage --domain DOMAIN","quota set --jobs 0 --pages 0"],
                     migrate=["vault verify BACKUP","vault restore BACKUP","quota status"],
                     connection=["access list","agent connect NAME --domain DOMAIN --doc DOC",
@@ -270,6 +273,8 @@ def dispatch(home, args, *, via_setup=False):
             findings.enable(home, key)
         if args.graph:
             graph_view.enable(home,key)
+        if args.continuous:
+            clients.continuous_marker(home, key).touch(exist_ok=False)
         result = inspect_reader(home,key)
         if not via_setup and (args.manage_library or args.manage_imports):
             from . import vault

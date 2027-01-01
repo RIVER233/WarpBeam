@@ -67,7 +67,8 @@ def prune(home, apply):
     with SourceStore(home,readonly=True).connect() as db:
         if db.execute("SELECT 1 FROM sqlite_master WHERE name='grants'").fetchone():
             for key, in db.execute("SELECT id FROM grants WHERE revoked=1 OR expires<=?",(int(time.time()),)):
-                for path in (clients.secret(home,key),maintenance.policy(home,key),maintenance.intake_policy(home,key)):
+                for path in (clients.secret(home,key),maintenance.policy(home,key),maintenance.intake_policy(home,key),
+                             clients.continuous_marker(home, key)):
                     if path.is_file() and not path.is_symlink():
                         count += 1
                         if apply:
@@ -121,8 +122,11 @@ def _bind(home,args,db):
     created = row is None or args.rotate
     # Existing setup profiles included graph access. Preserve their exact launch on reuse.
     graph = args.graph or args.suggest or args.role=="reviewer"
-    spec = json.dumps([*fields, "graph" if graph else "basic"])
-    if not created and row[2]==json.dumps(fields):
+    flags = ["graph" if graph else "basic"]
+    if args.continuous:
+        flags.append("continuous")
+    spec = json.dumps([*fields, *flags])
+    if not created and not args.continuous and row[2]==json.dumps(fields):
         graph = True
         spec = row[2]
     if not created:
@@ -147,11 +151,12 @@ def _bind(home,args,db):
             raise SourceError("setup_scope_changed")
         result = agent_setup.inspect_reader(home,key)
         if (result["agent"]!=args.name or result["domain"]!=args.domain
-                or result["documents"] is not None or result["graph"]!=graph):
+                or result["documents"] is not None or result["graph"]!=graph
+                or clients.continuous_marker(home, key).is_file() != args.continuous):
             raise SourceError("setup_scope_changed")
     else:
         request = Namespace(action="connect",name=args.name,domain=args.domain,ttl=args.ttl,
-                            graph=graph,doc=None,manage_library=manager,manage_imports=args.role=="imports",
+                            graph=graph,continuous=args.continuous,doc=None,manage_library=manager,manage_imports=args.role=="imports",
                             folder=folder,backups=backups,delegate_readers=args.delegate_readers,
                             suggest=args.suggest,review_findings=args.role=="reviewer")
         result = agent_setup.dispatch(home,request,via_setup=True)

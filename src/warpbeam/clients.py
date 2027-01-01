@@ -29,6 +29,11 @@ def secret(home, key):
     return home / "profiles" / key
 
 
+def continuous_marker(home, key):
+    """Local launch preference. Never consulted by authorization or paired sessions."""
+    return secret(home, key).with_suffix(".continuous")
+
+
 def default_config_path(target):
     if target == "Codex":
         base = Path(os.environ.get("CODEX_HOME") or (Path.home() / ".codex"))
@@ -90,7 +95,7 @@ def command(home, key, *, paired=False, options=None):
         from .launch import LaunchOptions
         _, grant = load_grant(home, key)
         with SourceStore(home, readonly=True).connect() as db:
-            options = LaunchOptions.read(db, grant)
+            options = LaunchOptions.read(db, grant, continuous=continuous_marker(home, key).is_file())
     return [*cmd, "--profile", key, *options.flags()]
 
 

@@ -5,6 +5,7 @@ from pathlib import Path
 
 from warpbeam import WarpBeam, clients, memory, ranges
 from warpbeam.cli import parser, run
+from warpbeam.contracts import SourceError
 
 
 class LaunchMatrix(unittest.TestCase):
@@ -18,6 +19,27 @@ class LaunchMatrix(unittest.TestCase):
 
     def agent(self, *args):
         return run(parser().parse_args(["--home", str(self.home), "agent", *args]))[0]
+
+    def test_continuous_profile_lifecycle(self):
+        config = self.home.parent / "config.toml"
+        args = ("setup", "study", "--domain", "papers", "--codex-config", str(config))
+        original = self.agent(*args)
+        with self.assertRaisesRegex(SourceError, "setup_scope_changed"):
+            self.agent(*args, "--continuous")
+        p = self.agent(*args, "--continuous", "--rotate")
+        self.assertEqual(p["server"], original["server"])
+        key = p["profile"]
+        self.assertEqual(p["stdio"], self.agent(*args, "--continuous")["stdio"])
+        self.assertEqual(self.agent("check", key)["stdio"], p["stdio"])
+        self.assertIn("--continuous", config.read_text(encoding="utf-8"))
+        cap = self.agent("capabilities", key, "--workflow", "anchors")
+        self.assertTrue(cap["workflows"]["anchors"]["available"])
+        self.assertEqual(set(cap["tools"]), set(ranges.NAMES))
+        self.assertNotIn("save_memory", p["tools"])
+        with self.assertRaisesRegex(SourceError, "setup_scope_changed"):
+            self.agent(*args)
+        self.agent("disconnect", key)
+        self.assertFalse(clients.continuous_marker(self.home, key).exists())
 
     def test_fixed_readers(self):
         core = {"describe", "read", "resolve", "search", "list_documents", "audit_report"}

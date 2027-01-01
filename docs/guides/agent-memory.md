@@ -19,7 +19,7 @@ A notebook is shared only when the owner grants the same name, domain, source mo
 
 ## Keep a quote across retrieval changes
 
-In 0.4.0, add `--continuous` to the MCP launch to use `locate_evidence`. In Python, save `{"anchor": reader.locate_evidence(ref, quote=quote)["anchor"]}` as an item. The resulting `knowledge/3` record pins the source revision, approved text, range and quote digest. A quote within one block may cross several retrieval windows. [Reports](reports.md#durable-quotes-and-dependencies) accept the same items.
+Add `--continuous` to a new `agent connect` or `agent setup` profile, or to the MCP launch, to use `locate_evidence`. In Python, save `{"anchor": reader.locate_evidence(ref, quote=quote)["anchor"]}` as an item. The resulting `knowledge/3` record pins the source revision, approved text, range and quote digest. A quote within one block may cross several retrieval windows. [Reports](reports.md#durable-quotes-and-dependencies) accept the same items.
 
 Changing the search engine or rebuilding windows leaves those pins intact. A changed extraction of the same bytes can return `representation_changed`. A new source revision or withdrawal makes the earlier pin stale, even when the same words reappear. Reopen and review the source before saving a new revision. Saved records are never rewritten in place.
 
